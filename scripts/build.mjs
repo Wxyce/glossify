@@ -1,0 +1,4 @@
+import { build } from "vite";
+
+await build({ configFile: "./vite.config.mjs" });
+console.log("Build completed.");
