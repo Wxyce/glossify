@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain } = require("electron");
 const path = require("path");
 const ollama = require("ollama").default;
+const whisper = require("./services/whisper");
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -33,6 +34,16 @@ ipcMain.handle("ollama:chat", async (_event, payload) => {
   return ollama.chat(payload);
 });
 
+ipcMain.handle("transcribe", async (event, arrayBuffer, lang) => {
+  try {
+    return await whisper.transcribe(arrayBuffer, lang);
+  } catch (error) {
+    console.error("Transcription error: ", error);
+    throw error;
+  }
+})
+
+//other app stuff
 app.whenReady().then(createWindow);
 
 app.on("activate", () => {

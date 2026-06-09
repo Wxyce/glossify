@@ -1,12 +1,16 @@
 import { useState } from "react";
-import { askWhySkyBlue } from "../script.js";
+import { askWhySkyBlue } from "../services/ollama.js";
 import "../styles.css";
+
+import { Recording } from "./components/Recording.jsx";
+import { LanguageSelect } from "./components/LanguageSelect.jsx";
 
 const model = "gemma3:4b";
 
 function App() {
   const [output, setOutput] = useState("hello");
   const [loading, setLoading] = useState(false);
+  const [selectedLanguage, setSelectedLanguage] = useState("english");
 
   const handleClick = async () => {
     setLoading(true);
@@ -30,6 +34,12 @@ function App() {
         {loading ? "Thinking..." : "Button"}
       </button>
       <h1 id="output">{output}</h1>
+
+      <LanguageSelect
+        selectedLanguage={selectedLanguage}
+        onChange={setSelectedLanguage}
+      />
+      <Recording selectedLanguage={selectedLanguage} />
     </div>
   );
 }
