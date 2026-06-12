@@ -1,0 +1,59 @@
+body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+
+  background-color: #363020;
+}
+
+#card-back {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+
+  width: 200px;
+  height: 100%;
+
+  z-index: 2;
+}
+
+#card {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(0deg);
+  transform-origin: bottom center;
+
+  width: 160px;
+  height: 200px;
+
+  font-family: "Courier New", Courier, monospace;
+
+  border-radius: 24px;
+  corner-shape: squircle;
+  border: none;
+
+  padding-top: 16px;
+  text-align: center;
+
+  -webkit-user-select: none;
+  user-select: none;
+  
+
+  will-change: transform;
+  z-index: 1;
+}
+
+.flipped {
+  background: #c7c7a6;
+
+  font-size: 16px;
+}
+
+.unflipped {
+  background: #a49966;
+
+  font-size: 24px;
+}

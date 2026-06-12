@@ -1,8 +1,36 @@
 const model = "gemma3:4b";
 
-export async function askWhySkyBlue() {
+export async function generateFlashCards() {
   return window.api.ollamaChat({
     model,
-    messages: [{ role: "user", content: "Why is the sky blue?" }]
+    format: {
+      type: "object",
+      properties: {
+        flashcards: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              front: { type: "string" },
+              back: { type: "string" }
+            },
+            required: ["front", "back"],
+            additionalProperties: false
+          }
+        }
+      },
+      required: ["flashcards"],
+      additionalProperties: false
+    },
+    messages: [
+      {
+        role: "system",
+        content: "Return only valid JSON."
+      },
+      {
+        role: "user",
+        content: "Generate 10 flashcards with vocabulary words."
+      }
+    ]
   });
 }

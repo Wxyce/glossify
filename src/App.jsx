@@ -1,45 +1,61 @@
 import { useState } from "react";
-import { askWhySkyBlue } from "../services/ollama.js";
-import "../styles.css";
+import { generateFlashCards } from "../services/ollama.js";
+import "./components/style.css";
 
 import { Recording } from "./components/Recording.jsx";
 import { LanguageSelect } from "./components/LanguageSelect.jsx";
-
-const model = "gemma3:4b";
+import { Card } from "./components/card.jsx"
 
 function App() {
-  const [output, setOutput] = useState("hello");
   const [loading, setLoading] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState("english");
 
   const handleClick = async () => {
     setLoading(true);
-    setOutput("Thinking...");
 
     try {
-      const response = await askWhySkyBlue();
-      setOutput(response?.message?.content || "No response");
+      const response = await generateFlashCards();
+      const content = response?.message?.content;
+
+      if (!content) {
+        console.log("No response");
+        return;
+      }
+
+      try {
+        console.log(content);
+      } catch {
+        console.log(content);
+      }
     } catch (error) {
-      setOutput(`Ollama error: ${error.message}`);
+      console.log(`Ollama error: ${error.message}`);
       console.error(error);
     } finally {
       setLoading(false);
     }
   };
 
+  const handleCurrentCard = (value) => {
+    console.log(value);
+  }
+
   return (
     <div className="app">
-      <p>Test app</p>
-      <button id="testBtn" type="button" onClick={handleClick} disabled={loading}>
-        {loading ? "Thinking..." : "Button"}
-      </button>
-      <h1 id="output">{output}</h1>
+      <div>
+        <p>Test app</p>
+        <button id="testBtn" type="button" onClick={handleClick} disabled={loading}>
+          {loading ? "Thinking..." : "Button"}
+        </button>
 
-      <LanguageSelect
-        selectedLanguage={selectedLanguage}
-        onChange={setSelectedLanguage}
-      />
-      <Recording selectedLanguage={selectedLanguage} />
+        <LanguageSelect
+          selectedLanguage={selectedLanguage}
+          onChange={setSelectedLanguage}
+        />
+
+        <Recording selectedLanguage={selectedLanguage} />
+      </div>
+
+      <Card front="hello" back="bye" cardStep={handleCurrentCard}/>
     </div>
   );
 }

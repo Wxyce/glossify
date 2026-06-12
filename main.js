@@ -24,13 +24,20 @@ async function createWindow() {
   if (isDev) {
     await win.loadURL("http://127.0.0.1:5173");
     win.webContents.openDevTools();
+
+    //loading react dev tools
+    const { default: installExtension, REACT_DEVELOPER_TOOLS} = require('electron-devtools-installer');
+
+    installExtension(REACT_DEVELOPER_TOOLS)
+      .then((name) => console.log(`Added Extension: ${name}`))
+      .catch((err) => console.log(`Error installing extension: ${err}`));
   } else {
     await win.loadFile(path.join(__dirname, "dist", "index.html"));
   }
 }
 
 //ipc stuff 
-ipcMain.handle("ollama:chat", async (_event, payload) => {
+ipcMain.handle("ollama", async (_event, payload) => {
   return ollama.chat(payload);
 });
 

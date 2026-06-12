@@ -24,7 +24,7 @@ export function LanguageSelect({ selectedLanguage, onChange }) {
     <select value={selectedLanguage} onChange={(event) => onChange(event.target.value)}>
       {WHISPER_HF_LANGUAGES.map((option) => (
         <option key={option} value={option}>
-          {option}
+          {option.toUpperCase()}
         </option>
       ))}
     </select>
