@@ -1,61 +1,76 @@
 import { useState } from "react";
-import { generateFlashCards } from "../services/ollama.js";
+import { generateFlashCards } from "./services/ollama.js";
 import "./components/style.css";
 
 import { Recording } from "./components/Recording.jsx";
 import { LanguageSelect } from "./components/LanguageSelect.jsx";
-import { Card } from "./components/card.jsx"
+import { Card } from "./components/card.jsx";
+import { CardsGenerator } from "./components/cardsGenerator.jsx";
 
 function App() {
   const [loading, setLoading] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState("english");
+  const [homeLanguage, setHomeLanguage] = useState("english");
 
-  const handleClick = async () => {
-    setLoading(true);
+  const [currentCard, setCurrentCard] = useState(0);
+  const [cardFront, setCardFront] = useState("");
+  const [cardBack, setCardBack] = useState("");
 
-    try {
-      const response = await generateFlashCards();
-      const content = response?.message?.content;
-
-      if (!content) {
-        console.log("No response");
-        return;
-      }
-
-      try {
-        console.log(content);
-      } catch {
-        console.log(content);
-      }
-    } catch (error) {
-      console.log(`Ollama error: ${error.message}`);
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [cards, setCards] = useState(null);
 
   const handleCurrentCard = (value) => {
-    console.log(value);
-  }
+    switch (value) {
+      case "next":
+        if (currentCard < cards.length - 1) {
+          setCurrentCard((prev) => prev + 1);
+        } else {
+          setCurrentCard(0);
+        }
+        break;
+      case "prev":
+        if (currentCard > 0) {
+          setCurrentCard((prev) => prev - 1);
+        } else {
+          setCurrentCard(cards.length - 1);
+        }
+        break;
+      default:
+        break;
+    }
+    setCardFront(cards[currentCard].front);
+    setCardBack(cards[currentCard].back);
+  };
+
+  const handleCards = (value) => {
+    const map = new Map(Object.entries(JSON.parse(value)));
+    setCards(map.get("flashcards"));
+  };
 
   return (
     <div className="app">
       <div>
-        <p>Test app</p>
-        <button id="testBtn" type="button" onClick={handleClick} disabled={loading}>
-          {loading ? "Thinking..." : "Button"}
-        </button>
-
+        <p>selected language:</p>
         <LanguageSelect
           selectedLanguage={selectedLanguage}
           onChange={setSelectedLanguage}
         />
 
+        <p>home language:</p>
+        <LanguageSelect
+          selectedLanguage={homeLanguage}
+          onChange={setHomeLanguage}
+        />
+
         <Recording selectedLanguage={selectedLanguage} />
       </div>
 
-      <Card front="hello" back="bye" cardStep={handleCurrentCard}/>
+      <CardsGenerator
+        selectedLanguage={selectedLanguage}
+        homeLanguage={homeLanguage}
+        onGenerate={handleCards}
+      />
+
+      <Card front={cardFront} back={cardBack} cardStep={handleCurrentCard} />
     </div>
   );
 }

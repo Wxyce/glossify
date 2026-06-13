@@ -1,6 +1,7 @@
 const model = "gemma3:4b";
 
-export async function generateFlashCards() {
+export async function generateFlashCards(prompt) {
+  console.log("i am ollama my prompt is:", prompt);
   return window.api.ollamaChat({
     model,
     format: {
@@ -29,7 +30,7 @@ export async function generateFlashCards() {
       },
       {
         role: "user",
-        content: "Generate 10 flashcards with vocabulary words."
+        content: prompt
       }
     ]
   });

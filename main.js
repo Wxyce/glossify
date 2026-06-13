@@ -1,7 +1,8 @@
 const { app, BrowserWindow, ipcMain } = require("electron");
+const fs = require('fs').promises;
 const path = require("path");
 const ollama = require("ollama").default;
-const whisper = require("./services/whisper");
+const whisper = require("./src/services/whisper");
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -47,6 +48,17 @@ ipcMain.handle("transcribe", async (event, arrayBuffer, lang) => {
   } catch (error) {
     console.error("Transcription error: ", error);
     throw error;
+  }
+})
+
+ipcMain.handle("readFlashcardPrompt", async () => {
+  try {
+    const promptPath = app.isPackaged ? path.join(process.resourcesPath, "prompts", "flashcard.txt") : path.join(__dirname, "src", "prompts", "flashcard.txt");
+
+    const data = await fs.readFile(promptPath, 'utf-8');
+    return { success: true, data};
+  } catch (error) {
+    return { success: false, error: error.message };
   }
 })
 

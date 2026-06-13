@@ -17,6 +17,7 @@ export function Card({ front, back, cardStep }) {
 
   const origMouseX = useRef(0);
   const [MousePosX, setMousePosX] = useState(window.innerWidth / 2);
+  const [MousePosY, setMousePosY] = useState(window.innerHeight / 2);
 
   const targetRotate = useRef(0);
   const [currentRotate, setCurrentRotate] = useState(0);
@@ -29,6 +30,7 @@ export function Card({ front, back, cardStep }) {
     if (!isDown.current) return;
 
     setMousePosX(event.clientX);
+    setMousePosY(event.clientY);
 
     if (isOutsideBounds(event)) {
       setMousePosX(window.innerWidth / 2);
@@ -54,7 +56,7 @@ export function Card({ front, back, cardStep }) {
 
     //rotation logic
     const DeltaX = event.clientX - origMouseX.current;
-    targetRotate.current = DeltaX * 0.8;
+    targetRotate.current = DeltaX * 0.9;
     origMouseX.current = event.clientX;
   }
 
@@ -63,6 +65,7 @@ export function Card({ front, back, cardStep }) {
     targetRotate.current = 0;
     setOpacity(1);
     setMousePosX(window.innerWidth / 2);
+    setMousePosY(window.innerHeight / 2);
     setCurrentRotate(0);
     window.removeEventListener("mouseup", mouseUpGlobal);
     window.removeEventListener("mousemove", onMove);
@@ -81,7 +84,7 @@ export function Card({ front, back, cardStep }) {
   }
 
   function animateCardRotate() {
-    setCurrentRotate((prev) => prev + (targetRotate.current - prev) * 0.3);
+    setCurrentRotate((prev) => prev + (targetRotate.current - prev) * 0.5);
     animationReq.current = requestAnimationFrame(animateCardRotate);
   }
 
@@ -110,7 +113,7 @@ export function Card({ front, back, cardStep }) {
   return (
     <div
       id="card-back"
-      style={{ left: `${MousePosX}px` }}
+      style={{ left: `${MousePosX}px`, top: `${MousePosY}px` }}
       onMouseDown={(e) => {
         isDown.current = true;
         origMouseX.current = e.clientX;
