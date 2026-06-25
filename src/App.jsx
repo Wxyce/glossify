@@ -4,13 +4,15 @@ import "./components/style.css";
 
 import { Recording } from "./components/Recording.jsx";
 import { LanguageSelect } from "./components/LanguageSelect.jsx";
+import { LANGUAGES } from "./constants/languages";
 import { Card } from "./components/card.jsx";
 import { CardsGenerator } from "./components/cardsGenerator.jsx";
+import { ReadButton } from "./components/readCard.jsx";
 
 function App() {
   const [loading, setLoading] = useState(false);
-  const [selectedLanguage, setSelectedLanguage] = useState("english");
-  const [homeLanguage, setHomeLanguage] = useState("english");
+  const [selectedLanguage, setSelectedLanguage] = useState(LANGUAGES[0]);
+  const [homeLanguage, setHomeLanguage] = useState(LANGUAGES[0]);
 
   const [currentCard, setCurrentCard] = useState(0);
   const [cardFront, setCardFront] = useState("");
@@ -46,8 +48,29 @@ function App() {
     setCards(map.get("flashcards"));
   };
 
+  const handleUserSpeech = (value) => {
+    const locales = LANGUAGES.map(lang => lang.code);
+    const collator = new Intl.Collator(locales, {
+      sensitivity: 'base'
+    });
+
+    const compare = (value, cardFront) => collator.compare(value, cardFront) === 0;
+
+    if(compare) {
+      console.log("correct");
+    }else{
+      console.log("incorrect");
+    }
+  }
+
   return (
     <div className="app">
+      <button
+        onClick={() => console.log("tawhoufehwojai", selectedLanguage.name)}
+      >
+        debug
+      </button>
+
       <div>
         <p>selected language:</p>
         <LanguageSelect
@@ -61,7 +84,7 @@ function App() {
           onChange={setHomeLanguage}
         />
 
-        <Recording selectedLanguage={selectedLanguage} />
+        <Recording selectedLanguage={selectedLanguage} onFinished={handleUserSpeech}/>
       </div>
 
       <CardsGenerator
@@ -71,6 +94,7 @@ function App() {
       />
 
       <Card front={cardFront} back={cardBack} cardStep={handleCurrentCard} />
+      <ReadButton text={cardFront} language={selectedLanguage}/>
     </div>
   );
 }

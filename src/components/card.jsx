@@ -131,7 +131,7 @@ export function Card({ front, back, cardStep }) {
           transform: `translate(-50%, -50%) rotate(${currentRotate}deg)`,
         }}
       >
-        {flipped ? frontText : backText}
+        {flipped ? backText : frontText}
       </div>
     </div>
   );

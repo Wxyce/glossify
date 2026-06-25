@@ -1,6 +1,6 @@
 const model = "gemma3:4b";
 
-export async function generateFlashCards(prompt) {
+export async function generateFlashCards(prompt, systemPrompt) {
   console.log("i am ollama my prompt is:", prompt);
   return window.api.ollamaChat({
     model,
@@ -26,7 +26,7 @@ export async function generateFlashCards(prompt) {
     messages: [
       {
         role: "system",
-        content: "Return only valid JSON."
+        content: systemPrompt
       },
       {
         role: "user",

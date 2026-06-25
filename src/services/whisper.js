@@ -13,7 +13,7 @@ async function getTranscriber() {
 async function transcribe(audioBuffer, lang) {
     const model = await getTranscriber();
 
-    const language = lang || "english";
+    const language = lang || "en";
 
     try {
         return await model(audioBuffer, {

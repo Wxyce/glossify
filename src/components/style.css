@@ -40,7 +40,6 @@ body {
 
   -webkit-user-select: none;
   user-select: none;
-  
 
   will-change: transform;
   z-index: 1;

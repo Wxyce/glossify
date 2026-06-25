@@ -2,13 +2,13 @@ import React, { useEffect, useState } from "react";
 
 import { generateFlashCards } from "../services/ollama";
 
-export function CardsGenerator({ selectedLanguage , homeLanguage, onGenerate }) {
+export function CardsGenerator({ selectedLanguage, homeLanguage, onGenerate }) {
   const [numCards, setNumCards] = useState(2);
   const [userPrompt, setUserPrompt] = useState("general");
-  const [prompt, setPrompt] = useState("");
+  const [systemPrompt, setSystemPrompt] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function buildPrompt() {
+  async function buildSystemPrompt() {
     const flashPrompt = await window.api.readFlashcardPrompt();
 
     if (!flashPrompt.success) {
@@ -17,9 +17,7 @@ export function CardsGenerator({ selectedLanguage , homeLanguage, onGenerate }) 
 
     return (
       flashPrompt.data +
-      `\nTarget Language: ${selectedLanguage}.\n Home language: ${homeLanguage}\nTopic:` +
-      userPrompt +
-      `\nCard count:${numCards}`
+      `Amount:${numCards}\nTarget Language:${selectedLanguage.name}.\nHome language:${homeLanguage.name}`
     );
   }
 
@@ -27,10 +25,10 @@ export function CardsGenerator({ selectedLanguage , homeLanguage, onGenerate }) 
     setLoading(true);
 
     try {
-      const nextPrompt = await buildPrompt();
-      setPrompt(nextPrompt);
+      const nextPrompt = await buildSystemPrompt();
+      setSystemPrompt(nextPrompt);
 
-      const response = await generateFlashCards(nextPrompt);
+      const response = await generateFlashCards(userPrompt,nextPrompt);
       const content = response?.message?.content;
 
       if (!content) {
@@ -39,13 +37,12 @@ export function CardsGenerator({ selectedLanguage , homeLanguage, onGenerate }) 
       }
 
       console.log(content);
-      onGenerate(content)
+      onGenerate(content);
     } catch (error) {
       console.log(`Ollama error: ${error.message}`);
       console.error(error);
     } finally {
       setLoading(false);
-      
     }
   };
 
@@ -66,10 +63,10 @@ export function CardsGenerator({ selectedLanguage , homeLanguage, onGenerate }) 
   };
 
   useEffect(() => {
-    buildPrompt()
-      .then(setPrompt)
+    buildSystemPrompt()
+      .then(setSystemPrompt)
       .catch((error) => console.log(error.message));
-  }, [selectedLanguage, userPrompt, numCards]);
+  }, [selectedLanguage, homeLanguage, userPrompt, numCards]);
 
   return (
     <div id="cardsGenerator">
@@ -83,7 +80,7 @@ export function CardsGenerator({ selectedLanguage , homeLanguage, onGenerate }) 
       <button onClick={generateCards} disabled={loading}>
         {loading ? "Generating..." : "Generate"}
       </button>
-      <textarea value={prompt} readOnly />
+      <textarea value={systemPrompt} readOnly />
     </div>
   );
 }

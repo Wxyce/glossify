@@ -17,42 +17,28 @@ For every flashcard:
 * Avoid words with multiple unrelated meanings whenever possible.
 * Prefer concrete and easy-to-understand vocabulary.
 
-## DEFINITION REQUIREMENTS
+## BACK REQUIREMENTS
 
-The back of the card must contain:
-
-1. The translation in the learner's home language.
-2. A short definition in the target language.
-
-Definition rules:
-
-* Maximum length: ONE sentence.
-* Use simple vocabulary.
-* Explain the core meaning only.
-* Do NOT include usage notes.
-* Do NOT include grammar notes.
-* Do NOT include pronunciation.
-* Do NOT include synonyms.
-* Do NOT include example sentences.
+The back of the card must contain the translation of that word in the users home language
 
 ## OUTPUT FORMAT
 
-Output ONLY flashcards.
+Output ONLY flashcards in the form of a valid JSON.
 
 Use this exact format:
 
 front: [target language word]
-back: [home language translation]: [simple definition]
+back: [home language translation]
 
 Example:
 
 front: 苹果
-back: Apple: a fruit that grows on trees.
+back: Apple
 
 Another example:
 
 front: 谢谢
-back: Thank you: used to show gratitude.
+back: Thank you
 
 ## STRICTLY FORBIDDEN
 
@@ -92,6 +78,3 @@ Before generating each card, ensure:
 * The definition is easy to understand.
 * The definition is one sentence or less.
 * The output follows the exact format.
-
-## USER REQUEST
-

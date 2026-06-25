@@ -9,7 +9,7 @@ const audioConstraints = {
   },
 };
 
-export function Recording({ selectedLanguage }) {
+export function Recording({ selectedLanguage, onFinished }) {
   const [isRecording, setRecording] = useState(false);
   const recorderRef = useRef(null);
   const chunksRef = useRef([]);
@@ -77,9 +77,9 @@ export function Recording({ selectedLanguage }) {
 
           const result = await window.api.transcribe(
             audioData,
-            selectedLanguage,
+            selectedLanguage?.code ?? "en",
           );
-          console.log(result);
+          onFinished(result);
         } finally {
           stream.getTracks().forEach((track) => track.stop());
         }

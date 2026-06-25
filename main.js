@@ -17,6 +17,8 @@ async function createWindow() {
     frame: true,
     transparent: false,
     webPreferences: {
+      webviewTag: true,
+
       contextIsolation: true,
       preload: path.join(__dirname, "preload.js")
     }
