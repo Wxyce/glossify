@@ -5,7 +5,7 @@ const ollama = require("ollama").default;
 const whisper = require("./src/services/whisper");
 const settings = require("./src/services/settings.js");
 
-const isDev = process.env.NODE_ENV !== "production";
+const isDev = process.env.NODE_ENV !== "production" && !app.isPackaged;
 
 async function createWindow() {
   const win = new BrowserWindow({
