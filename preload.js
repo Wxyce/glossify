@@ -5,5 +5,9 @@ contextBridge.exposeInMainWorld("api", {
     return ipcRenderer.invoke("ollama", payload);
   },
   transcribe: (audioBuffer, lang) => ipcRenderer.invoke("transcribe", audioBuffer, lang),
-  readFlashcardPrompt: () => ipcRenderer.invoke('readFlashcardPrompt')
+  readFlashcardPrompt: () => ipcRenderer.invoke('readFlashcardPrompt'),
+
+  //settings
+  getSelectedLanguage: () => ipcRenderer.invoke('getSelectedLanguage'),
+  saveSelectedLanguage: (selectedLang) => ipcRenderer.invoke('saveSelectedLanguage', selectedLang)
 });

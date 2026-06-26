@@ -3,6 +3,7 @@ const fs = require('fs').promises;
 const path = require("path");
 const ollama = require("ollama").default;
 const whisper = require("./src/services/whisper");
+const settings = require("./src/services/settings.js");
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -63,6 +64,26 @@ ipcMain.handle("readFlashcardPrompt", async () => {
     return { success: false, error: error.message };
   }
 })
+
+//settings ipc
+ipcMain.handle("getSelectedLanguage", async () => {
+  try {
+    return await settings.getSelectedLanguage();
+  } catch (error) {
+    console.log("getting selecting lang error: ", error);
+    throw error;
+  }
+})
+
+ipcMain.handle("saveSelectedLanguage", async (_event, selectedLang) => {
+  try {
+    return await settings.saveSelectedLanguage(selectedLang);
+  } catch (error) {
+    console.log("saving selected lang error: ", error);
+    throw error;
+  }
+})
+
 
 //other app stuff
 app.whenReady().then(createWindow);

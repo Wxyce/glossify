@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { generateFlashCards } from "./services/ollama.js";
 import "./components/style.css";
 
@@ -11,14 +11,24 @@ import { ReadButton } from "./components/readCard.jsx";
 
 function App() {
   const [loading, setLoading] = useState(false);
-  const [selectedLanguage, setSelectedLanguage] = useState(LANGUAGES[0]);
-  const [homeLanguage, setHomeLanguage] = useState(LANGUAGES[0]);
+  const [selectedLanguage, setSelectedLanguage] = useState({ code: "en", name: "English" });
+  const [homeLanguage, setHomeLanguage] = useState({ code: "en", name: "English" });
 
   const [currentCard, setCurrentCard] = useState(0);
   const [cardFront, setCardFront] = useState("");
   const [cardBack, setCardBack] = useState("");
 
   const [cards, setCards] = useState(null);
+
+  useEffect(() => {
+    window.api.getSelectedLanguage().then(setSelectedLanguage);
+  }, []);
+
+  const handleSelectedLanguage = (value) => {
+    setSelectedLanguage(value);
+    window.api.saveSelectedLanguage(value);
+  }
+
 
   const handleCurrentCard = (value) => {
     switch (value) {
@@ -75,13 +85,7 @@ function App() {
         <p>selected language:</p>
         <LanguageSelect
           selectedLanguage={selectedLanguage}
-          onChange={setSelectedLanguage}
-        />
-
-        <p>home language:</p>
-        <LanguageSelect
-          selectedLanguage={homeLanguage}
-          onChange={setHomeLanguage}
+          onChange={handleSelectedLanguage}
         />
 
         <Recording selectedLanguage={selectedLanguage} onFinished={handleUserSpeech}/>
