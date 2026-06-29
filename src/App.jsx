@@ -11,8 +11,14 @@ import { ReadButton } from "./components/readCard.jsx";
 
 function App() {
   const [loading, setLoading] = useState(false);
-  const [selectedLanguage, setSelectedLanguage] = useState({ code: "en", name: "English" });
-  const [homeLanguage, setHomeLanguage] = useState({ code: "en", name: "English" });
+  const [selectedLanguage, setSelectedLanguage] = useState({
+    code: "en",
+    name: "English",
+  });
+  const [homeLanguage, setHomeLanguage] = useState({
+    code: "en",
+    name: "English",
+  });
 
   const [currentCard, setCurrentCard] = useState(0);
   const [cardFront, setCardFront] = useState("");
@@ -27,8 +33,7 @@ function App() {
   const handleSelectedLanguage = (value) => {
     setSelectedLanguage(value);
     window.api.saveSelectedLanguage(value);
-  }
-
+  };
 
   const handleCurrentCard = (value) => {
     switch (value) {
@@ -59,19 +64,24 @@ function App() {
   };
 
   const handleUserSpeech = (value) => {
-    const locales = LANGUAGES.map(lang => lang.code);
+    const locales = LANGUAGES.map((lang) => lang.code);
     const collator = new Intl.Collator(locales, {
-      sensitivity: 'base'
+      sensitivity: "base",
     });
 
-    const compare = (value, cardFront) => collator.compare(value, cardFront) === 0;
+    if (!cards) return;
 
-    if(compare) {
+    const compare = (value, cardFront) =>
+      collator.compare(value, cardFront) === 0;
+
+    if (compare) {
+      console.log(value);
       console.log("correct");
-    }else{
+    } else {
+      console.log(value);
       console.log("incorrect");
     }
-  }
+  };
 
   return (
     <div className="app">
@@ -88,7 +98,10 @@ function App() {
           onChange={handleSelectedLanguage}
         />
 
-        <Recording selectedLanguage={selectedLanguage} onFinished={handleUserSpeech}/>
+        <Recording
+          selectedLanguage={selectedLanguage}
+          onFinished={handleUserSpeech}
+        />
       </div>
 
       <CardsGenerator
@@ -98,7 +111,7 @@ function App() {
       />
 
       <Card front={cardFront} back={cardBack} cardStep={handleCurrentCard} />
-      <ReadButton text={cardFront} language={selectedLanguage}/>
+      <ReadButton text={cardFront} language={selectedLanguage} />
     </div>
   );
 }

@@ -4,8 +4,19 @@ const path = require("path");
 const ollama = require("ollama").default;
 const whisper = require("./src/services/whisper");
 const settings = require("./src/services/settings.js");
+const db = require("./src/services/database/database.js");
+const { default: installExtension, REACT_DEVELOPER_TOOLS } = require("electron-devtools-installer");
 
 const isDev = process.env.NODE_ENV !== "production" && !app.isPackaged;
+
+async function installReactDevTools() {
+  try {
+    const name = await installExtension(REACT_DEVELOPER_TOOLS);
+    console.log(`Added Extension: ${name}`);
+  } catch (error) {
+    console.log(`Error installing extension: ${error}`);
+  }
+}
 
 async function createWindow() {
   const win = new BrowserWindow({
@@ -29,12 +40,7 @@ async function createWindow() {
     await win.loadURL("http://127.0.0.1:5173");
     win.webContents.openDevTools();
 
-    //loading react dev tools
-    const { default: installExtension, REACT_DEVELOPER_TOOLS} = require('electron-devtools-installer');
-
-    installExtension(REACT_DEVELOPER_TOOLS)
-      .then((name) => console.log(`Added Extension: ${name}`))
-      .catch((err) => console.log(`Error installing extension: ${err}`));
+    installReactDevTools();
   } else {
     await win.loadFile(path.join(__dirname, "dist", "index.html"));
   }
@@ -90,6 +96,9 @@ app.whenReady().then(createWindow);
 app.on("activate", () => {
   if (BrowserWindow.getAllWindows().length === 0) {
     createWindow();
+
+    const test = db.prepare('SELECT * FROM decks').all();
+    console.log(test);
   }
 });
 
