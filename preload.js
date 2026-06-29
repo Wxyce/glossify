@@ -5,6 +5,8 @@ contextBridge.exposeInMainWorld("api", {
     return ipcRenderer.invoke("ollama", payload);
   },
   transcribe: (audioBuffer, lang) => ipcRenderer.invoke("transcribe", audioBuffer, lang),
+
+  //reading prompts
   readFlashcardPrompt: () => ipcRenderer.invoke('readFlashcardPrompt'),
 
   //settings

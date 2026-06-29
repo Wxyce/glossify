@@ -8,16 +8,20 @@
     "electron:dev": "wait-on http://127.0.0.1:5173 && electron .",
     "start": "concurrently -k \"npm run dev\" \"npm run electron:dev\"",
     "pack": "npm run build && electron-builder --dir",
-    "dist": "npm run build && electron-builder"
+    "dist": "npm run build && electron-builder",
+    "postinstall": "electron-rebuild"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.2.0",
+    "better-sqlite3": "^12.11.1",
     "electron-store": "^11.0.2",
+    "motion": "^12.42.0",
     "ollama": "^0.6.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@electron/rebuild": "^4.0.6",
     "@vitejs/plugin-react": "^6.0.3",
     "concurrently": "^9.0.0",
     "electron": "^42.3.3",

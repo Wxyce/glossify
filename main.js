@@ -84,7 +84,6 @@ ipcMain.handle("saveSelectedLanguage", async (_event, selectedLang) => {
   }
 })
 
-
 //other app stuff
 app.whenReady().then(createWindow);
 
