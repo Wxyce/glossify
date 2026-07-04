@@ -74,7 +74,7 @@ async function createDeck(name, language) {
     const statement = db.prepare(
         'INSERT INTO decks (name, language) VALUES (?, ?)'
     );
-    const info = statement.run(name, language);
+    return statement.run(name, language);
 }
 
 

@@ -21,5 +21,5 @@ contextBridge.exposeInMainWorld("api", {
 
   //database
   getDecks: () => ipcRenderer.invoke('getDecks'),
-  createDeck: (name, language) => ipcRenderer.invoke('createDeck', {name, language})
+  createDeck: (deck) => ipcRenderer.invoke('createDeck', deck)
 });

@@ -130,9 +130,9 @@ ipcMain.handle("getDecks", async () => {
   }
 })
 
-ipcMain.handle("createDeck", async (event, deck) => {
+ipcMain.handle("createDeck", async (_event, deck) => {
   try {
-    db.createDeck(deck.name, deck.language);
+    return await db.createDeck(deck.name, deck.language);
   } catch(error) {
     console.log("error creating deck: ", error);
     throw error;

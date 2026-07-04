@@ -7,17 +7,21 @@ export default function DecksSelect({}) {
   const [decks, setDecks] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
 
-  const handleModalCLose = async (name, language) => {
-    if (name && language) {
-      try {
-        await window.api.createDeck({ name, language });
+  const handleModalCLose = async (name, languageCode) => {
+    if (!name || !languageCode) {
+      setModalOpen(false);
+      return;
+    }
 
-        const updatedDecks = await window.api.getDecks();
-        setDecks(updatedDecks);
-      } catch (error) {
-        console.log("error in creating card in the decks sel: ", error);
-        throw error;
-      }
+    try {
+      await window.api.createDeck({ name, language: languageCode });
+
+      const updatedDecks = await window.api.getDecks();
+      setDecks(updatedDecks);
+      setModalOpen(false);
+    } catch (error) {
+      console.log("error in creating card in the decks sel: ", error);
+      throw error;
     }
   };
 
@@ -41,7 +45,7 @@ export default function DecksSelect({}) {
         create deck
       </button>
       {decks.map((deck) => (
-        <DeckCard />
+        <DeckCard key={deck.id} deck={deck} />
       ))}
       <CreateDeckModal isOpen={modalOpen} onClose={handleModalCLose} />
     </>
