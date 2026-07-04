@@ -60,6 +60,7 @@ ipcMain.handle("transcribe", async (event, arrayBuffer, lang) => {
   }
 })
 
+//ollama
 ipcMain.handle("readFlashcardPrompt", async () => {
   try {
     const promptPath = app.isPackaged ? path.join(process.resourcesPath, "prompts", "flashcard.txt") : path.join(__dirname, "src", "prompts", "flashcard.txt");
@@ -68,6 +69,17 @@ ipcMain.handle("readFlashcardPrompt", async () => {
     return { success: true, data};
   } catch (error) {
     return { success: false, error: error.message };
+  }
+})
+
+ipcMain.handle("getModels", async () => {
+  try {
+    const list = await ollama.list();
+    console.log("installed models", list);
+    return {success: true, list};
+  } catch (error) {
+    console.error("error fetching models:", error);
+    return {success: false, error: error.message};
   }
 })
 
@@ -90,14 +102,70 @@ ipcMain.handle("saveSelectedLanguage", async (_event, selectedLang) => {
   }
 })
 
+ipcMain.handle("getSelectedModel", async () => {
+  try {
+    return await settings.getSelectedModel();
+  } catch (error) {
+    console.log("getting selecting model error: ", error);
+    throw error;
+  }
+})
+
+ipcMain.handle("saveSelectedModel", async (_event, selectedModel) => {
+  try {
+    return await settings.saveSelectedModel(selectedModel);
+  } catch (error) {
+    console.log("saving selected model error: ", error);
+    throw error;
+  }
+})
+
+//database
+ipcMain.handle("getDecks", async () => {
+  try {
+    return await db.getDecks();
+  } catch (error) {
+    console.log("error loading decks: ", error);
+    throw error;
+  }
+})
+
+ipcMain.handle("createDeck", async (event, deck) => {
+  try {
+    db.createDeck(deck.name, deck.language);
+  } catch(error) {
+    console.log("error creating deck: ", error);
+    throw error;
+  }
+})
+
+
 //other app stuff
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  try {
+    console.log(`[startup] initializing database...`);
+    db.initDatabase();
+    console.log(`[startup] database initialized: ${db.isDatabaseInitialized()}`);
+    console.log(`[startup] database path: ${db.getDatabaseFilePath()}`);
+    console.log(`[startup] storage root: ${path.dirname(db.getDatabaseFilePath())}`);
+    console.log(`[startup] settings store: ${path.join(path.dirname(db.getDatabaseFilePath()), "settings.json")}`);
+    console.log(`[startup] environment: ${process.env.NODE_ENV || "undefined"}`);
+
+    return createWindow();
+  } catch (error) {
+    console.error("[startup] database initialization failed:", error);
+    app.quit();
+  }
+});
 
 app.on("activate", () => {
   if (BrowserWindow.getAllWindows().length === 0) {
+    if (!db.isDatabaseInitialized()) {
+      db.initDatabase();
+    }
     createWindow();
 
-    const test = db.prepare('SELECT * FROM decks').all();
+    const test = db.getDatabase().prepare('SELECT * FROM decks').all();
     console.log(test);
   }
 });

@@ -8,6 +8,13 @@ import { LANGUAGES } from "./constants/languages";
 import { Card } from "./components/card.jsx";
 import { CardsGenerator } from "./components/cardsGenerator.jsx";
 import { ReadButton } from "./components/readCard.jsx";
+import { Route, Router, Routes } from "react-router-dom";
+
+//routes
+import { Decks } from "./pages/decks.jsx";
+import { Flashcards } from "./pages/flashcard.jsx";
+import { Sentence } from "./pages/sentence.jsx";
+import { Settings } from "./pages/settings.jsx";
 
 function App() {
   const [loading, setLoading] = useState(false);
@@ -84,35 +91,12 @@ function App() {
   };
 
   return (
-    <div className="app">
-      <button
-        onClick={() => console.log("tawhoufehwojai", selectedLanguage.name)}
-      >
-        debug
-      </button>
-
-      <div>
-        <p>selected language:</p>
-        <LanguageSelect
-          selectedLanguage={selectedLanguage}
-          onChange={handleSelectedLanguage}
-        />
-
-        <Recording
-          selectedLanguage={selectedLanguage}
-          onFinished={handleUserSpeech}
-        />
-      </div>
-
-      <CardsGenerator
-        selectedLanguage={selectedLanguage}
-        homeLanguage={homeLanguage}
-        onGenerate={handleCards}
-      />
-
-      <Card front={cardFront} back={cardBack} cardStep={handleCurrentCard} />
-      <ReadButton text={cardFront} language={selectedLanguage} />
-    </div>
+    <Routes>
+      <Route path="/" element={<Decks />} />
+      <Route path="/practice/sentence" element={<Sentence />} />
+      <Route path="/practice/:deckid" element={<Flashcards />} />
+      <Route path="/settings" element={<Settings />} />
+    </Routes>
   );
 }
 

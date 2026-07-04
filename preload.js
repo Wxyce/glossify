@@ -6,10 +6,20 @@ contextBridge.exposeInMainWorld("api", {
   },
   transcribe: (audioBuffer, lang) => ipcRenderer.invoke("transcribe", audioBuffer, lang),
 
+  //#ollama
   //reading prompts
   readFlashcardPrompt: () => ipcRenderer.invoke('readFlashcardPrompt'),
+  //getting model
+  getModels: () => ipcRenderer.invoke('getModels'),
+  
 
   //settings
   getSelectedLanguage: () => ipcRenderer.invoke('getSelectedLanguage'),
-  saveSelectedLanguage: (selectedLang) => ipcRenderer.invoke('saveSelectedLanguage', selectedLang)
+  saveSelectedLanguage: (selectedLang) => ipcRenderer.invoke('saveSelectedLanguage', selectedLang),
+  getSelectedModel: () => ipcRenderer.invoke('getSelectedModel'),
+  saveSelectedModel: (selectedModel) => ipcRenderer.invoke('saveSelectedModel', selectedModel),
+
+  //database
+  getDecks: () => ipcRenderer.invoke('getDecks'),
+  createDeck: (name, language) => ipcRenderer.invoke('createDeck', {name, language})
 });

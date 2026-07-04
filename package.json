@@ -18,7 +18,8 @@
     "motion": "^12.42.0",
     "ollama": "^0.6.3",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.1"
   },
   "devDependencies": {
     "@electron/rebuild": "^4.0.6",

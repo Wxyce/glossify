@@ -1,16 +1,17 @@
-const path = require("node:path");
+const { app } = require("electron");
+const ollama = require("ollama").default;
 
 let storagePromise;
 
 async function getStorage() {
   if (!storagePromise) {
     storagePromise = import("electron-store").then(({ default: Store }) => {
-      const isDev = process.env.NODE_ENV !== "production";
+      const storageRoot = app.getPath("userData");
 
       return new Store({
         name: "settings",
         projectName: "languagelearning",
-        ...(isDev ? { cwd: path.join(process.cwd(), ".store") } : {}),
+        cwd: storageRoot,
       });
     });
   }
@@ -18,6 +19,7 @@ async function getStorage() {
   return storagePromise;
 }
 
+// language
 async function getSelectedLanguage() {
   const defaultLang = { code: "en", name: "English" };
   const storage = await getStorage();
@@ -38,7 +40,46 @@ async function saveSelectedLanguage(selectedLang) {
   return selectedLang;
 }
 
+// model selection
+
+async function getSelectedModel() {
+  const defaultModel = "unavaliable";
+  try {
+    const storage = await getStorage();
+    const selectedModel = storage.get("selected-model") || defaultModel;
+
+    if (selectedModel === defaultModel) {
+      return defaultModel;
+    }
+
+    // test if the model exists before returning it
+    const ollamaModels = await ollama.list();
+    const exists = Array.isArray(ollamaModels?.models)
+      ? ollamaModels.models.some((m) => m.name === selectedModel)
+      : false;
+
+    if (!exists) {
+      storage.set("selected-model", defaultModel);
+      return defaultModel;
+    }
+
+    return selectedModel;
+  } catch (error) {
+    console.log("getting selected model error:", error);
+    return defaultModel;
+  }
+}
+
+async function saveSelectedModel(selectedModel) {
+  const storage = await getStorage();
+  storage.set("selected-model", selectedModel);
+  console.log("selected model saved: ", selectedModel);
+  return selectedModel;
+}
+
 module.exports = {
   getSelectedLanguage,
   saveSelectedLanguage,
+  getSelectedModel,
+  saveSelectedModel,
 };
