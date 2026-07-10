@@ -23,6 +23,7 @@ function initDatabase() {
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             language TEXT NOT NULL,
+            type TEXT NOT NULL DEFAULT 'standard',
             progress INTEGER NOT NULL DEFAULT 0,
             favorited BOOLEAN NOT NULL DEFAULT 0,
             date_created INTEGER NOT NULL DEFAULT 0,
@@ -77,6 +78,50 @@ async function createDeck(name, language) {
     return statement.run(name, language);
 }
 
+async function deleteDeck(id) {
+    const statement = db.prepare(
+        'DELETE FROM decks WHERE id = ?'
+    );
+    return statement.run(id);
+}
+
+async function selectDeck(id) {
+    const statement = db.prepare(
+        'SELECT id, name, language, type FROM decks WHERE id = ?'
+    );
+    return statement.get(id);
+}
+
+//cards
+
+async function createCard(deck_id, front, back, difficulty) {
+    const statement = db.prepare(
+        'INSERT INTO cards (deck_id, word, translation, difficulty) VALUES (?, ?, ?, ?)'
+    );
+    return statement.run(deck_id, front, back, difficulty);
+}
+
+async function deleteCard(id) {
+    const statement = db.prepare(
+        'DELETE FROM cards WHERE id = ?'
+    );
+    statement.run(id);
+}
+
+async function getCardsFromDeck(id) {
+    const statement = db.prepare(
+        'SELECT * FROM cards WHERE deck_id = ?'
+    );
+    return statement.all(id);
+}
+
+async function getCardsFromLang(language) {
+    //get all ids from the decks that have that language
+    const statement = db.prepare(
+        'SELECT cards.* FROM cards INNER JOIN decks ON cards.deck_id = decks.id WHERE decks.language = ?'
+    );
+    return statement.all(language);
+}
 
 module.exports = {
   getDatabase,
@@ -86,4 +131,12 @@ module.exports = {
     //decks
   getDecks,
   createDeck,
+  deleteDeck,
+  selectDeck,
+
+  //cards
+  createCard,
+  deleteCard,
+  getCardsFromDeck,
+  getCardsFromLang,
 };

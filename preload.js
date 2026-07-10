@@ -21,5 +21,12 @@ contextBridge.exposeInMainWorld("api", {
 
   //database
   getDecks: () => ipcRenderer.invoke('getDecks'),
-  createDeck: (deck) => ipcRenderer.invoke('createDeck', deck)
+  createDeck: (deck) => ipcRenderer.invoke('createDeck', deck),
+  deleteDeck: (deck) => ipcRenderer.invoke('deleteDeck', deck),
+  selectDeck: (id) => ipcRenderer.invoke('selectDeck', id),
+
+  createCard: (card) => ipcRenderer.invoke('createCard', card),
+  deleteCard: (id) => ipcRenderer.invoke('deleteCard', id),
+  getCardsFromDeck: (deck_id) => ipcRenderer.invoke('getCardsFromDeck', deck_id),
+  getCardsFromLang: (language) => ipcRenderer.invoke('getCardsFromLang', language),
 });

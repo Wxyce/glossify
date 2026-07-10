@@ -6,7 +6,7 @@ import { Recording } from "./components/Recording.jsx";
 import { LanguageSelect } from "./components/LanguageSelect.jsx";
 import { LANGUAGES } from "./constants/languages";
 import { Card } from "./components/card.jsx";
-import { CardsGenerator } from "./components/cardsGenerator.jsx";
+//import { CardsGenerator } from "./components/cardsGenerator.jsx";
 import { ReadButton } from "./components/readCard.jsx";
 import { Route, Router, Routes } from "react-router-dom";
 
@@ -91,12 +91,15 @@ function App() {
   };
 
   return (
-    <Routes>
-      <Route path="/" element={<Decks />} />
-      <Route path="/practice/sentence" element={<Sentence />} />
-      <Route path="/practice/:deckid" element={<Flashcards />} />
-      <Route path="/settings" element={<Settings />} />
-    </Routes>
+    <>
+      <div>hello</div>
+      <Routes>
+        <Route path="/" element={<Decks />} />
+        <Route path="/practice/sentence" element={<Sentence />} />
+        <Route path="/practice/:deckid" element={<Flashcards />} />
+        <Route path="/settings" element={<Settings />} />
+      </Routes>
+    </>
   );
 }
 

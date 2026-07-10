@@ -28,6 +28,12 @@ async function createWindow() {
     autoHideMenuBar: true,
     frame: true,
     transparent: false,
+    backgroundMaterial: 'acrylic',
+    titleBarStyle: 'hidden',
+    titleBarOverlay: {
+    color: '#2f324100',
+    symbolColor: '#ffffff'
+    },
     webPreferences: {
       webviewTag: true,
 
@@ -139,6 +145,61 @@ ipcMain.handle("createDeck", async (_event, deck) => {
   }
 })
 
+ipcMain.handle("deleteDeck", async (_event, id) => {
+  try {
+    return await db.deleteDeck(id);
+  } catch(error) {
+    console.log("error deleting deck: ", error);
+    throw error;
+  } 
+})
+
+ipcMain.handle("selectDeck", async (_event, id) => {
+  try {
+    return await db.selectDeck(id);
+  } catch(error) {
+    console.log(`error fetching deck of id ${id}: `, error);
+    throw error;
+  }
+})
+
+//card db ipc
+
+ipcMain.handle("createCard", async (_event, card) => {
+  try {
+    return await db.createCard(card.deck_id, card.front, card.back, card.difficulty);
+  } catch(error) {
+    console.log("error creating card: ", error);
+    throw error;
+  }
+})
+
+ipcMain.handle("deleteCard", async (_event, id) => {
+  try {
+    return await db.deleteCard(id);
+  } catch(error) {
+    console.log("error deleting card: ", error);
+    throw error;
+  }
+})
+
+ipcMain.handle("getCardsFromDeck", async (_event, deck_id) => {
+  try {
+    return await db.getCardsFromDeck(deck_id);
+  } catch(error) {
+    console.log(`Error when selecting cards from deck ${deck_id}: `, error);
+    throw error;
+  }
+})
+
+ipcMain.handle("getCardsFromLang", async (_event, language) => {
+  try {
+    return await db.getCardsFromLang(language);
+  } catch (error) {
+    console.log(`Error getting all ${language} cards: `, error);
+    throw error;
+  }
+})
 
 //other app stuff
 app.whenReady().then(() => {

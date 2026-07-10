@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { generateFlashCards } from "../services/ollama";
+import { generateFlashCards } from "../../../services/ollama";
 
 export function CardsGenerator({ selectedLanguage, homeLanguage, onGenerate }) {
   const [numCards, setNumCards] = useState(2);
@@ -28,7 +28,7 @@ export function CardsGenerator({ selectedLanguage, homeLanguage, onGenerate }) {
       const nextPrompt = await buildSystemPrompt();
       setSystemPrompt(nextPrompt);
 
-      const response = await generateFlashCards(userPrompt,nextPrompt);
+      const response = await generateFlashCards(userPrompt, nextPrompt);
       const content = response?.message?.content;
 
       if (!content) {

@@ -16,13 +16,17 @@ export default function DecksSelect({}) {
     try {
       await window.api.createDeck({ name, language: languageCode });
 
-      const updatedDecks = await window.api.getDecks();
-      setDecks(updatedDecks);
+      updateDecks();
       setModalOpen(false);
     } catch (error) {
       console.log("error in creating card in the decks sel: ", error);
       throw error;
     }
+  };
+
+  const updateDecks = async () => {
+    const updatedDecks = await window.api.getDecks();
+    setDecks(updatedDecks);
   };
 
   useEffect(() => {
@@ -45,7 +49,7 @@ export default function DecksSelect({}) {
         create deck
       </button>
       {decks.map((deck) => (
-        <DeckCard key={deck.id} deck={deck} />
+        <DeckCard key={deck.id} deck={deck} onUpdate={updateDecks} />
       ))}
       <CreateDeckModal isOpen={modalOpen} onClose={handleModalCLose} />
     </>
