@@ -10,6 +10,8 @@ import { Card } from "./components/card.jsx";
 import { ReadButton } from "./components/readCard.jsx";
 import { Route, Router, Routes } from "react-router-dom";
 
+import { TitleBar } from "./pages/components/titlebar.jsx";
+
 //routes
 import { Decks } from "./pages/decks.jsx";
 import { Flashcards } from "./pages/flashcard.jsx";
@@ -92,7 +94,7 @@ function App() {
 
   return (
     <>
-      <div>hello</div>
+      <TitleBar />
       <Routes>
         <Route path="/" element={<Decks />} />
         <Route path="/practice/sentence" element={<Sentence />} />

@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
 
-export function titleBar() {
-  return <div id="titlebar">titlebar</div>;
+import "../components/titlebar.css";
+
+export function TitleBar() {
+  return (
+    <header id="titlebar">
+      <div id="title">Hello</div>
+    </header>
+  );
 }
