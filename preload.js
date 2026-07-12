@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld("api", {
   readFlashcardPrompt: () => ipcRenderer.invoke('readFlashcardPrompt'),
   //getting model
   getModels: () => ipcRenderer.invoke('getModels'),
+  //generating flash cards
+  generateFlashCards: (flashcard) => ipcRenderer.invoke('generateFlashCards'),
   
 
   //settings

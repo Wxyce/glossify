@@ -1,34 +1,49 @@
 import React, { useEffect, useState } from "react";
 
-import { generateFlashCards } from "../../../services/ollama";
-
-export function CardsGenerator({ selectedLanguage, homeLanguage, onGenerate }) {
+export function CardsGenerator({ selectedLanguage, homeLanguage, deckid, onGenerate }) {
   const [numCards, setNumCards] = useState(2);
   const [userPrompt, setUserPrompt] = useState("general");
-  const [systemPrompt, setSystemPrompt] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function buildSystemPrompt() {
-    const flashPrompt = await window.api.readFlashcardPrompt();
+  const [systemPrompt, setSystemPrompt] = useState("");
 
-    if (!flashPrompt.success) {
-      throw new Error(flashPrompt.error);
+  useEffect(() => {
+    try {
+      const result = window.api.readFlashcardPrompt();
+      if (result.success) {
+        setSystemPrompt(result.data);
+      }
+    } catch (error) {
+      console.error("failure to fetch system prompt: ", error);
     }
+  }, []);
 
-    return (
-      flashPrompt.data +
-      `Amount:${numCards}\nTarget Language:${selectedLanguage.name}.\nHome language:${homeLanguage.name}`
-    );
-  }
+  const dynamicPrompt = `${systemPrompt}\nAmount:${numCards}\nTarget Language:${selectedLanguagename}\nHome Language:${homeLanguage.name}`;
+
+  const createCard = (card) => {
+    await window.api.createCard({
+      deck_id: deckid,
+      front: card.front,
+      back: card.back,
+      difficulty: 1,
+    })
+  };
+
+  //turning the generated text to database cards
+  const createCards = (cardsJSON) => {
+    const cards = JSON.parse(cards);
+
+    cards.map(createCard);
+  };
 
   const generateCards = async () => {
     setLoading(true);
 
     try {
-      const nextPrompt = await buildSystemPrompt();
-      setSystemPrompt(nextPrompt);
-
-      const response = await generateFlashCards(userPrompt, nextPrompt);
+      const response = await window.api.generateFlashCards({
+        prompt: userPrompt,
+        systemPrompt: dynamicPrompt,
+      });
       const content = response?.message?.content;
 
       if (!content) {
@@ -37,7 +52,7 @@ export function CardsGenerator({ selectedLanguage, homeLanguage, onGenerate }) {
       }
 
       console.log(content);
-      onGenerate(content);
+      createCards(content);
     } catch (error) {
       console.log(`Ollama error: ${error.message}`);
       console.error(error);
@@ -62,25 +77,20 @@ export function CardsGenerator({ selectedLanguage, homeLanguage, onGenerate }) {
     }
   };
 
-  useEffect(() => {
-    buildSystemPrompt()
-      .then(setSystemPrompt)
-      .catch((error) => console.log(error.message));
-  }, [selectedLanguage, homeLanguage, userPrompt, numCards]);
-
   return (
     <div id="cardsGenerator">
       <input
         type="number"
         name="numCards"
         id="numCards"
+        defaultValue={2}
         onChange={questionsInput}
       />
       <textarea onChange={promptArea}></textarea>
       <button onClick={generateCards} disabled={loading}>
         {loading ? "Generating..." : "Generate"}
       </button>
-      <textarea value={systemPrompt} readOnly />
+      <textarea value={dynamicPrompt} readOnly />
     </div>
   );
 }

@@ -89,6 +89,16 @@ ipcMain.handle("getModels", async () => {
   }
 })
 
+ipcMain.handle("generateFlashCards", async (_event, flashcard) => {
+  try {
+    const output = await ollama.generateFlashCards(flashcard.prompt, flashcard.systemPrompt);
+    return output;
+  } catch (error) {
+    console.error("error generating flashcards:", error);
+    throw error;
+  }
+})
+
 //settings ipc
 ipcMain.handle("getSelectedLanguage", async () => {
   try {

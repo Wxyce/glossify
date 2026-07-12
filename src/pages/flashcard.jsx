@@ -3,6 +3,8 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import { Card } from "./components/cards/BetterCard";
 
+import { CardsGenerator } from "./components/cards/cardsGenerator";
+
 export function Flashcards() {
   const navigate = useNavigate();
   const { deckid } = useParams();
@@ -55,6 +57,12 @@ export function Flashcards() {
   return (
     <>
       <h1>flashcards {deckid}</h1>
+      <CardsGenerator
+        selectedLanguage={selectedLanguage}
+        homeLanguage={homeLanguage}
+        deckid={deckid}
+        onGenerate={loadCards(deckid)}
+      />
       <button onClick={() => navigate("/")}>Decks</button>
       <button onClick={createCard}>card</button>
       <button
