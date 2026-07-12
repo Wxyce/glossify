@@ -5,6 +5,7 @@ const ollama = require("ollama").default;
 const whisper = require("./src/services/whisper");
 const settings = require("./src/services/settings.js");
 const db = require("./src/services/database/database.js");
+const service_ollama = require("./src/services/ollama.js")
 const { default: installExtension, REACT_DEVELOPER_TOOLS } = require("electron-devtools-installer");
 
 const isDev = process.env.NODE_ENV !== "production" && !app.isPackaged;
@@ -52,11 +53,6 @@ async function createWindow() {
   }
 }
 
-//ipc stuff 
-ipcMain.handle("ollama", async (_event, payload) => {
-  return ollama.chat(payload);
-});
-
 ipcMain.handle("transcribe", async (event, arrayBuffer, lang) => {
   try {
     return await whisper.transcribe(arrayBuffer, lang);
@@ -91,7 +87,7 @@ ipcMain.handle("getModels", async () => {
 
 ipcMain.handle("generateFlashCards", async (_event, flashcard) => {
   try {
-    const output = await ollama.generateFlashCards(flashcard.prompt, flashcard.systemPrompt);
+    const output = await service_ollama.generateFlashCards(flashcard.prompt, flashcard.systemPrompt, flashcard.count);
     return output;
   } catch (error) {
     console.error("error generating flashcards:", error);

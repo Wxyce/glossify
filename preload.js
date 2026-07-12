@@ -12,7 +12,7 @@ contextBridge.exposeInMainWorld("api", {
   //getting model
   getModels: () => ipcRenderer.invoke('getModels'),
   //generating flash cards
-  generateFlashCards: (flashcard) => ipcRenderer.invoke('generateFlashCards'),
+  generateFlashCards: (flashcard) => ipcRenderer.invoke('generateFlashCards', flashcard),
   
 
   //settings

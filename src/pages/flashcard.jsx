@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { Card } from "./components/cards/BetterCard";
+import { LANGUAGES } from "../constants/languages";
 
 import { CardsGenerator } from "./components/cards/cardsGenerator";
 
@@ -30,6 +31,16 @@ export function Flashcards() {
     //get the deck first to see if its universal
     const deck = await window.api.selectDeck(deck_id);
     let cards = [];
+
+    const matchedLanguage = LANGUAGES.find(
+      (lang) => lang.code == deck.language,
+    );
+
+    if (matchedLanguage) {
+      setSelectedLanguage(matchedLanguage);
+    } else {
+      setSelectedLanguage({ code: deck.language, name: "unknown" });
+    }
 
     if (deck.type === "universal") {
       cards = await window.api.getCardsFromLang(deck.language);
@@ -61,7 +72,7 @@ export function Flashcards() {
         selectedLanguage={selectedLanguage}
         homeLanguage={homeLanguage}
         deckid={deckid}
-        onGenerate={loadCards(deckid)}
+        onGenerate={() => loadCards(deckid)}
       />
       <button onClick={() => navigate("/")}>Decks</button>
       <button onClick={createCard}>card</button>
