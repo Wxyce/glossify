@@ -27,7 +27,7 @@ export function Flashcards() {
 
   const [cards, setCards] = useState([]);
 
-  async function loadCards(deck_id) {
+  const loadCards = async (deck_id) => {
     //get the deck first to see if its universal
     const deck = await window.api.selectDeck(deck_id);
     let cards = [];
@@ -48,13 +48,13 @@ export function Flashcards() {
       cards = await window.api.getCardsFromDeck(deck_id);
     }
     setCards(cards);
-  }
+  };
 
   useEffect(() => {
     loadCards(deckid);
   }, []);
 
-  async function createCard() {
+  const createCard = async () => {
     await window.api.createCard({
       deck_id: deckid,
       front: "test",
@@ -63,17 +63,36 @@ export function Flashcards() {
     });
     loadCards(deckid);
     console.log("created card,", cards);
-  }
+  };
+
+  const handleCardStep = (step) => {
+    console.log(step);
+    switch (step) {
+      case "next":
+        if (currentCard < cards.length - 1) {
+          setCurrentCard((prev) => prev + 1);
+        } else {
+          setCurrentCard(0);
+        }
+        break;
+      case "prev":
+        if (currentCard > 0) {
+          setCurrentCard((prev) => prev - 1);
+        } else {
+          setCurrentCard(cards.length - 1);
+        }
+        break;
+      default:
+        break;
+    }
+    console.log(cards[currentCard]);
+    setCardFront(cards[currentCard].word);
+    setCardBack(cards[currentCard].translation);
+  };
 
   return (
     <>
       <h1>flashcards {deckid}</h1>
-      <CardsGenerator
-        selectedLanguage={selectedLanguage}
-        homeLanguage={homeLanguage}
-        deckid={deckid}
-        onGenerate={() => loadCards(deckid)}
-      />
       <button onClick={() => navigate("/")}>Decks</button>
       <button onClick={createCard}>card</button>
       <button
@@ -84,7 +103,7 @@ export function Flashcards() {
       >
         print cards
       </button>
-      <Card front="test" back="poop" />
+      <Card front={cardFront} back={cardBack} cardStep={handleCardStep} />
     </>
   );
 }

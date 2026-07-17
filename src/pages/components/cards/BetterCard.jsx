@@ -6,6 +6,7 @@ import {
   animate,
 } from "motion/react";
 import { useState, useRef, useEffect } from "react";
+import { CardsGenerator } from "./cardsGenerator";
 
 const SWIPE_PADDING = 5;
 
@@ -66,7 +67,7 @@ export function Card({ front, back, cardStep }) {
       //testing if the card is going to the left or going to the right
       if (x.get() > 0) {
         //going to the right
-        console.log("i am right");
+        cardStep(DIRECTION.NEXT);
         animate(x, 0, {
           from: -windowSize.width,
           type: "spring",
@@ -76,7 +77,7 @@ export function Card({ front, back, cardStep }) {
       }
       if (x.get() < 0) {
         //going to the left
-        console.log("i am left");
+        cardStep(DIRECTION.PREV);
         animate(x, 0, {
           from: windowSize.width,
           type: "spring",

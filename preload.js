@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld("api", {
     return ipcRenderer.invoke("ollama", payload);
   },
   transcribe: (audioBuffer, lang) => ipcRenderer.invoke("transcribe", audioBuffer, lang),
+  checkPronounciation: (audioBuffer, targetWord, lang) => ipcRenderer.invoke("checkPronounciation", audioBuffer, targetWord, lang),
 
   //#ollama
   //reading prompts

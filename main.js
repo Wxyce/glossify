@@ -62,6 +62,18 @@ ipcMain.handle("transcribe", async (event, arrayBuffer, lang) => {
   }
 })
 
+ipcMain.handle("checkPronounciation", async(_event, audioBuffer, targetWord, lang) => {
+  try {
+    const result = await whisper.checkPronounciation(audioBuffer, targetWord, lang);
+    return {
+      success: true, result
+    } 
+  } catch (error) {
+    console.error("error checking pronounciation", error);
+    return { success: false, error: error.message };
+  }
+})
+
 //ollama
 ipcMain.handle("readFlashcardPrompt", async () => {
   try {
