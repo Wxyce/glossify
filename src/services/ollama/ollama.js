@@ -2,15 +2,34 @@ import ollama from "ollama";
 
 const model = "gemma3:4b";
 
-export async function generateFlashCards(prompt, systemPrompt, cardCount) {
+export async function generateFlashCards({prompt, cardCount, targetLang, homeLang}) {
   console.log("i am ollama my prompt is:", prompt);
-  console.log("my system prompt is", systemPrompt);
   
   const count = parseInt(cardCount, 10) || 2;
+  const target = targetLang || "null";
+  const home = homeLang || "English";
+
+  let systemPrompt = "follow users instructions"
+
+  if (typeof window !== "undefined" && window.api && window.api.readFlashcardPrompt) {
+    try {
+      const fetchSystemPrompt = await window.api.readFlashcardPrompt();
+      if (fetchSystemPrompt.success) {
+        systemPrompt = fetchSystemPrompt.data;
+      }
+    } catch (err) {
+      console.error("Failed to read flashcard prompt via IPC:", err);
+    }
+  }
+
+  console.log(systemPrompt);
   
   try {
   const response = await ollama.chat({
       model,
+      options: {
+        temperature: 0.1,
+      },
       format: {
         type: "object",
         properties: {
@@ -21,8 +40,13 @@ export async function generateFlashCards(prompt, systemPrompt, cardCount) {
             items: {
               type: "object",
               properties: {
-                front: { type: "string" },
-                back: { type: "string" },
+                front: { 
+                  type: "string",
+                  description: `Exactly one word written in ${target}. Do NOT include any pinyin, romanization, phonetics, or pronounciation guides.`
+                 },
+                back: { 
+                  type: "string", 
+                  description: `Direct translation of the front word written in ${home}` },
                 difficulty: {type: "integer", minimum: 1, maximum: 5},
               },
               required: ["front", "back", "difficulty"],

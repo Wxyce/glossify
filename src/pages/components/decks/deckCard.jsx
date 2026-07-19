@@ -1,7 +1,12 @@
 import { useNavigate } from "react-router-dom";
 
+import DeckControlsModal from "./deckControlsModal";
+import { useState } from "react";
+
 export default function DeckCard({ deck, onUpdate }) {
-  const navigate = useNavigate();
+  //const navigate = useNavigate();
+
+  const [modalOpen, setModalOpen] = useState(false);
 
   const handleDeckDelete = async () => {
     try {
@@ -13,15 +18,28 @@ export default function DeckCard({ deck, onUpdate }) {
     }
   };
 
+  const modalClose = () => {
+    setModalOpen(false);
+  };
+
   return (
     <>
       <div>
         <h1>{deck?.name}</h1>
         <h1>{deck?.language}</h1>
         <h1>{deck?.id}</h1>
-        <button onClick={() => navigate(`/practice/${deck?.id}`)}>
-          go to deck
+        <button
+          onClick={() => {
+            setModalOpen(true);
+          }}
+        >
+          stuff (it will be the deck itself)
         </button>
+        <DeckControlsModal
+          deckId={deck?.id}
+          isOpen={modalOpen}
+          onClose={modalClose}
+        />
         <button onClick={handleDeckDelete}>delete deck</button>
       </div>
     </>

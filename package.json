@@ -46,8 +46,9 @@
     ],
     "extraResources": [
       {
-        "from": "src/prompts",
-        "to": "prompts"
+        "from": "src/services/ollama/prompts",
+        "to": "prompts",
+        "filter": ["**/*"]
       }
     ],
     "win": {

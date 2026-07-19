@@ -1,3 +1,4 @@
+import { WavLMForAudioFrameClassification } from "@huggingface/transformers";
 import React, { useEffect, useMemo, useState } from "react";
 
 export function CardsGenerator({
@@ -9,27 +10,7 @@ export function CardsGenerator({
   const [numCards, setNumCards] = useState(2);
   const [userPrompt, setUserPrompt] = useState("general");
   const [loading, setLoading] = useState(false);
-
-  const [systemPrompt, setSystemPrompt] = useState("");
-
-  useEffect(() => {
-    const fetchPrompt = async () => {
-      try {
-        const result = await window.api.readFlashcardPrompt();
-        if (result.success) {
-          setSystemPrompt(result.data);
-        }
-      } catch (error) {
-        console.error("failure to fetch system prompt: ", error);
-      }
-    };
-
-    fetchPrompt();
-  }, []);
-
-  const dynamicPrompt = useMemo(() => {
-    return `${systemPrompt}\nTarget Language:${selectedLanguage.name}\nHome Language:${homeLanguage.name}`;
-  }, [systemPrompt, selectedLanguage, homeLanguage]);
+  const [existingWords, setExistingWords] = useState([]);
 
   const createCard = async (card) => {
     await window.api.createCard({
@@ -57,14 +38,25 @@ export function CardsGenerator({
     }
   };
 
+  const loadCards = async () => {};
+
   const generateCards = async () => {
     setLoading(true);
 
     try {
+      const cards = await window.api.getCardsFromDeck(deckid);
+      setExistingWords(cards);
+      const blackListWords = Array.isArray(cards)
+        ? cards.map((card) => card.word).filter(Boolean)
+        : [];
+      console.log("blacklissted words:", blackListWords);
+
       const response = await window.api.generateFlashCards({
         prompt: userPrompt,
-        systemPrompt: dynamicPrompt,
         count: numCards,
+        targetLang: selectedLanguage,
+        homeLang: homeLanguage,
+        existingWords: blackListWords,
       });
       const content = response?.message?.content;
 
@@ -110,11 +102,11 @@ export function CardsGenerator({
         defaultValue={2}
         onChange={questionsInput}
       />
+      <button onClick={loadCards}>check</button>
       <textarea onChange={promptArea}></textarea>
       <button onClick={generateCards} disabled={loading}>
         {loading ? "Generating..." : "Generate"}
       </button>
-      <textarea value={dynamicPrompt} readOnly />
     </div>
   );
 }

@@ -1,12 +1,15 @@
 const { app, BrowserWindow, ipcMain } = require("electron");
-const fs = require('fs').promises;
+const fs = require("fs").promises;
 const path = require("path");
 const ollama = require("ollama").default;
 const whisper = require("./src/services/whisper");
 const settings = require("./src/services/settings.js");
 const db = require("./src/services/database/database.js");
-const service_ollama = require("./src/services/ollama.js")
-const { default: installExtension, REACT_DEVELOPER_TOOLS } = require("electron-devtools-installer");
+const ollamaService = require("./src/services/ollama/ollamaService.js");
+const {
+  default: installExtension,
+  REACT_DEVELOPER_TOOLS,
+} = require("electron-devtools-installer");
 
 const isDev = process.env.NODE_ENV !== "production" && !app.isPackaged;
 
@@ -29,18 +32,18 @@ async function createWindow() {
     autoHideMenuBar: true,
     frame: true,
     transparent: false,
-    backgroundMaterial: 'acrylic',
-    titleBarStyle: 'hidden',
+    backgroundMaterial: "acrylic",
+    titleBarStyle: "hidden",
     titleBarOverlay: {
-    color: '#2f324100',
-    symbolColor: '#ffffff'
+      color: "#2f324100",
+      symbolColor: "#ffffff",
     },
     webPreferences: {
       webviewTag: true,
 
       contextIsolation: true,
-      preload: path.join(__dirname, "preload.js")
-    }
+      preload: path.join(__dirname, "preload.js"),
+    },
   });
 
   if (isDev) {
@@ -60,71 +63,71 @@ ipcMain.handle("transcribe", async (event, arrayBuffer, lang) => {
     console.error("Transcription error: ", error);
     throw error;
   }
-})
+});
 
-ipcMain.handle("checkPronounciation", async(_event, audioBuffer, targetWord, lang) => {
-  try {
-    const result = await whisper.checkPronounciation(audioBuffer, targetWord, lang);
-    return {
-      success: true, result
-    } 
-  } catch (error) {
-    console.error("error checking pronounciation", error);
-    return { success: false, error: error.message };
-  }
-})
+ipcMain.handle(
+  "checkPronounciation",
+  async (_event, audioBuffer, targetWord, lang) => {
+    try {
+      const result = await whisper.checkPronounciation(
+        audioBuffer,
+        targetWord,
+        lang,
+      );
+      return {
+        success: true,
+        result,
+      };
+    } catch (error) {
+      console.error("error checking pronounciation", error);
+      return { success: false, error: error.message };
+    }
+  },
+);
 
 //ollama
 ipcMain.handle("readFlashcardPrompt", async () => {
   try {
-    const promptPath = app.isPackaged ? path.join(process.resourcesPath, "prompts", "flashcard.txt") : path.join(__dirname, "src", "prompts", "flashcard.txt");
+    const promptPath = app.isPackaged
+      ? path.join(process.resourcesPath, "prompts", "flashcard.txt")
+      : path.join(
+          __dirname,
+          "src",
+          "services",
+          "ollama",
+          "prompts",
+          "flashcard.txt",
+        );
 
-    const data = await fs.readFile(promptPath, 'utf-8');
-    return { success: true, data};
+    const data = await fs.readFile(promptPath, "utf-8");
+    return { success: true, data };
   } catch (error) {
     return { success: false, error: error.message };
   }
-})
+});
 
 ipcMain.handle("getModels", async () => {
   try {
     const list = await ollama.list();
     console.log("installed models", list);
-    return {success: true, list};
+    return { success: true, list };
   } catch (error) {
     console.error("error fetching models:", error);
-    return {success: false, error: error.message};
+    return { success: false, error: error.message };
   }
-})
+});
 
 ipcMain.handle("generateFlashCards", async (_event, flashcard) => {
   try {
-    const output = await service_ollama.generateFlashCards(flashcard.prompt, flashcard.systemPrompt, flashcard.count);
+    const output = await ollamaService.handleGenerateFlashcards(flashcard);
     return output;
   } catch (error) {
     console.error("error generating flashcards:", error);
     throw error;
   }
-})
+});
 
 //settings ipc
-ipcMain.handle("getSelectedLanguage", async () => {
-  try {
-    return await settings.getSelectedLanguage();
-  } catch (error) {
-    console.log("getting selecting lang error: ", error);
-    throw error;
-  }
-})
-
-ipcMain.handle("saveSelectedLanguage", async (_event, selectedLang) => {
-  try {
-    return await settings.saveSelectedLanguage(selectedLang);
-  } catch (error) {
-    console.log("saving selected lang error: ", error);
-    throw error;
-  }
-})
 
 ipcMain.handle("getSelectedModel", async () => {
   try {
@@ -133,7 +136,7 @@ ipcMain.handle("getSelectedModel", async () => {
     console.log("getting selecting model error: ", error);
     throw error;
   }
-})
+});
 
 ipcMain.handle("saveSelectedModel", async (_event, selectedModel) => {
   try {
@@ -142,7 +145,7 @@ ipcMain.handle("saveSelectedModel", async (_event, selectedModel) => {
     console.log("saving selected model error: ", error);
     throw error;
   }
-})
+});
 
 //database
 ipcMain.handle("getDecks", async () => {
@@ -152,63 +155,68 @@ ipcMain.handle("getDecks", async () => {
     console.log("error loading decks: ", error);
     throw error;
   }
-})
+});
 
 ipcMain.handle("createDeck", async (_event, deck) => {
   try {
     return await db.createDeck(deck.name, deck.language);
-  } catch(error) {
+  } catch (error) {
     console.log("error creating deck: ", error);
     throw error;
   }
-})
+});
 
 ipcMain.handle("deleteDeck", async (_event, id) => {
   try {
     return await db.deleteDeck(id);
-  } catch(error) {
+  } catch (error) {
     console.log("error deleting deck: ", error);
     throw error;
-  } 
-})
+  }
+});
 
 ipcMain.handle("selectDeck", async (_event, id) => {
   try {
     return await db.selectDeck(id);
-  } catch(error) {
+  } catch (error) {
     console.log(`error fetching deck of id ${id}: `, error);
     throw error;
   }
-})
+});
 
 //card db ipc
 
 ipcMain.handle("createCard", async (_event, card) => {
   try {
-    return await db.createCard(card.deck_id, card.front, card.back, card.difficulty);
-  } catch(error) {
+    return await db.createCard(
+      card.deck_id,
+      card.front,
+      card.back,
+      card.difficulty,
+    );
+  } catch (error) {
     console.log("error creating card: ", error);
     throw error;
   }
-})
+});
 
 ipcMain.handle("deleteCard", async (_event, id) => {
   try {
     return await db.deleteCard(id);
-  } catch(error) {
+  } catch (error) {
     console.log("error deleting card: ", error);
     throw error;
   }
-})
+});
 
 ipcMain.handle("getCardsFromDeck", async (_event, deck_id) => {
   try {
     return await db.getCardsFromDeck(deck_id);
-  } catch(error) {
+  } catch (error) {
     console.log(`Error when selecting cards from deck ${deck_id}: `, error);
     throw error;
   }
-})
+});
 
 ipcMain.handle("getCardsFromLang", async (_event, language) => {
   try {
@@ -217,18 +225,26 @@ ipcMain.handle("getCardsFromLang", async (_event, language) => {
     console.log(`Error getting all ${language} cards: `, error);
     throw error;
   }
-})
+});
 
 //other app stuff
 app.whenReady().then(() => {
   try {
     console.log(`[startup] initializing database...`);
     db.initDatabase();
-    console.log(`[startup] database initialized: ${db.isDatabaseInitialized()}`);
+    console.log(
+      `[startup] database initialized: ${db.isDatabaseInitialized()}`,
+    );
     console.log(`[startup] database path: ${db.getDatabaseFilePath()}`);
-    console.log(`[startup] storage root: ${path.dirname(db.getDatabaseFilePath())}`);
-    console.log(`[startup] settings store: ${path.join(path.dirname(db.getDatabaseFilePath()), "settings.json")}`);
-    console.log(`[startup] environment: ${process.env.NODE_ENV || "undefined"}`);
+    console.log(
+      `[startup] storage root: ${path.dirname(db.getDatabaseFilePath())}`,
+    );
+    console.log(
+      `[startup] settings store: ${path.join(path.dirname(db.getDatabaseFilePath()), "settings.json")}`,
+    );
+    console.log(
+      `[startup] environment: ${process.env.NODE_ENV || "undefined"}`,
+    );
 
     return createWindow();
   } catch (error) {
@@ -244,7 +260,7 @@ app.on("activate", () => {
     }
     createWindow();
 
-    const test = db.getDatabase().prepare('SELECT * FROM decks').all();
+    const test = db.getDatabase().prepare("SELECT * FROM decks").all();
     console.log(test);
   }
 });

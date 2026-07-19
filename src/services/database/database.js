@@ -79,10 +79,16 @@ async function createDeck(name, language) {
 }
 
 async function deleteDeck(id) {
-    const statement = db.prepare(
-        'DELETE FROM decks WHERE id = ?'
-    );
-    return statement.run(id);
+    //deleting both the deck and the cards inside the deck
+    const deleteDeck = db.prepare('DELETE FROM decks where id = ?');
+    const deleteCards = db.prepare('DELETE FROM cards where deck_id = ?');
+
+    const deleteDeckCards = db.transaction((id) => {
+        deleteCards.run(id);
+        return deleteDeck.run(id);
+    });
+
+    return deleteDeckCards(id);
 }
 
 async function selectDeck(id) {

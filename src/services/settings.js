@@ -19,27 +19,6 @@ async function getStorage() {
   return storagePromise;
 }
 
-// language
-async function getSelectedLanguage() {
-  const defaultLang = { code: "en", name: "English" };
-  const storage = await getStorage();
-  const selectedLang = storage.get("selected-language");
-
-  if (selectedLang) {
-    return selectedLang;
-  }
-
-  storage.set("selected-language", defaultLang);
-  return defaultLang;
-}
-
-async function saveSelectedLanguage(selectedLang) {
-  const storage = await getStorage();
-  storage.set("selected-language", selectedLang);
-  console.log("selected lang saved: ", selectedLang);
-  return selectedLang;
-}
-
 // model selection
 
 async function getSelectedModel() {
@@ -78,8 +57,6 @@ async function saveSelectedModel(selectedModel) {
 }
 
 module.exports = {
-  getSelectedLanguage,
-  saveSelectedLanguage,
   getSelectedModel,
   saveSelectedModel,
 };

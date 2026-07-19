@@ -10,8 +10,6 @@ export default function CreateDeckModal({ isOpen, onClose }) {
 
   useEffect(() => {
     if (!isOpen) return;
-
-    window.api.getSelectedLanguage().then(setSelectedLanguage);
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -27,7 +25,6 @@ export default function CreateDeckModal({ isOpen, onClose }) {
 
   const handleSelectedLanguage = (value) => {
     setSelectedLanguage(value);
-    window.api.saveSelectedLanguage(value);
   };
 
   return (

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { generateFlashCards } from "./services/ollama.js";
+import { generateFlashCards } from "./services/ollama/ollama.js";
 import "./components/style.css";
 
 import { Recording } from "./components/Recording.jsx";
@@ -20,29 +20,12 @@ import { Settings } from "./pages/settings.jsx";
 
 function App() {
   const [loading, setLoading] = useState(false);
-  const [selectedLanguage, setSelectedLanguage] = useState({
-    code: "en",
-    name: "English",
-  });
-  const [homeLanguage, setHomeLanguage] = useState({
-    code: "en",
-    name: "English",
-  });
 
   const [currentCard, setCurrentCard] = useState(0);
   const [cardFront, setCardFront] = useState("");
   const [cardBack, setCardBack] = useState("");
 
   const [cards, setCards] = useState(null);
-
-  useEffect(() => {
-    window.api.getSelectedLanguage().then(setSelectedLanguage);
-  }, []);
-
-  const handleSelectedLanguage = (value) => {
-    setSelectedLanguage(value);
-    window.api.saveSelectedLanguage(value);
-  };
 
   const handleCurrentCard = (value) => {
     switch (value) {

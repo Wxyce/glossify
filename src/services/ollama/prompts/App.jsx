@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { generateFlashCards } from "./services/ollama.js";
 import "./components/style.css";
 
-import { Recording } from "./components/Recording.jsx";
-import { LanguageSelect } from "./components/LanguageSelect.jsx";
-import { LANGUAGES } from "./constants/languages";
-import { Card } from "./components/card.jsx";
+import { Recording } from "./components/Recording.js";
+import { LanguageSelect } from "./components/LanguageSelect.js";
+import { LANGUAGES } from "./constants/languages.js";
+import { Card } from "./components/card.js";
 //import { CardsGenerator } from "./components/cardsGenerator.jsx";
-import { ReadButton } from "./components/readCard.jsx";
+import { ReadButton } from "./components/readCard.js";
 
 function App() {
   const [loading, setLoading] = useState(false);
@@ -25,15 +25,6 @@ function App() {
   const [cardBack, setCardBack] = useState("");
 
   const [cards, setCards] = useState(null);
-
-  useEffect(() => {
-    window.api.getSelectedLanguage().then(setSelectedLanguage);
-  }, []);
-
-  const handleSelectedLanguage = (value) => {
-    setSelectedLanguage(value);
-    window.api.saveSelectedLanguage(value);
-  };
 
   const handleCurrentCard = (value) => {
     switch (value) {

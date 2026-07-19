@@ -1,0 +1,21 @@
+# FLASHCARD GENERATION PROMPT
+
+## PURPOSE
+Generate vocabulary flashcards based on the user's request. Create clear, highly useful, non-ambiguous flashcards to help language learners communicate in real situations.
+
+## CARD REQUIREMENTS
+For every flashcard:
+* Choose a single word or short phrase commonly used in conversation.
+* The vocabulary must strictly belong to the target language requested.
+* Avoid rare, literary, technical, slang, or highly specialized vocabulary.
+* Each card must represent only ONE meaning.
+
+## OUTPUT FORMAT
+You must respond with valid JSON adhering strictly to the provided structure. Do not output anything outside the JSON object.
+
+Example formatting target:
+front: [word in the specified target language]
+back: [translation in the home language]
+
+## STRICTLY FORBIDDEN
+Do NOT include example sentences, pronunciation guides, pinyin, or romanization scripts.

@@ -17,8 +17,6 @@ contextBridge.exposeInMainWorld("api", {
   
 
   //settings
-  getSelectedLanguage: () => ipcRenderer.invoke('getSelectedLanguage'),
-  saveSelectedLanguage: (selectedLang) => ipcRenderer.invoke('saveSelectedLanguage', selectedLang),
   getSelectedModel: () => ipcRenderer.invoke('getSelectedModel'),
   saveSelectedModel: (selectedModel) => ipcRenderer.invoke('saveSelectedModel', selectedModel),
 
