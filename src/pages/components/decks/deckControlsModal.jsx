@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 import { CardsGenerator } from "../cards/cardsGenerator";
 import { LANGUAGES } from "../../../constants/languages";
+import { SceneGenerator } from "./sceneGenerator";
 
 export default function DeckControlsModal({ deckId, isOpen, onClose }) {
   const navigate = useNavigate();
@@ -61,7 +62,14 @@ export default function DeckControlsModal({ deckId, isOpen, onClose }) {
         <button onClick={() => navigate(`/practice/${deckId}`)}>
           Practice
         </button>
-        <button>Senario</button>
+        <SceneGenerator
+          selectedLanguage={selectedLanguage.name}
+          homeLanguage={homeLanguage.name}
+          deckid={deckId}
+          onGenerate={() => {
+            console.log("done generating.");
+          }}
+        />
         <button onClick={() => onClose()}>Cancel</button>
       </div>
     </>

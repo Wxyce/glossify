@@ -38,8 +38,6 @@ export function CardsGenerator({
     }
   };
 
-  const loadCards = async () => {};
-
   const generateCards = async () => {
     setLoading(true);
 
@@ -102,7 +100,6 @@ export function CardsGenerator({
         defaultValue={2}
         onChange={questionsInput}
       />
-      <button onClick={loadCards}>check</button>
       <textarea onChange={promptArea}></textarea>
       <button onClick={generateCards} disabled={loading}>
         {loading ? "Generating..." : "Generate"}

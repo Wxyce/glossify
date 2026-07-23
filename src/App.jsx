@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { generateFlashCards } from "./services/ollama/ollama.js";
 import "./components/style.css";
 
 import { Recording } from "./components/Recording.jsx";

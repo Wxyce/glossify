@@ -22,13 +22,12 @@ export function Flashcards() {
   });
 
   const [currentCard, setCurrentCard] = useState(0);
-  const [cardFront, setCardFront] = useState("");
-  const [cardBack, setCardBack] = useState("");
 
   const [cards, setCards] = useState([]);
 
   const loadCards = async (deck_id) => {
     //get the deck first to see if its universal
+    setLoading(true);
     const deck = await window.api.selectDeck(deck_id);
     let cards = [];
 
@@ -48,53 +47,37 @@ export function Flashcards() {
       cards = await window.api.getCardsFromDeck(deck_id);
     }
     setCards(cards);
+    setCurrentCard(0);
+    setLoading(false);
   };
 
   useEffect(() => {
     loadCards(deckid);
   }, []);
 
-  const createCard = async () => {
-    await window.api.createCard({
-      deck_id: deckid,
-      front: "test",
-      back: "test2",
-      difficulty: 1,
-    });
-    loadCards(deckid);
-    console.log("created card,", cards);
-  };
-
   const handleCardStep = (step) => {
     console.log(step);
-    switch (step) {
-      case "next":
-        if (currentCard < cards.length - 1) {
-          setCurrentCard((prev) => prev + 1);
-        } else {
-          setCurrentCard(0);
-        }
-        break;
-      case "prev":
-        if (currentCard > 0) {
-          setCurrentCard((prev) => prev - 1);
-        } else {
-          setCurrentCard(cards.length - 1);
-        }
-        break;
-      default:
-        break;
+
+    if (step === "next") {
+      if (currentCard < cards.length - 1) {
+        setCurrentCard((prev) => prev + 1);
+      } else {
+        setCurrentCard(0);
+      }
+    } else if (step === "prev") {
+      if (currentCard > 0) {
+        setCurrentCard((prev) => prev - 1);
+      } else {
+        setCurrentCard(cards.length - 1);
+      }
     }
     console.log(cards[currentCard]);
-    setCardFront(cards[currentCard].word);
-    setCardBack(cards[currentCard].translation);
   };
 
   return (
     <>
       <h1>flashcards {deckid}</h1>
       <button onClick={() => navigate("/")}>Decks</button>
-      <button onClick={createCard}>card</button>
       <button
         onClick={() => {
           loadCards(1);
@@ -103,7 +86,17 @@ export function Flashcards() {
       >
         print cards
       </button>
-      <Card front={cardFront} back={cardBack} cardStep={handleCardStep} />
+      {loading ? (
+        <p>Loading cards...</p>
+      ) : cards.length > 0 ? (
+        <Card
+          front={cards[currentCard].word}
+          back={cards[currentCard].translation}
+          cardStep={handleCardStep}
+        />
+      ) : (
+        <p>No cards found in this deck.</p>
+      )}
     </>
   );
 }

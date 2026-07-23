@@ -127,6 +127,16 @@ ipcMain.handle("generateFlashCards", async (_event, flashcard) => {
   }
 });
 
+ipcMain.handle("handleSceneGeneration", async (_event, scene) => {
+  try {
+    const output = await ollamaService.handleSceneGeneration(scene);
+    return output;
+  } catch (error) {
+    console.error("error generating scene:", error);
+    throw error;
+  }
+});
+
 //settings ipc
 
 ipcMain.handle("getSelectedModel", async () => {
