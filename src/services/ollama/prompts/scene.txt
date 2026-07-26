@@ -21,11 +21,7 @@ ENDING REQUIREMENTS:
 * Do not add extra farewell exchanges unless they naturally belong.
 
 ## OUTPUT FORMAT
-The dialogue must go back and fourth between the characters. If names are required generate random names that fit the context.
-
-Example formatting target:
-person 1:" [name]: [dialogue of person 1]"
-person 2:" [name]: [dialongue of person 2]"
+The dialogue must go back and fourth between the characters.
 
 ## STRICTLY FORBIDDEN
 Do NOT include pronunciation, guides, pinyin or romanization scripts.

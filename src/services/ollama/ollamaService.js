@@ -192,11 +192,13 @@ export async function handleSceneGeneration({
                 properties: {
                   name: {
                     type: "string",
-                    description: "only the first persons name",
+                    description:
+                      "only the first persons name. Do NOT include any pinyin, romanization, phonetics, or pronounciation guides.",
                   },
                   role: {
                     type: "string",
-                    description: "the role the first person will play",
+                    description:
+                      "the role the first person will play. Do NOT include any pinyin, romanization, phonetics, or pronounciation guides.",
                   },
                 },
                 required: ["name", "role"],
@@ -207,11 +209,13 @@ export async function handleSceneGeneration({
                 properties: {
                   name: {
                     type: "string",
-                    description: "only the first persons name",
+                    description:
+                      "only the first persons name. Do NOT include any pinyin, romanization, phonetics, or pronounciation guides.",
                   },
                   role: {
                     type: "string",
-                    description: "the role the first person will play",
+                    description:
+                      "the role the first person will play. Do NOT include any pinyin, romanization, phonetics, or pronounciation guides.",
                   },
                 },
                 required: ["name", "role"],
@@ -253,6 +257,8 @@ export async function handleSceneGeneration({
       model,
       options: {
         temperature: 0.7,
+        num_ctx: 4096,
+        num_predict: -1,
       },
       format: {
         type: "object",
@@ -264,38 +270,16 @@ export async function handleSceneGeneration({
             items: {
               type: "object",
               properties: {
-                person1: {
-                  type: "object",
-                  properties: {
-                    speaker: {
-                      type: "string",
-                      description: "ONLY the name of the first speaker",
-                    },
-                    text: {
-                      type: "string",
-                      description: `Only spoken dialogue written in ${target}. Do not include speaker names, labels, colons, or prefixes.`,
-                    },
-                  },
-                  required: ["speaker", "text"],
-                  additionalProperties: false,
+                speaker: {
+                  type: "string",
+                  description: "ONLY the name of the speaker",
                 },
-                person2: {
-                  type: "object",
-                  properties: {
-                    speaker: {
-                      type: "string",
-                      description: "ONLY the name of the second speaker.",
-                    },
-                    text: {
-                      type: "string",
-                      description: `Only spoken dialogue written in ${target}. Do not include speaker names, labels, colons, or prefixes.`,
-                    },
-                  },
-                  required: ["speaker", "text"],
-                  additionalProperties: false,
+                text: {
+                  type: "string",
+                  description: `Only spoken dialogue written in ${target}. Do not include speaker names, labels, colons, or prefixes.`,
                 },
               },
-              required: ["person1", "person2"],
+              required: ["speaker", "text"],
               additionalProperties: false,
             },
           },
@@ -314,6 +298,8 @@ export async function handleSceneGeneration({
         },
       ],
     });
+
+    console.log(response.done_reason);
 
     return { success: true, data: response };
   } catch (error) {
