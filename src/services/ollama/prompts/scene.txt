@@ -10,13 +10,22 @@ For the senario:
 * The vocabulary used must include most if not all of the flashcard words.
 * Avoid rare, literary, technical, slag, or highly specialized vocabulary and senarios.
 * The senario must be short and readable.
+* Senario must be continuious 
+* All the dialogue after should follow from the previous dialogue
+* The conversation should end naturally when the senario is compelete
+* Do not add unnecessary greetings, goodbyes, or filler dialogue just to reach the requested length.
+
+ENDING REQUIREMENTS:
+* End when the objective of the conversation is completed.
+* Do not restart the conversation after it ends.
+* Do not add extra farewell exchanges unless they naturally belong.
 
 ## OUTPUT FORMAT
-You must respond with a valid JSON adhering strictly to the structure. The JSON should go back and fourth between the characters. Do not output anything outside the JSON object.
+The dialogue must go back and fourth between the characters. If names are required generate random names that fit the context.
 
 Example formatting target:
-person 1 name: [dialogue of person 1]
-person 2 name: [dialongue of person 2]
+person 1:" [name]: [dialogue of person 1]"
+person 2:" [name]: [dialongue of person 2]"
 
 ## STRICTLY FORBIDDEN
 Do NOT include pronunciation, guides, pinyin or romanization scripts.

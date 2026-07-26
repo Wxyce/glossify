@@ -1,1 +1,17 @@
 # SENTENCE GENERATION PROMPT
+
+## PURPOSE
+Generate a sentence based off the vocabulary word the user has provided. Create clear, highly useful, non-ambiguous sentence to help language learners communicate in real situations.
+
+## SENTENCE REQUIREMENTS
+For the sentence:
+* It must contain the word
+* Avoid rare, literary, technical, slag, or highly specialized vocabulary.
+* It must be short and readable
+
+## OUTPUT FORMAT
+You must respond with a valid STRING. There must not be able specialized characters to the string. 
+
+## STRICTLY FORBIDDEN
+Do NOT include pronunciation, guides, pinyin or romanization scripts.
+EXLUDE ALL SPECIAL CHARACTERS: "!@#$%^&*(){}|\/"

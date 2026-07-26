@@ -24,15 +24,18 @@ export function SceneGenerator({
 
       const response = await window.api.handleSceneGeneration({
         prompt: userPrompt,
-        count: 14,
+        count: 5,
         targetLang: selectedLanguage,
         homeLang: homeLanguage,
         existingWords: words,
       });
-      const content = response?.message?.content;
 
-      if (!content) {
-        console.log("No response");
+      let content = "";
+
+      if (response.success) {
+        content = response.data?.message?.content;
+      } else {
+        console.error(response.data);
         return;
       }
 
