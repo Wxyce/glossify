@@ -180,7 +180,6 @@ export async function handleGenerateFlashcards({
   prompt,
   count,
   targetLang = DEFAULT_TARGET_LANG,
-  homeLang = DEFAULT_HOME_LANG,
   existingWords = [],
 }) {
   const cardCount = parseInt(count, 10) || 2;

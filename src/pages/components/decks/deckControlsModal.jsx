@@ -62,14 +62,9 @@ export default function DeckControlsModal({ deckId, isOpen, onClose }) {
         <button onClick={() => navigate(`/practice/${deckId}`)}>
           Practice
         </button>
-        <SceneGenerator
-          selectedLanguage={selectedLanguage.name}
-          homeLanguage={homeLanguage.name}
-          deckid={deckId}
-          onGenerate={() => {
-            console.log("done generating.");
-          }}
-        />
+        <button onClick={() => navigate(`/scenario/${deckId}`)}>
+          scenario
+        </button>
         <button onClick={() => onClose()}>Cancel</button>
       </div>
     </>
