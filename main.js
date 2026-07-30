@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain } = require("electron");
+const { app, BrowserWindow, ipcMain, shell } = require("electron");
 const fs = require("fs").promises;
 const path = require("path");
 const ollama = require("ollama").default;
@@ -41,7 +41,7 @@ async function createWindow() {
     },
     webPreferences: {
       webviewTag: true,
-
+      nodeIntegration: false,
       contextIsolation: true,
       preload: path.join(__dirname, "preload.js"),
     },
@@ -57,6 +57,11 @@ async function createWindow() {
   }
 }
 
+//opening websites
+ipcMain.handle("openweb", (_event, url) => {
+  shell.openExternal(url);
+});
+//transcriptions
 ipcMain.handle("transcribe", async (event, arrayBuffer, lang) => {
   try {
     return await whisper.transcribe(arrayBuffer, lang);
@@ -268,6 +273,7 @@ app.whenReady().then(() => {
 
     console.log("initalizing tts");
     ttsService.initTTS();
+    ttsService.initKoreanTTS();
 
     return createWindow();
   } catch (error) {

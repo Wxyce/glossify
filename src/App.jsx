@@ -6,7 +6,7 @@ import { LanguageSelect } from "./components/LanguageSelect.jsx";
 import { LANGUAGES } from "./constants/languages";
 import { Card } from "./components/card.jsx";
 //import { CardsGenerator } from "./components/cardsGenerator.jsx";
-import { ReadButton } from "./components/readCard.jsx";
+import { ReadButton } from "./pages/components/cards/readCard.jsx";
 import { Route, Router, Routes } from "react-router-dom";
 
 import { TitleBar } from "./pages/components/titlebar.jsx";

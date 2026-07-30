@@ -1,103 +1,83 @@
-let activeUtterance = null;
+import { useState } from "react";
 
-const LOCALE_BY_CODE = {
-  en: "en-US",
-  es: "es-ES",
-  fr: "fr-FR",
-  ja: "ja-JP",
-  ko: "ko-KR",
-  zh: "zh-CN",
-};
-
-function getLocale(language) {
-  if (!language) {
-    return "en-US";
+function toArrayBuffer(audioData) {
+  if (!audioData) {
+    throw new Error("No audio data returned from TTS");
   }
 
-  if (typeof language === "string") {
-    const code = language.toLowerCase();
-    return LOCALE_BY_CODE[code] || language;
+  if (audioData instanceof ArrayBuffer) {
+    return audioData.slice(0);
   }
 
-  if (typeof language === "object") {
-    const code = String(language.code || "").toLowerCase();
-    return LOCALE_BY_CODE[code] || language.lang || "en-US";
-  }
-
-  return "en-US";
-}
-
-function speak(text, language) {
-  if (typeof window === "undefined" || !window.speechSynthesis) {
-    console.log("speech synthesis unavailable");
-    return;
-  }
-
-  const spokenText = String(text ?? "").trim();
-  const locale = getLocale(language);
-  const voices = window.speechSynthesis.getVoices();
-
-  console.log("raw text:", text);
-  console.log("spoken text:", spokenText);
-  console.log("language:", language);
-  console.log("locale:", locale);
-  console.log(voices);
-
-  if (!spokenText) {
-    console.log("speech skipped: empty text");
-    return;
-  }
-
-  window.speechSynthesis.cancel();
-
-  const utterance = new SpeechSynthesisUtterance(spokenText);
-  const matchingVoice =
-    voices.find((voice) => voice.lang === locale) ||
-    voices.find((voice) => voice.lang.startsWith(locale.slice(0, 2))) ||
-    null;
-
-  if (matchingVoice) {
-    utterance.voice = matchingVoice;
-    utterance.lang = matchingVoice.lang;
-    console.log(
-      "selected voice:",
-      `${matchingVoice.name} (${matchingVoice.lang})`,
+  if (ArrayBuffer.isView(audioData)) {
+    return audioData.buffer.slice(
+      audioData.byteOffset,
+      audioData.byteOffset + audioData.byteLength,
     );
-  } else {
-    utterance.lang = locale;
-    console.log("selected voice: none");
   }
 
-  utterance.onstart = () => console.log("speech started");
-  utterance.onend = () => {
-    console.log("speech ended");
-    activeUtterance = null;
-  };
-  utterance.onerror = (event) => {
-    console.log("speech error:", event);
-    activeUtterance = null;
-  };
+  if (audioData?.type === "Buffer" && Array.isArray(audioData.data)) {
+    return Uint8Array.from(audioData.data).buffer;
+  }
 
-  activeUtterance = utterance;
-  console.log("utterance text:", activeUtterance.text);
-  console.log("utterance lang:", activeUtterance.lang);
-  window.speechSynthesis.speak(activeUtterance);
-  console.log("speak called");
+  if (audioData?.buffer instanceof ArrayBuffer) {
+    return audioData.buffer.slice(
+      audioData.byteOffset || 0,
+      (audioData.byteOffset || 0) +
+        (audioData.byteLength || audioData.length || 0),
+    );
+  }
+
+  throw new Error(
+    `Unsupported audio payload type: ${Object.prototype.toString.call(audioData)}`,
+  );
 }
 
-export function ReadButton({ front, language }) {
-  const handleSpeak = (event) => {
+export function ReadButton({ text, language }) {
+  const [loading, setLoading] = useState(false);
+
+  const textToSpeech = async (text, language) => {
+    setLoading(true);
+    try {
+      const response = await window.api.generateSpeech({
+        text,
+        langCode: language,
+      });
+
+      if (!response.success) throw new Error(response.error);
+
+      console.log(response.waveBuffer);
+
+      const arrayBuffer = toArrayBuffer(response.waveBuffer);
+      const audioCTX = new (window.AudioContext || window.webkitAudioContext)();
+
+      audioCTX.decodeAudioData(arrayBuffer, (audiobuffer) => {
+        const source = audioCTX.createBufferSource();
+        source.buffer = audiobuffer;
+        source.connect(audioCTX.destination);
+        source.start(0);
+      });
+      setLoading(false);
+      return;
+    } catch (error) {
+      setLoading(false);
+      console.error(error);
+      return;
+    }
+  };
+
+  //all the stuff above is useless but i will remove it later on just in case i wanna fall back to it.
+
+  const handleSpeak = async (event) => {
     event.stopPropagation();
 
-    const buttonText = String(event.currentTarget.textContent ?? "").trim();
-    const textToSpeak = buttonText || String(front ?? "").trim();
-
-    console.log("front prop:", front);
-    console.log("button text:", buttonText);
-    console.log("text to speak:", textToSpeak);
-
-    speak(textToSpeak, language);
+    window.api.openweb(`https://forvo.com/search/${text}/`);
+    //await textToSpeech(text, language);
   };
 
-  return <button onClick={handleSpeak}>{String(front ?? "Read")}</button>;
+  return (
+    <button onClick={handleSpeak} disabled={loading}>
+      {String(text ?? "Read")}
+    </button>
+  );
 }
