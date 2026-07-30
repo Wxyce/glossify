@@ -6,7 +6,7 @@ import {
   animate,
 } from "motion/react";
 import { useState, useRef, useEffect } from "react";
-import { CardsGenerator } from "./cardsGenerator";
+import { ReadButton } from "./readCard.jsx";
 
 const SWIPE_PADDING = 5;
 
@@ -15,7 +15,7 @@ const DIRECTION = Object.freeze({
   PREV: "prev",
 });
 
-export function Card({ front, back, cardStep }) {
+export function Card({ front, back, cardStep, language }) {
   const [windowSize, setWindowSize] = useState({
     width: window.innerWidth,
     height: window.innerHeight,
@@ -171,7 +171,7 @@ export function Card({ front, back, cardStep }) {
             backfaceVisibility: "hidden",
           }}
         >
-          {front}
+          <ReadButton text={front} language={language} />
         </div>
 
         <div

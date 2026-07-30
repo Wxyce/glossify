@@ -4,5 +4,5 @@ export const LANGUAGES = [
   { code: "fr", name: "French" },
   { code: "ja", name: "Japanese" },
   { code: "ko", name: "Korean" },
-  { code: "zh", name: "Chinese" }
+  { code: "zh", name: "Chinese" },
 ];

@@ -3,6 +3,7 @@ const fs = require("fs").promises;
 const path = require("path");
 const ollama = require("ollama").default;
 const whisper = require("./src/services/whisper");
+const ttsService = require("./src/services/tts.js");
 const settings = require("./src/services/settings.js");
 const db = require("./src/services/database/database.js");
 const ollamaService = require("./src/services/ollama/ollamaService.js");
@@ -84,6 +85,15 @@ ipcMain.handle(
     }
   },
 );
+
+//tts
+ipcMain.handle("generateSpeech", async (_event, tts) => {
+  try {
+    return await ttsService.generateSpeech(tts.text, tts.langCode);
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
 
 //ollama
 ipcMain.handle("readFlashcardPrompt", async () => {
@@ -256,9 +266,15 @@ app.whenReady().then(() => {
       `[startup] environment: ${process.env.NODE_ENV || "undefined"}`,
     );
 
+    console.log("initalizing tts");
+    ttsService.initTTS();
+
     return createWindow();
   } catch (error) {
-    console.error("[startup] database initialization failed:", error);
+    console.error(
+      "[startup] database initialization failed or tts failed:",
+      error,
+    );
     app.quit();
   }
 });

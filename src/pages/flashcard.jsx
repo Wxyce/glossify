@@ -93,6 +93,7 @@ export function Flashcards() {
           front={cards[currentCard].word}
           back={cards[currentCard].translation}
           cardStep={handleCardStep}
+          language={selectedLanguage.code}
         />
       ) : (
         <p>No cards found in this deck.</p>
