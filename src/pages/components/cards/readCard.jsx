@@ -71,7 +71,23 @@ export function ReadButton({ text, language }) {
   const handleSpeak = async (event) => {
     event.stopPropagation();
 
-    window.api.openweb(`https://forvo.com/search/${text}/`);
+    const result = await window.api.generateTTS({
+      text: text,
+      langCode: language,
+    });
+
+    if (!result.success) {
+      console.error("speech failed", result.error);
+    } else {
+      try {
+        const audio = new Audio(result.data);
+        await audio.play();
+      } catch (error) {
+        console.error("error loading audio", error);
+      }
+    }
+
+    //window.api.openweb(`https://forvo.com/search/${text}/`);
     //await textToSpeech(text, language);
   };
 

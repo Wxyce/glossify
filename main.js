@@ -92,9 +92,9 @@ ipcMain.handle(
 );
 
 //tts
-ipcMain.handle("generateSpeech", async (_event, tts) => {
+ipcMain.handle("generateTTS", async (_event, tts) => {
   try {
-    return await ttsService.generateSpeech(tts.text, tts.langCode);
+    return await ttsService.generateTTS(tts.text, tts.langCode);
   } catch (error) {
     return { success: false, error: error.message };
   }
@@ -184,7 +184,7 @@ ipcMain.handle("getDecks", async () => {
 
 ipcMain.handle("createDeck", async (_event, deck) => {
   try {
-    return await db.createDeck(deck.name, deck.language);
+    return await db.createDeck(deck.name, deck.language, deck.type);
   } catch (error) {
     console.log("error creating deck: ", error);
     throw error;

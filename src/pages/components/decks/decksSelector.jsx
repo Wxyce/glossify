@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import DeckCard from "./deckCard";
 import CreateDeckModal from "./createDeckModal";
+import { DndContext } from "@dnd-kit/core";
 
 export default function DecksSelect({}) {
   const [decks, setDecks] = useState([]);
@@ -48,6 +49,7 @@ export default function DecksSelect({}) {
       >
         create deck
       </button>
+      <button onClick={() => console.log(decks)}>print deck</button>
       {decks.map((deck) => (
         <DeckCard key={deck.id} deck={deck} onUpdate={updateDecks} />
       ))}
