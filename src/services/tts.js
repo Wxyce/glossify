@@ -14,6 +14,8 @@ const VOICE_MAP = {
   zh: "zh-CN-XiaoxiaoNeural",
 };
 
+const MAX_TTS_CHARS = 450;
+
 let tts = null;
 let koreanSynth = null;
 
@@ -104,18 +106,31 @@ async function generateSpeech(text, langCode) {
 //now we are using edgetts and hopefully this works super smooth.
 async function generateTTS(text, langCode) {
   try {
-    const voiceCode = VOICE_MAP[langCode];
+    const normalizedLang = String(langCode || "").toLowerCase();
+    const voiceCode = VOICE_MAP[normalizedLang] || VOICE_MAP.en;
+    const cleanText = String(text || "").trim();
 
-    console.log("################################", voiceCode);
+    if (!cleanText) {
+      throw new Error("No text provided for TTS");
+    }
 
-    const tts = new EdgeTTS(text, voiceCode);
+    if (cleanText.length > MAX_TTS_CHARS) {
+      throw new Error(
+        `Text too long for one TTS request (${cleanText.length} chars). Split it before sending.`,
+      );
+    }
+
+    const tts = new EdgeTTS(cleanText, voiceCode);
 
     const audioBuffer = await tts.synthesize();
     const audioPayload = audioBuffer.audio;
     const arrayBuffer = await audioPayload.arrayBuffer();
-    const base64Audio = Buffer.from(arrayBuffer).toString("base64");
 
-    return { success: true, data: `data:audio/mp3;base64,${base64Audio}` };
+    return {
+      success: true,
+      data: new Uint8Array(arrayBuffer),
+      mimeType: "audio/mpeg",
+    };
   } catch (error) {
     return { success: false, error: error.message };
   }

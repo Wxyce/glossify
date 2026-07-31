@@ -2,11 +2,64 @@ import { useEffect, useState } from "react";
 
 import DeckCard from "./deckCard";
 import CreateDeckModal from "./createDeckModal";
-import { DndContext } from "@dnd-kit/core";
+import {
+  DndContext,
+  closestCenter,
+  MouseSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  DragOverlay,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  rectSortingStrategy,
+  useSortable,
+} from "@dnd-kit/sortable";
 
 export default function DecksSelect({}) {
   const [decks, setDecks] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
+
+  const [activeId, setActiveId] = useState(null); //holds deck id
+
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+  );
+
+  function handleDraggingStart(event) {
+    setActiveId(event.active.id);
+  }
+
+  function handleDraggingEnd(event) {
+    const { active, over } = event;
+
+    if (over && active.id !== over.id) {
+      //getting the old id of the deck then the new position it will be in
+      const oldIndex = decks.findIndex((item) => item.id === active.id);
+      const newIndex = decks.findIndex((item) => item.id === over.id);
+
+      const reorderDecks = arrayMove(decks, oldIndex, newIndex);
+      setDecks(reorderDecks);
+
+      const updatedPositions = reorderDecks.map((deck, index) => ({
+        id: deck.id,
+        position_id: index + 1,
+      }));
+
+      updateDeckPos(updatedPositions);
+    }
+    setActiveId(null);
+  }
+
+  const updateDeckPos = async (updatedPositions) => {
+    try {
+      await window.api.updateDeckPosition(updatedPositions);
+    } catch (error) {
+      console.error("failed to save deck positions in sql:", error);
+    }
+  };
 
   const handleModalCLose = async (name, languageCode) => {
     if (!name || !languageCode) {
@@ -31,13 +84,10 @@ export default function DecksSelect({}) {
   };
 
   useEffect(() => {
-    async function loadDecks() {
-      const decks = await window.api.getDecks();
-      setDecks(decks);
-    }
-
-    loadDecks();
+    updateDecks();
   }, []);
+
+  const activeCard = decks.find((deck) => deck.id === activeId);
 
   return (
     <>
@@ -50,9 +100,40 @@ export default function DecksSelect({}) {
         create deck
       </button>
       <button onClick={() => console.log(decks)}>print deck</button>
-      {decks.map((deck) => (
-        <DeckCard key={deck.id} deck={deck} onUpdate={updateDecks} />
-      ))}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragStart={handleDraggingStart}
+        onDragEnd={handleDraggingEnd}
+      >
+        <SortableContext
+          items={decks.map((deck) => deck.id)}
+          strategy={rectSortingStrategy}
+        >
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))",
+              gap: "16px",
+              padding: "20px",
+            }}
+          >
+            {decks.map((deck) => (
+              <DeckCard
+                key={deck.id}
+                id={deck.id}
+                deck={deck}
+                onUpdate={updateDecks}
+              />
+            ))}
+          </div>
+        </SortableContext>
+
+        <DragOverlay>
+          {activeCard ? <DeckCard id={activeCard.id} isOverlay /> : null}
+        </DragOverlay>
+      </DndContext>
+
       <CreateDeckModal isOpen={modalOpen} onClose={handleModalCLose} />
     </>
   );

@@ -88,11 +88,23 @@ function isDatabaseInitialized() {
 async function getDecks() {
   const decks = db
     .prepare(
-      "SELECT * FROM decks ORDER BY CASE WHEN type = 'universal' THEN 0 WHEN favorited = 1 THEN 1 ELSE 2 END, position_id ASC, id ASC",
+      "SELECT * FROM decks ORDER BY CASE WHEN type = 'universal' THEN 0 ELSE 1 END ASC, favorited DESC, position_id ASC;",
     )
     .all();
 
   return decks;
+}
+
+async function updateDeckPosition(updatedPositions) {
+  const statement = db.prepare("UPDATE decks SET position_id = ? WHERE id = ?");
+  const updateMany = db.transaction((items) => {
+    for (const item of items) {
+      statement.run(item.position_id, item.id);
+    }
+  });
+
+  updateMany(updatedPositions);
+  return;
 }
 
 async function createDeck(name, language, type = "standard") {
@@ -182,6 +194,7 @@ module.exports = {
   initDatabase,
   //decks
   getDecks,
+  updateDeckPosition,
   createDeck,
   deleteDeck,
   selectDeck,

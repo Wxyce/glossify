@@ -182,6 +182,15 @@ ipcMain.handle("getDecks", async () => {
   }
 });
 
+ipcMain.handle("updateDeckPosition", async (_event, updatedPositions) => {
+  try {
+    return await db.updateDeckPosition(updatedPositions);
+  } catch (error) {
+    console.log("error updating decks");
+    throw error;
+  }
+});
+
 ipcMain.handle("createDeck", async (_event, deck) => {
   try {
     return await db.createDeck(deck.name, deck.language, deck.type);

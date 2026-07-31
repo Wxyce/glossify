@@ -28,6 +28,8 @@ contextBridge.exposeInMainWorld("api", {
 
   //database
   getDecks: () => ipcRenderer.invoke("getDecks"),
+  updateDeckPosition: (updatedPositions) =>
+    ipcRenderer.invoke("updateDeckPosition", updatedPositions),
   createDeck: (deck) => ipcRenderer.invoke("createDeck", deck),
   deleteDeck: (deck) => ipcRenderer.invoke("deleteDeck", deck),
   selectDeck: (id) => ipcRenderer.invoke("selectDeck", id),

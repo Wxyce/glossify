@@ -1,31 +1,37 @@
 import { useState } from "react";
 
-function toArrayBuffer(audioData) {
+function normalizeAudioBytes(audioData) {
   if (!audioData) {
     throw new Error("No audio data returned from TTS");
   }
 
+  if (typeof audioData === "string") {
+    return audioData;
+  }
+
+  if (audioData instanceof Uint8Array) {
+    return audioData;
+  }
+
   if (audioData instanceof ArrayBuffer) {
-    return audioData.slice(0);
+    return new Uint8Array(audioData);
   }
 
   if (ArrayBuffer.isView(audioData)) {
-    return audioData.buffer.slice(
-      audioData.byteOffset,
-      audioData.byteOffset + audioData.byteLength,
+    return new Uint8Array(
+      audioData.buffer.slice(
+        audioData.byteOffset,
+        audioData.byteOffset + audioData.byteLength,
+      ),
     );
   }
 
   if (audioData?.type === "Buffer" && Array.isArray(audioData.data)) {
-    return Uint8Array.from(audioData.data).buffer;
+    return Uint8Array.from(audioData.data);
   }
 
-  if (audioData?.buffer instanceof ArrayBuffer) {
-    return audioData.buffer.slice(
-      audioData.byteOffset || 0,
-      (audioData.byteOffset || 0) +
-        (audioData.byteLength || audioData.length || 0),
-    );
+  if (Array.isArray(audioData)) {
+    return Uint8Array.from(audioData);
   }
 
   throw new Error(
@@ -39,24 +45,37 @@ export function ReadButton({ text, language }) {
   const textToSpeech = async (text, language) => {
     setLoading(true);
     try {
-      const response = await window.api.generateSpeech({
+      const response = await window.api.generateTTS({
         text,
         langCode: language,
       });
 
-      if (!response.success) throw new Error(response.error);
+      if (!response.success) {
+        console.error("speech failed", response.error);
+      } else {
+        try {
+          const audioPayload = normalizeAudioBytes(response.data);
 
-      console.log(response.waveBuffer);
+          if (
+            typeof audioPayload === "string" ||
+            audioPayload.byteLength === 0
+          ) {
+            throw new Error("received empty audio payload");
+          }
 
-      const arrayBuffer = toArrayBuffer(response.waveBuffer);
-      const audioCTX = new (window.AudioContext || window.webkitAudioContext)();
+          const blob = new Blob([audioPayload], { type: response.mimeType });
+          const audioURL = URL.createObjectURL(blob);
+          const audio = new Audio(audioURL);
 
-      audioCTX.decodeAudioData(arrayBuffer, (audiobuffer) => {
-        const source = audioCTX.createBufferSource();
-        source.buffer = audiobuffer;
-        source.connect(audioCTX.destination);
-        source.start(0);
-      });
+          audio.onended = () => URL.revokeObjectURL(audioURL);
+          audio.onerror = () => URL.revokeObjectURL(audioURL);
+
+          await audio.play();
+        } catch (error) {
+          console.error("error loading audio", error);
+        }
+      }
+
       setLoading(false);
       return;
     } catch (error) {
@@ -71,24 +90,9 @@ export function ReadButton({ text, language }) {
   const handleSpeak = async (event) => {
     event.stopPropagation();
 
-    const result = await window.api.generateTTS({
-      text: text,
-      langCode: language,
-    });
-
-    if (!result.success) {
-      console.error("speech failed", result.error);
-    } else {
-      try {
-        const audio = new Audio(result.data);
-        await audio.play();
-      } catch (error) {
-        console.error("error loading audio", error);
-      }
-    }
+    await textToSpeech(text, language);
 
     //window.api.openweb(`https://forvo.com/search/${text}/`);
-    //await textToSpeech(text, language);
   };
 
   return (
