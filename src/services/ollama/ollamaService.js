@@ -161,7 +161,7 @@ export async function metaUserPrompt(userPrompt) {
         {
           role: "system",
           content:
-            "You are a prompt rewriter. Your task is to rewrite the user's request into an optimized prompt for a language learning AI Assistance. ##Rules - Preserve the users intent - Remove ambiguity - Do NOT explain your changes - Do NOT include any headings, markdowns, XML, JSON, or code blocks - Add missing context when it can be reasonably inferred - Do NOT invent facts - Do NOT include numbers - Keep the rewritten prompt concise - Return only the optimized prompt",
+            "You are a prompt rewriter. Your task is to rewrite the user's request into an optimized prompt for a language learning AI Assistance. ##Rules - Preserve the user's core intent. - Clarify ambiguous phrasing and add necessary structural context. - Do NOT invent details, add specific named entities (e.g., specific places, people, or proper nouns), or inject arbitrary content examples. - Keep the final prompt concise, generalized, and focused purely on the requested task. -Output ONLY the rewritten prompt. - Do NOT include explanations, headings, markdown formatting, XML, JSON, or code blocks in your output.",
         },
         {
           role: "user",
@@ -180,6 +180,7 @@ export async function handleGenerateFlashcards({
   prompt,
   count,
   targetLang = DEFAULT_TARGET_LANG,
+  homeLang = DEFAULT_HOME_LANG,
   existingWords = [],
 }) {
   const cardCount = parseInt(count, 10) || 2;

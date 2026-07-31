@@ -3,14 +3,15 @@ const { KokoroTTS } = require("kokoro-js");
 const wavefile = require("wavefile");
 const { WaveFile } = require("wavefile");
 const { transliterate } = require("transliteration");
+const { EdgeTTS } = require("edge-tts-universal");
 
 const VOICE_MAP = {
-  en: "af_heart",
-  es: "ef_dora",
-  fr: "ff_siwis",
-  ja: "jf_alpha",
-  ko: "kf_alpha",
-  zh: "zf_xiaobei",
+  en: "en-US-AvaNeural",
+  es: "es-ES-AlvaroNeural",
+  fr: "fr-FR-DeniseNeural",
+  ja: "ja-JP-NanamiNeural",
+  ko: "ko-KR-SunHiNeural",
+  zh: "zh-CN-XiaoxiaoNeural",
 };
 
 let tts = null;
@@ -100,8 +101,29 @@ async function generateSpeech(text, langCode) {
   return await generateKokoroSpeech(text, langCode);
 }
 
+//now we are using edgetts and hopefully this works super smooth.
+async function generateTTS(text, langCode) {
+  try {
+    const voiceCode = VOICE_MAP[langCode];
+
+    console.log("################################", voiceCode);
+
+    const tts = new EdgeTTS(text, voiceCode);
+
+    const audioBuffer = await tts.synthesize();
+    const audioPayload = audioBuffer.audio;
+    const arrayBuffer = await audioPayload.arrayBuffer();
+    const base64Audio = Buffer.from(arrayBuffer).toString("base64");
+
+    return { success: true, data: `data:audio/mp3;base64,${base64Audio}` };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
 module.exports = {
   initTTS,
   initKoreanTTS,
   generateSpeech,
+  generateTTS,
 };

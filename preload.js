@@ -10,7 +10,7 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.invoke("checkPronounciation", audioBuffer, targetWord, lang),
 
   //tts
-  generateSpeech: (tts) => ipcRenderer.invoke("generateSpeech", tts),
+  generateTTS: (tts) => ipcRenderer.invoke("generateTTS", tts),
 
   //#ollama
   //getting model
