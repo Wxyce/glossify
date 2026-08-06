@@ -9,7 +9,7 @@ const audioConstraints = {
   },
 };
 
-export function Recording({ selectedLanguage, onFinished }) {
+export function Recording({ selectedLanguage, onFinished, word }) {
   const [isRecording, setRecording] = useState(false);
   const recorderRef = useRef(null);
   const chunksRef = useRef([]);
@@ -48,9 +48,9 @@ export function Recording({ selectedLanguage, onFinished }) {
 
           //removing background noise
           const offlineContext = new OfflineAudioContext(
-            audioBuffer.numberOfChannels,
-            audioBuffer.length,
-            audioBuffer.sampleRate,
+            1,
+            Math.ceil(audioBuffer.duration * 16000),
+            16000,
           );
           const source = offlineContext.createBufferSource();
           source.buffer = audioBuffer;
@@ -75,10 +75,12 @@ export function Recording({ selectedLanguage, onFinished }) {
 
           const audioData = renderedBuffer.getChannelData(0);
 
-          const result = await window.api.transcribe(
-            audioData,
-            selectedLanguage?.code ?? "en",
-          );
+          const result = await window.api.processPronunciation({
+            audioBuffer: audioData,
+            text: word,
+            langCode: selectedLanguage,
+          });
+          console.log(result);
           onFinished(result);
         } finally {
           stream.getTracks().forEach((track) => track.stop());
