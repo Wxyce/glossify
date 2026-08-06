@@ -31,3 +31,6 @@ Thumbs.db
 
 #graphify output
 /graphify-out/
+
+#model
+electron/services/pronunciation/model/model.onnx
