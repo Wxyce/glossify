@@ -2,11 +2,12 @@ const { app, BrowserWindow, ipcMain, shell } = require("electron");
 const fs = require("fs").promises;
 const path = require("path");
 const ollama = require("ollama").default;
-const whisper = require("./src/services/whisper");
-const ttsService = require("./src/services/tts.js");
-const settings = require("./src/services/settings.js");
-const db = require("./src/services/database/database.js");
-const ollamaService = require("./src/services/ollama/ollamaService.js");
+const whisper = require("./electron/services/whisper.js");
+const ttsService = require("./electron/services/tts.js");
+const settings = require("./electron/services/settings.js");
+const db = require("./electron/services/database/database.js");
+const ollamaService = require("./electron/services/ollama/ollamaService.js");
+const wave2vecService = require("./electron/services/pronunciation/wav2vecService.cjs");
 const {
   default: installExtension,
   REACT_DEVELOPER_TOOLS,
@@ -95,6 +96,18 @@ ipcMain.handle(
 ipcMain.handle("generateTTS", async (_event, tts) => {
   try {
     return await ttsService.generateTTS(tts.text, tts.langCode);
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("processPronunciation", async (_event, toGrade) => {
+  try {
+    const result = await wave2vecService.processPronunciation(
+      toGrade.audioBuffer,
+      toGrade.text,
+    );
+    return { success: true, data: result };
   } catch (error) {
     return { success: false, error: error.message };
   }
@@ -280,16 +293,9 @@ app.whenReady().then(() => {
       `[startup] environment: ${process.env.NODE_ENV || "undefined"}`,
     );
 
-    console.log("initalizing tts");
-    ttsService.initTTS();
-    ttsService.initKoreanTTS();
-
     return createWindow();
   } catch (error) {
-    console.error(
-      "[startup] database initialization failed or tts failed:",
-      error,
-    );
+    console.error("[startup] database initialization failed:", error);
     app.quit();
   }
 });

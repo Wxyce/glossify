@@ -1,18 +1,12 @@
-import fs from "fs/promises";
-import path, { parse } from "path";
-import ollama from "ollama";
-import { app } from "electron";
-import { fileURLToPath } from "url";
-import { homedir } from "os";
-import { DEFAULT_TARGET } from "electron-builder";
+const fs = require("fs/promises");
+const path = require("path");
+const ollama = require("ollama").default;
+const { app } = require("electron");
 
 const model = "gemma3:4b";
 
 const DEFAULT_HOME_LANG = "English";
 const DEFULAT_TARGET_LANG = "Spanish";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 //helpers
 function getPromptPath(fileName) {
@@ -148,7 +142,7 @@ const SCENE_SCHEMA = (dialogueCount, target) => ({
   additionalProperties: false,
 });
 
-export async function metaUserPrompt(userPrompt) {
+async function metaUserPrompt(userPrompt) {
   console.log("metaUserPrompt called:", userPrompt);
 
   try {
@@ -176,7 +170,7 @@ export async function metaUserPrompt(userPrompt) {
   }
 }
 
-export async function handleGenerateFlashcards({
+async function handleGenerateFlashcards({
   prompt,
   count,
   targetLang = DEFAULT_TARGET_LANG,
@@ -231,7 +225,7 @@ export async function handleGenerateFlashcards({
   return response;
 }
 
-export async function handleSceneGeneration({
+async function handleSceneGeneration({
   prompt,
   count,
   targetLang = DEFAULT_TARGET_LANG,
@@ -319,3 +313,9 @@ export async function handleSceneGeneration({
     return { success: false, data: error };
   }
 }
+
+module.exports = {
+  metaUserPrompt,
+  handleGenerateFlashcards,
+  handleSceneGeneration,
+};

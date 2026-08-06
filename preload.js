@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld("api", {
 
   //tts
   generateTTS: (tts) => ipcRenderer.invoke("generateTTS", tts),
+  processPronunciation: (toGrade) =>
+    ipcRenderer.invoke("processPronunciation", toGrade),
 
   //#ollama
   //getting model

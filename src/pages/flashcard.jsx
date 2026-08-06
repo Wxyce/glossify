@@ -5,6 +5,8 @@ import { Card } from "./components/cards/BetterCard";
 import { LANGUAGES } from "../constants/languages";
 
 import { CardsGenerator } from "./components/cards/cardsGenerator";
+import { Recording } from "./components/cards/Recording";
+import { easeIn, easeInOut } from "motion";
 
 export function Flashcards() {
   const navigate = useNavigate();
@@ -74,6 +76,14 @@ export function Flashcards() {
     console.log(cards[currentCard]);
   };
 
+  if (loading) {
+    return <p>loading cards...</p>;
+  }
+
+  if (cards.length === 0) {
+    return <p>No cards in the deck...</p>;
+  }
+
   return (
     <>
       <h1>flashcards {deckid}</h1>
@@ -86,18 +96,17 @@ export function Flashcards() {
       >
         print cards
       </button>
-      {loading ? (
-        <p>Loading cards...</p>
-      ) : cards.length > 0 ? (
-        <Card
-          front={cards[currentCard].word}
-          back={cards[currentCard].translation}
-          cardStep={handleCardStep}
-          language={selectedLanguage.code}
-        />
-      ) : (
-        <p>No cards found in this deck.</p>
-      )}
+      <Card
+        front={cards[currentCard].word}
+        back={cards[currentCard].translation}
+        cardStep={handleCardStep}
+        language={selectedLanguage.code}
+      />
+      <Recording
+        selectedLanguage={selectedLanguage.code}
+        word={cards[currentCard].word}
+        onFinished={(e) => console.log(e)}
+      />
     </>
   );
 }

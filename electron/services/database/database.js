@@ -31,6 +31,14 @@ function initDatabase() {
             date_updated INTEGER NOT NULL DEFAULT 0,
             last_reviewed INTEGER NOT NULL DEFAULT 0
         );
+
+        CREATE TABLE IF NOT EXISTS tts_cache (
+          cache_key INTEGER PRIMARY KEY AUTOINCREMENT, 
+          text TEXT NOT NULL,
+          lang TEXT NOT NULL,
+          phoneme TEXT NOT NULL,
+          buffer BLOB NOT NULL
+        );
         
         CREATE TABLE IF NOT EXISTS cards (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -187,6 +195,25 @@ async function getCardsFromLang(language) {
   return statement.all(language);
 }
 
+//tts_cache
+async function getTTSCache(text, language) {
+  const statement = db.prepare(
+    "SELECT * FROM tts_cache WHERE text = ? AND lang = ?",
+  );
+  const result = statement.all(text, language);
+  if (result.length === 0) {
+    return { found: false, data: result };
+  }
+  return { found: true, data: result };
+}
+
+async function createTTSCache(text, language, phoneme, buffer) {
+  const statement = db.prepare(
+    "INSERT INTO tts_cache (text, lang, phoneme, buffer) VALUES (?, ?, ?, ?)",
+  );
+  return statement.run(text, language, phoneme, buffer);
+}
+
 module.exports = {
   getDatabase,
   getDatabaseFilePath,
@@ -205,4 +232,8 @@ module.exports = {
   getDeckCards,
   getCardsFromDeck,
   getCardsFromLang,
+
+  //cache
+  getTTSCache,
+  createTTSCache,
 };

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import "./components/style.css";
 
-import { Recording } from "./components/Recording.jsx";
 import { LanguageSelect } from "./components/LanguageSelect.jsx";
 import { LANGUAGES } from "./constants/languages";
 import { Card } from "./components/card.jsx";

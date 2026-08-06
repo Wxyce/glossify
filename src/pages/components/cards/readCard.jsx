@@ -1,42 +1,48 @@
 import { useState } from "react";
 
-function normalizeAudioBytes(audioData) {
-  if (!audioData) {
-    throw new Error("No audio data returned from TTS");
+let audioCTX = null;
+
+function getAudioContext() {
+  if (!audioCTX) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    audioCTX = new AudioContextClass();
+  }
+  return audioCTX;
+}
+
+async function playAudioBuffer(audioBuffer) {
+  const ctx = getAudioContext();
+
+  if (ctx.state === "suspended") {
+    await ctx.resume();
   }
 
-  if (typeof audioData === "string") {
-    return audioData;
+  const source = ctx.createBufferSource();
+  source.buffer = audioBuffer;
+
+  source.connect(ctx.destination);
+  source.start(0);
+
+  return source;
+}
+
+function toArrayBuffer(rawPayload) {
+  if (rawPayload instanceof ArrayBuffer) {
+    return rawPayload;
   }
 
-  if (audioData instanceof Uint8Array) {
-    return audioData;
+  if (rawPayload && rawPayload.data && Array.isArray(rawPayload.data)) {
+    return new Uint8Array(rawPayload.data).buffer;
   }
 
-  if (audioData instanceof ArrayBuffer) {
-    return new Uint8Array(audioData);
-  }
-
-  if (ArrayBuffer.isView(audioData)) {
-    return new Uint8Array(
-      audioData.buffer.slice(
-        audioData.byteOffset,
-        audioData.byteOffset + audioData.byteLength,
-      ),
+  if (ArrayBuffer.isView(rawPayload)) {
+    return rawPayload.buffer.slice(
+      rawPayload.byteOffset,
+      rawPayload.byteOffset + rawPayload.byteLength,
     );
   }
 
-  if (audioData?.type === "Buffer" && Array.isArray(audioData.data)) {
-    return Uint8Array.from(audioData.data);
-  }
-
-  if (Array.isArray(audioData)) {
-    return Uint8Array.from(audioData);
-  }
-
-  throw new Error(
-    `Unsupported audio payload type: ${Object.prototype.toString.call(audioData)}`,
-  );
+  return new Uint8Array(rawPayload).buffer;
 }
 
 export function ReadButton({ text, language }) {
@@ -52,28 +58,29 @@ export function ReadButton({ text, language }) {
 
       if (!response.success) {
         console.error("speech failed", response.error);
-      } else {
-        try {
-          const audioPayload = normalizeAudioBytes(response.data);
+        setLoading(false);
+      }
+      try {
+        const rawAudioBuffer = response.data.buffer;
+        console.log(response.data.buffer);
 
-          if (
-            typeof audioPayload === "string" ||
-            audioPayload.byteLength === 0
-          ) {
-            throw new Error("received empty audio payload");
-          }
-
-          const blob = new Blob([audioPayload], { type: response.mimeType });
-          const audioURL = URL.createObjectURL(blob);
-          const audio = new Audio(audioURL);
-
-          audio.onended = () => URL.revokeObjectURL(audioURL);
-          audio.onerror = () => URL.revokeObjectURL(audioURL);
-
-          await audio.play();
-        } catch (error) {
-          console.error("error loading audio", error);
+        if (!rawAudioBuffer) {
+          throw new Error("missing audio buffer from backend");
         }
+
+        const ctx = getAudioContext();
+
+        //convert raw audio buffer into arraybuffer
+        const arrayBuffer = toArrayBuffer(rawAudioBuffer);
+        const decodedAudioBuffer = await ctx.decodeAudioData(arrayBuffer);
+        const source = await playAudioBuffer(decodedAudioBuffer);
+
+        source.onended = () => {
+          console.log("Audio playback complete");
+        };
+      } catch (error) {
+        console.error("error loading audio", error.name);
+        console.error("error loading audio", error.message);
       }
 
       setLoading(false);
