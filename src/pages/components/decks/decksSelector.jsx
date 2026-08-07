@@ -68,7 +68,10 @@ export default function DecksSelect({}) {
     }
 
     try {
-      await window.api.createDeck({ name, language: languageCode });
+      await window.api.createDeck({
+        name,
+        language: languageCode,
+      });
 
       updateDecks();
       setModalOpen(false);

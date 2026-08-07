@@ -27,18 +27,13 @@ function getFile(fileName) {
     : path.join(__dirname, "model", fileName);
 }
 
-function createTensor(audio) {
-  return new ort.Tensor("float32", audio, [1, audio.length]);
-}
-
-async function processPronunciation(audio, text, langCode) {
+async function getSession() {
   if (!session) {
     const modelPath = getFile("model.onnx");
-    console.log("Exists:", fs.existsSync(modelPath));
+    console.log("exists:", fs.existsSync(modelPath));
 
     try {
       session = await ort.InferenceSession.create(modelPath);
-
       console.log("ONNX loaded successfully");
     } catch (error) {
       console.error("ONNX loading failed");
@@ -49,13 +44,18 @@ async function processPronunciation(audio, text, langCode) {
       throw error;
     }
   }
+}
+
+function createTensor(audio) {
+  return new ort.Tensor("float32", audio, [1, audio.length]);
+}
+
+async function processPronunciation(audio, text, langCode) {
+  await getSession();
 
   //generating user said audio to phoneme
   const input = createTensor(audio);
   const result = await session.run({ input_values: input });
-
-  //generating target to phoneme
-  const genBuffer = generateTTS(text);
 
   //debug to see inputs and outputs
   console.log("Inputs for model:", session.inputNames);
@@ -71,25 +71,20 @@ async function processPronunciation(audio, text, langCode) {
 }
 
 async function phonemizeTarget(text, langCode) {
-  if (!session) {
-    const modelPath = getFile("model.onnx");
-    console.log("Exists:", fs.existsSync(modelPath));
+  await getSession();
 
+  //check for if the buffer is inside of the database
+  const ttsCache = await database.getTTSCache(text, langCode);
+  let ttsBuffer;
+  if (!ttsCache.found) {
     try {
-      session = await ort.InferenceSession.create(modelPath);
-
-      console.log("ONNX loaded successfully");
+      ttsBuffer = await generateTTS(text, langCode).buffer;
     } catch (error) {
-      console.error("ONNX loading failed");
-      console.error("name:", error.name);
-      console.error("message:", error.message);
-      console.error("stack:", error.stack);
-
-      throw error;
+      console.error("failed to create tts buffer inside of tts.js:", ttsBuffer);
     }
+  } else {
+    ttsBuffer = ttsCache.buffer;
   }
-
-  const ttsBuffer = generateTTS(text, langCode).buffer;
 
   //setting audio buffer to the tts buffer
   const input = createTensor(ttsBuffer);
@@ -102,11 +97,9 @@ async function phonemizeTarget(text, langCode) {
   const phonemesAudio = decode(result);
 
   //add the results to the database.
-  const databaseCache = database.createTTSCache(
-    text,
-    langCode,
+  const databaseCache = database.updateTTSCachePhoneme(
     phonemesAudio,
-    ttsBuffer,
+    ttsCache.data.id,
   );
 
   //returns the phoneme of the word

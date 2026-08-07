@@ -40,7 +40,7 @@ async function processAudio(inputBuffer) {
 //now we are using edgetts and hopefully this works super smooth.
 async function generateTTS(text, langCode) {
   //check if it exists in database first
-  const databaseResult = database.getTTSCache(text, langCode);
+  const databaseResult = await database.getTTSCache(text, langCode);
   if (databaseResult.found) {
     return {
       success: true,
@@ -77,6 +77,7 @@ async function generateTTS(text, langCode) {
     const waveAudioBuffer = await processAudio(mp3Buffer);
     console.log("$$$$$$$$$$$$$ wave file:", waveAudioBuffer.slice(0, 16));
     //add it to the database
+    await database.createTTSCache(text, langCode, "", waveAudioBuffer);
 
     return {
       success: true,

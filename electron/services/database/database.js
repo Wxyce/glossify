@@ -53,12 +53,13 @@ function initDatabase() {
         AFTER INSERT ON decks 
         WHEN NEW.type = 'standard'
         BEGIN
-          INSERT INTO decks(position_id, name, language, type)
+          INSERT INTO decks(position_id, name, language, type, date_created)
           SELECT 
             (SELECT COALESCE(MAX(position_id), 0) + 1 FROM decks), 
-            'universal' || NEW.language, 
+            'universal ' || NEW.language, 
             NEW.language, 
-            'universal'
+            'universal',
+            strftime('%s', 'now')
           WHERE NOT EXISTS (
             SELECT 1 
             FROM DECKS 
@@ -198,13 +199,13 @@ async function getCardsFromLang(language) {
 //tts_cache
 async function getTTSCache(text, language) {
   const statement = db.prepare(
-    "SELECT * FROM tts_cache WHERE text = ? AND lang = ?",
+    "SELECT phoneme, buffer FROM tts_cache WHERE text = ? AND lang = ? LIMIT 1",
   );
-  const result = statement.all(text, language);
-  if (result.length === 0) {
-    return { found: false, data: result };
+  const row = statement.get(text, language);
+  if (!row) {
+    return { found: false };
   }
-  return { found: true, data: result };
+  return { found: true, buffer: row.buffer, phoneme: row.phoneme };
 }
 
 async function createTTSCache(text, language, phoneme, buffer) {
@@ -212,6 +213,13 @@ async function createTTSCache(text, language, phoneme, buffer) {
     "INSERT INTO tts_cache (text, lang, phoneme, buffer) VALUES (?, ?, ?, ?)",
   );
   return statement.run(text, language, phoneme, buffer);
+}
+
+async function updateTTSCachePhoneme(phoneme, key) {
+  const statement = db.prepare(
+    "UPDATE tts_cache SET phoneme = ? WHERE cache_key = ?",
+  );
+  return statement.run(phoneme, key);
 }
 
 module.exports = {
@@ -236,4 +244,5 @@ module.exports = {
   //cache
   getTTSCache,
   createTTSCache,
+  updateTTSCachePhoneme,
 };
