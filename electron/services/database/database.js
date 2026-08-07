@@ -205,7 +205,12 @@ async function getTTSCache(text, language) {
   if (!row) {
     return { found: false };
   }
-  return { found: true, buffer: row.buffer, phoneme: row.phoneme };
+  return {
+    found: true,
+    buffer: row.buffer,
+    phoneme: row.phoneme,
+    id: row.cache_key,
+  };
 }
 
 async function createTTSCache(text, language, phoneme, buffer) {

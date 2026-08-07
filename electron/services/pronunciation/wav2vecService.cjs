@@ -1,4 +1,5 @@
 const ort = require("onnxruntime-node");
+const { WaveFile } = require("wavefile");
 const database = require("../database/database.js");
 
 console.log("ORT VALUE:");
@@ -16,7 +17,7 @@ const { app } = require("electron");
 const { decode } = require("./decodeService");
 const { scorePronunciation } = require("./scoringService");
 const { generateTTS } = require("../tts.js");
-const { default: wavefile } = require("wavefile");
+const { buffer } = require("stream/consumers");
 
 let session = null;
 
@@ -62,12 +63,23 @@ async function processPronunciation(audio, text, langCode) {
   console.log("Outputs for model:", session.outputNames);
 
   const phonemesAudio = decode(result);
-  const phonemeTarget = phonemizeTarget(text, langCode);
+  const phonemeTarget = await phonemizeTarget(text, langCode);
 
   //scoring the phonemized target with the phonemized audio
+  console.log("i am now passing through", phonemeTarget);
   const score = await scorePronunciation(phonemesAudio, phonemeTarget);
 
   return score;
+}
+
+function bufferToFloat32(wavBuffer) {
+  const wav = new WaveFile(wavBuffer);
+  wav.toBitDepth("32f");
+
+  const samples = wav.getSamples(false, Float32Array);
+  const channelData = Array.isArray(samples) ? samples[0] : samples;
+
+  return channelData;
 }
 
 async function phonemizeTarget(text, langCode) {
@@ -84,10 +96,13 @@ async function phonemizeTarget(text, langCode) {
     }
   } else {
     ttsBuffer = ttsCache.buffer;
+    console.log("########## the tts buffer is:", ttsBuffer);
   }
 
   //setting audio buffer to the tts buffer
-  const input = createTensor(ttsBuffer);
+  //turning the buffer into float 32
+  const float32 = bufferToFloat32(ttsBuffer);
+  const input = createTensor(float32);
   const result = await session.run({ input_values: input });
 
   //debug to see inputs and outputs
@@ -97,13 +112,12 @@ async function phonemizeTarget(text, langCode) {
   const phonemesAudio = decode(result);
 
   //add the results to the database.
-  const databaseCache = database.updateTTSCachePhoneme(
+  const databaseCache = await database.updateTTSCachePhoneme(
     phonemesAudio,
-    ttsCache.data.id,
+    ttsCache.id,
   );
 
-  //returns the phoneme of the word
-  return databaseCache.phoneme;
+  return phonemesAudio;
 }
 
 module.exports = {

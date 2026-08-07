@@ -1,8 +1,10 @@
 const levenshtein = require("fast-levenshtein");
 
-async function scorePronunciation(audioPhoneme, targetText) {
-  //get the phoneme from database
-  const phonemeTarget = await phomenizeWord(targetText);
+async function scorePronunciation(audioPhoneme, phonemeTarget) {
+  console.log(
+    "##### scorePronunciation: phoneme passed through",
+    phonemeTarget,
+  );
 
   if (!audioPhoneme)
     return {

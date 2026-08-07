@@ -106,6 +106,7 @@ ipcMain.handle("processPronunciation", async (_event, toGrade) => {
     const result = await wave2vecService.processPronunciation(
       toGrade.audioBuffer,
       toGrade.text,
+      toGrade.langCode,
     );
     return { success: true, data: result };
   } catch (error) {
