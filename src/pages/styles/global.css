@@ -1,0 +1,46 @@
+html,
+body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+#App {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+#App-content {
+  flex: 1;
+  overflow-y: auto;
+
+  margin-top: env(titlebar-area-height, 32px);
+
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+}
+
+#titlebar {
+  position: fixed;
+  background: rgba(0, 0, 0, 0.15);
+
+  padding: 0;
+  margin: 0;
+
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  -webkit-app-region: drag;
+  app-region: drag;
+
+  flex-shrink: 0;
+
+  padding-left: 30px;
+
+  margin-left: env(titlebar-area-x, 0);
+  width: 100%;
+  height: env(titlebar-area-height, 32px);
+
+  box-sizing: border-box;
+}

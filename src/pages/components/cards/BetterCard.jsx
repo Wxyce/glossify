@@ -44,12 +44,12 @@ export function Card({ front, back, cardStep, language }) {
   const opacity = useTransform(
     x,
     [-windowSize.width / SWIPE_PADDING, 0, windowSize.width / SWIPE_PADDING],
-    [0, 1, 0],
+    [0.25, 1, 0.25],
   );
 
-  //setting the rotation of the card based off velocity
+  //setting the rotation of the card based off velocity, controls the dragging rotation
   function handleDrag(_, info) {
-    rotateZ.set(info.velocity.x * 0.05);
+    rotateZ.set(info.velocity.x * 0.025);
   }
 
   //when the drag is done we will test if it is beyond the padding then if it is return it to inside
@@ -129,7 +129,7 @@ export function Card({ front, back, cardStep, language }) {
       style={{
         display: "grid",
         placeItems: "center",
-        perspective: 1200,
+        perspective: 500,
         height: "100vh",
       }}
     >

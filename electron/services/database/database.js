@@ -199,7 +199,7 @@ async function getCardsFromLang(language) {
 //tts_cache
 async function getTTSCache(text, language) {
   const statement = db.prepare(
-    "SELECT phoneme, buffer FROM tts_cache WHERE text = ? AND lang = ? LIMIT 1",
+    "SELECT phoneme, buffer, cache_key FROM tts_cache WHERE text = ? AND lang = ? LIMIT 1",
   );
   const row = statement.get(text, language);
   if (!row) {

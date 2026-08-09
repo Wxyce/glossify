@@ -97,6 +97,9 @@ async function phonemizeTarget(text, langCode) {
   } else {
     ttsBuffer = ttsCache.buffer;
     console.log("########## the tts buffer is:", ttsBuffer);
+    console.log("########## phoneme cache found.");
+    //if the phoneme is found we return it instead of running the rest of the code to make a phoneme
+    if (ttsCache.phoneme) return ttsCache.phoneme;
   }
 
   //setting audio buffer to the tts buffer
@@ -111,7 +114,6 @@ async function phonemizeTarget(text, langCode) {
 
   const phonemesAudio = decode(result);
 
-  //add the results to the database.
   const databaseCache = await database.updateTTSCachePhoneme(
     phonemesAudio,
     ttsCache.id,
