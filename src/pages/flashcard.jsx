@@ -5,8 +5,8 @@ import { Card } from "./components/cards/BetterCard";
 import { LANGUAGES } from "../constants/languages";
 
 import { CardsGenerator } from "./components/cards/cardsGenerator";
-import { Recording } from "./components/cards/Recording";
 import { easeIn, easeInOut } from "motion";
+import { CardControls } from "./components/cards/cardControls";
 
 export function Flashcards() {
   const navigate = useNavigate();
@@ -102,8 +102,9 @@ export function Flashcards() {
         cardStep={handleCardStep}
         language={selectedLanguage.code}
       />
-      <Recording
-        selectedLanguage={selectedLanguage.code}
+      <CardControls
+        selectedLanguageCode={selectedLanguage.code}
+        selectedLanguage={selectedLanguage.name}
         word={cards[currentCard].word}
         onFinished={(e) => console.log(e)}
       />

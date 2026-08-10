@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.invoke("generateFlashCards", flashcard),
   handleSceneGeneration: (scene) =>
     ipcRenderer.invoke("handleSceneGeneration", scene),
+  handleSentenceGeneration: (sentence) =>
+    ipcRenderer.invoke("handleSentenceGeneration", sentence),
 
   //settings
   getSelectedModel: () => ipcRenderer.invoke("getSelectedModel"),

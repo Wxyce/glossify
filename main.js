@@ -166,6 +166,16 @@ ipcMain.handle("handleSceneGeneration", async (_event, scene) => {
   }
 });
 
+ipcMain.handle("handleSentenceGeneration", async (_event, sentence) => {
+  try {
+    const output = await ollamaService.handleSentenceGeneration(sentence);
+    return output;
+  } catch (error) {
+    console.error("error generating sentences:", error);
+    throw error;
+  }
+});
+
 //settings ipc
 
 ipcMain.handle("getSelectedModel", async () => {

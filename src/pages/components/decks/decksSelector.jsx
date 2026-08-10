@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import DeckCard from "./deckCard";
+import DeckCard, { DeckCardOverlay } from "./deckCard";
 import CreateDeckModal from "./createDeckModal";
 import {
   DndContext,
@@ -37,8 +37,12 @@ export default function DecksSelect({}) {
 
     if (over && active.id !== over.id) {
       //getting the old id of the deck then the new position it will be in
-      const oldIndex = decks.findIndex((item) => item.id === active.id);
-      const newIndex = decks.findIndex((item) => item.id === over.id);
+      const oldIndex = decks.findIndex(
+        (item) => String(item.id) === String(active.id),
+      );
+      const newIndex = decks.findIndex(
+        (item) => String(item.id) === String(over.id),
+      );
 
       const reorderDecks = arrayMove(decks, oldIndex, newIndex);
       setDecks(reorderDecks);
@@ -90,7 +94,7 @@ export default function DecksSelect({}) {
     updateDecks();
   }, []);
 
-  const activeCard = decks.find((deck) => deck.id === activeId);
+  const activeCard = decks.find((deck) => String(deck.id) === String(activeId));
 
   return (
     <>
@@ -108,9 +112,10 @@ export default function DecksSelect({}) {
         collisionDetection={closestCenter}
         onDragStart={handleDraggingStart}
         onDragEnd={handleDraggingEnd}
+        onDragCancel={() => setActiveId(null)}
       >
         <SortableContext
-          items={decks.map((deck) => deck.id)}
+          items={decks.map((deck) => String(deck.id))}
           strategy={rectSortingStrategy}
         >
           <div
@@ -124,7 +129,7 @@ export default function DecksSelect({}) {
             {decks.map((deck) => (
               <DeckCard
                 key={deck.id}
-                id={deck.id}
+                id={String(deck.id)}
                 deck={deck}
                 onUpdate={updateDecks}
               />
@@ -133,7 +138,7 @@ export default function DecksSelect({}) {
         </SortableContext>
 
         <DragOverlay>
-          {activeCard ? <DeckCard id={activeCard.id} isOverlay /> : null}
+          {activeCard ? <DeckCardOverlay deck={activeCard} /> : null}
         </DragOverlay>
       </DndContext>
 

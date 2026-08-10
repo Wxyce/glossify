@@ -2,6 +2,7 @@ const fs = require("fs/promises");
 const path = require("path");
 const ollama = require("ollama").default;
 const { app } = require("electron");
+const { DEFAULT_TARGET } = require("electron-builder");
 
 const model = "gemma3:4b";
 
@@ -142,7 +143,7 @@ const SCENE_SCHEMA = (dialogueCount, target) => ({
   additionalProperties: false,
 });
 
-const SCENTENCE_SCHEMA = (target, home) => ({
+const SCENTENCE_SCHEMA = (target, home, word) => ({
   type: "object",
   properties: {
     sentences: {
@@ -150,7 +151,7 @@ const SCENTENCE_SCHEMA = (target, home) => ({
       properties: {
         base: {
           type: "string",
-          description: `sentence in ${target}`,
+          description: `sentence in ${target}, it MUST include the word "${word}"`,
         },
         translated: {
           type: "string",
@@ -337,12 +338,56 @@ async function handleSceneGeneration({
   }
 }
 
-async function handleSentenceGeneration({}) {
-  //be sure to include a way to tell it to use a certain word
+async function handleSentenceGeneration({
+  word,
+  targetLang = DEFAULT_TARGET_LANG,
+  homeLang = DEFAULT_HOME_LANG,
+}) {
+  try {
+    //be sure to include a way to tell it to use a  certain word
+    const systemPrompt = await getPromptPath(
+      "sentence.txt",
+      "generate a sentence using the word the user has  provided",
+    );
+
+    //language locking the system prompt
+    const localizedSystemPrompt = `${systemPrompt} \n   LANGUAGE LOCK RULES: \n1. Every "base" field MUST be  written entirely in ${targetLang}. DO not use any  english, pinyin, or phonetic guides here.\n 2. Every "translated" field MUST be written entirely in ${homeLang}.`;
+
+    // if the meta prompt is successful in generation we  will use it otherwise we dont
+    const prompt = `Generate a sentence in ${targetLang}  that MUST include the word: ${word}`;
+    const mUserPrompt = await metaUserPrompt(prompt);
+    const optimizedPrompt = mUserPrompt.success ? mUserPrompt.data : prompt;
+
+    console.log(optimizedPrompt);
+    console.log(localizedSystemPrompt);
+
+    const sentences = await ollama.chat({
+      model,
+      options: {
+        temperature: 0.4,
+      },
+      format: SCENTENCE_SCHEMA(targetLang, homeLang, word),
+      messages: [
+        {
+          role: "system",
+          content: localizedSystemPrompt,
+        },
+        {
+          role: "user",
+          content: optimizedPrompt,
+        },
+      ],
+    });
+    console.log(sentences);
+    return { success: true, data: sentences };
+  } catch (error) {
+    return { success: false, data: error };
+  }
 }
 
 module.exports = {
   metaUserPrompt,
   handleGenerateFlashcards,
   handleSceneGeneration,
+  handleSentenceGeneration,
 };

@@ -90,7 +90,13 @@ async function phonemizeTarget(text, langCode) {
   let ttsBuffer;
   if (!ttsCache.found) {
     try {
-      ttsBuffer = await generateTTS(text, langCode).buffer;
+      const result = await generateTTS(text, langCode);
+      if (!result.success) {
+        //retrying if it fails once
+        const retryResult = await generateTTS(text, langCode);
+        if (!result.success) throw new Error(result.error);
+      }
+      ttsBuffer = result.data.buffer;
     } catch (error) {
       console.error("failed to create tts buffer inside of tts.js:", ttsBuffer);
     }
