@@ -142,6 +142,29 @@ const SCENE_SCHEMA = (dialogueCount, target) => ({
   additionalProperties: false,
 });
 
+const SCENTENCE_SCHEMA = (target, home) => ({
+  type: "object",
+  properties: {
+    sentences: {
+      type: "object",
+      properties: {
+        base: {
+          type: "string",
+          description: `sentence in ${target}`,
+        },
+        translated: {
+          type: "string",
+          description: `translation of the "base" sentence in ${home}`,
+        },
+      },
+      required: ["base", "translated"],
+      additionalProperties: false,
+    },
+  },
+  required: ["sentences"],
+  additionalProperties: false,
+});
+
 async function metaUserPrompt(userPrompt) {
   console.log("metaUserPrompt called:", userPrompt);
 
@@ -312,6 +335,10 @@ async function handleSceneGeneration({
   } catch (error) {
     return { success: false, data: error };
   }
+}
+
+async function handleSentenceGeneration({}) {
+  //be sure to include a way to tell it to use a certain word
 }
 
 module.exports = {
