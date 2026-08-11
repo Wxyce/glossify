@@ -11,7 +11,6 @@ export function Decks() {
       <h1>decks</h1>
       <DecksSelect />
       <button onClick={() => navigate("/settings")}>Settings</button>
-      <button onClick={() => navigate("/practice/5")}>test</button>
     </>
   );
 }

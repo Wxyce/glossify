@@ -7,6 +7,7 @@ import {
 } from "motion/react";
 import { useState, useRef, useEffect } from "react";
 import { ReadButton } from "./readCard.jsx";
+import { Sentence } from "./sentence.jsx";
 
 const SWIPE_PADDING = 5;
 
@@ -15,7 +16,7 @@ const DIRECTION = Object.freeze({
   PREV: "prev",
 });
 
-export function Card({ front, back, cardStep, language }) {
+export function Card({ front, back, cardStep, language, sentence }) {
   const [windowSize, setWindowSize] = useState({
     width: window.innerWidth,
     height: window.innerHeight,
@@ -172,6 +173,9 @@ export function Card({ front, back, cardStep, language }) {
           }}
         >
           <ReadButton text={front} language={language} />
+          {sentence && (
+            <Sentence base={sentence.base} translated={sentence.translated} />
+          )}
         </div>
 
         <div

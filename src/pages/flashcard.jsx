@@ -27,6 +27,10 @@ export function Flashcards() {
 
   const [cards, setCards] = useState([]);
 
+  //passing these through the card for score and sentence
+  const [sentence, setSentence] = useState(null);
+  const [score, setScore] = useState(null);
+
   const loadCards = async (deck_id) => {
     //get the deck first to see if its universal
     setLoading(true);
@@ -59,6 +63,9 @@ export function Flashcards() {
 
   const handleCardStep = (step) => {
     console.log(step);
+
+    //any cardstep resets sentence
+    setSentence(null);
 
     if (step === "next") {
       if (currentCard < cards.length - 1) {
@@ -101,12 +108,14 @@ export function Flashcards() {
         back={cards[currentCard].translation}
         cardStep={handleCardStep}
         language={selectedLanguage.code}
+        sentence={sentence}
       />
       <CardControls
         selectedLanguageCode={selectedLanguage.code}
         selectedLanguage={selectedLanguage.name}
         word={cards[currentCard].word}
         onFinished={(e) => console.log(e)}
+        onSentenceGenerated={setSentence}
       />
     </>
   );

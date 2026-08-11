@@ -6,6 +6,7 @@ export function CardControls({
   selectedLanguage,
   word,
   onFinished,
+  onSentenceGenerated,
 }) {
   return (
     <div>
@@ -14,7 +15,11 @@ export function CardControls({
         word={word}
         onFinished={(e) => console.log(e)}
       />
-      <SentenceGenerator selectedLang={selectedLanguage} word={word} />
+      <SentenceGenerator
+        selectedLang={selectedLanguage}
+        word={word}
+        onGenerated={onSentenceGenerated}
+      />
     </div>
   );
 }

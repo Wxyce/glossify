@@ -91,7 +91,7 @@ export default function DeckCard({ id, deck, onUpdate, isOverlay }) {
         <button
           onClick={(e) => {
             e.stopPropagation();
-            handleDeckDelete;
+            handleDeckDelete();
           }}
         >
           delete deck
