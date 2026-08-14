@@ -49,6 +49,23 @@ function initDatabase() {
             FOREIGN KEY (deck_id) REFERENCES decks(id)
         );
 
+        CREATE TABLE IF NOT EXISTS study_events (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          deck_id INTEGER,
+          language TEXT,
+          total INTEGER,
+          correct INTEGER,
+          started_at INTEGER,
+          ended_at INTEGER
+        )
+
+        CREATE TABLE IF NOT EXISTS study_streak (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          current_streak INTEGER,
+          longest_streak INTEGER,
+          last_study_date INTEGER,
+        )
+
         CREATE TRIGGER IF NOT EXISTS create_universal_deck
         AFTER INSERT ON decks 
         WHEN NEW.type = 'standard'

@@ -56,33 +56,7 @@ async function saveSelectedModel(selectedModel) {
   return selectedModel;
 }
 
-async function getStreak() {
-  const defaultStreak = 1;
-  try {
-    const storage = await getStorage();
-    const selectedStreak = storage.get("streak") || defaultStreak;
-
-    if (selectedStreak === defaultStreak) {
-      return defaultStreak;
-    }
-
-    return selectedStreak;
-  } catch (error) {
-    console.log("error getting streak", error);
-    return defaultStreak;
-  }
-}
-
-async function saveStreak(newStreak) {
-  const storage = await getStorage();
-  storage.set("streak", newStreak);
-  console.log("streak saved as:", newStreak);
-  return selectedStreak;
-}
-
 module.exports = {
   getSelectedModel,
   saveSelectedModel,
-  getStreak,
-  saveStreak,
 };
