@@ -53,7 +53,7 @@ function initDatabase() {
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           deck_id INTEGER,
           language TEXT,
-          total INTEGER,
+          total INTEGER NOT NULL DEFAULT 0,
           correct INTEGER,
           started_at INTEGER,
           ended_at INTEGER
@@ -113,9 +113,7 @@ function isDatabaseInitialized() {
 
 async function getDecks() {
   const decks = db
-    .prepare(
-      "SELECT * FROM decks ORDER BY CASE WHEN type = 'universal' THEN 0 ELSE 1 END ASC, favorited DESC, position_id ASC;",
-    )
+    .prepare("SELECT * FROM decks ORDER BY favorited DESC, position_id ASC;")
     .all();
 
   return decks;
@@ -133,7 +131,7 @@ async function updateDeckPosition(updatedPositions) {
   return;
 }
 
-async function createDeck(name, language, type = "standard") {
+async function createDeck({ name, language, type = "standard" }) {
   const statement = db.prepare(
     "INSERT INTO decks (position_id, name, language, type, date_created) VALUES ((SELECT COALESCE(MAX(position_id),0) + 1 FROM decks), ?, ?, ?, strftime('%s', 'now'))",
   );
@@ -162,7 +160,7 @@ async function selectDeck(id) {
 
 //cards
 
-async function createCard(deck_id, front, back, difficulty) {
+async function createCard({ deck_id, front, back, difficulty }) {
   const statement = db.prepare(
     "INSERT INTO cards (deck_id, word, translation, difficulty) VALUES (?, ?, ?, ?)",
   );
@@ -214,7 +212,7 @@ async function getCardsFromLang(language) {
 }
 
 //tts_cache
-async function getTTSCache(text, language) {
+async function getTTSCache({ text, language }) {
   const statement = db.prepare(
     "SELECT phoneme, buffer, cache_key FROM tts_cache WHERE text = ? AND lang = ? LIMIT 1",
   );
@@ -230,14 +228,14 @@ async function getTTSCache(text, language) {
   };
 }
 
-async function createTTSCache(text, language, phoneme, buffer) {
+async function createTTSCache({ text, language, phoneme, buffer }) {
   const statement = db.prepare(
     "INSERT INTO tts_cache (text, lang, phoneme, buffer) VALUES (?, ?, ?, ?)",
   );
   return statement.run(text, language, phoneme, buffer);
 }
 
-async function updateTTSCachePhoneme(phoneme, key) {
+async function updateTTSCachePhoneme({ phoneme, key }) {
   const statement = db.prepare(
     "UPDATE tts_cache SET phoneme = ? WHERE cache_key = ?",
   );

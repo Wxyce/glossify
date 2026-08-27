@@ -217,7 +217,11 @@ ipcMain.handle("updateDeckPosition", async (_event, updatedPositions) => {
 
 ipcMain.handle("createDeck", async (_event, deck) => {
   try {
-    return await db.createDeck(deck.name, deck.language, deck.type);
+    return await db.createDeck({
+      name: deck.name,
+      language: deck.language,
+      type: deck.type,
+    });
   } catch (error) {
     console.log("error creating deck: ", error);
     throw error;
