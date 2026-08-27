@@ -30,13 +30,22 @@ async function endSession({ sessionId }) {
 
 //study stats
 
-//period is the time: day, week, month, year, all time
+//period is the time: day, week, month, year, all time in seconds
 async function getStudyStats({ period }) {
   //gets the stats in the time period
+  const statement = db.prepare(
+    "SELECT * FROM study_events WHERE ended_at >= strftime('%s', 'now') - ?",
+  );
+  return statement.run(period);
 }
 
+//period is time: day, week, month, year, all time in seconds
 async function getStudyStatsByLanguage({ period, language }) {
   //gets the study stats for the language
+  const statement = db.prepare(
+    "SELECT * FROM study_events WHERE ended_at >= strftime('%s', 'now') - ?, language = ?",
+  );
+  return statement.run(period, language);
 }
 
 //streak
@@ -44,10 +53,22 @@ async function getStudyStatsByLanguage({ period, language }) {
 //time is the last study date
 async function updateStreak({ newStreak, time }) {
   //updates the streak if the time is right
+  const statement = db.prepare(
+    "UPDATE study_streak SET current_streak = ?, last_study_date = ?, longest_streak = CASE WHEN longest_streak < current_streak THEN current_streak ELSE longest_streak END;",
+  );
+  return statement.run(newStreak, time);
+}
+
+async function getCurrentStreak() {
+  //gets current streak from streak database
+  const statement = db.prepare("SELECT current_streak FROM study_streak");
+  return statement.get();
 }
 
 async function getLongestStreak() {
   //gets longest streak from the streak database
+  const statement = db.prepare("SELECT longest_streak FROM study_streak");
+  return statement.get();
 }
 
 modules.exports = {
@@ -57,5 +78,6 @@ modules.exports = {
   getStudyStats,
   getStudyStatsByLanguage,
   updateStreak,
+  getCurrentStreak,
   getLongestStreak,
 };

@@ -86,7 +86,10 @@ async function phonemizeTarget(text, langCode) {
   await getSession();
 
   //check for if the buffer is inside of the database
-  const ttsCache = await database.getTTSCache(text, langCode);
+  const ttsCache = await database.getTTSCache({
+    text: text,
+    language: langCode,
+  });
   let ttsBuffer;
   if (!ttsCache.found) {
     try {
@@ -120,10 +123,10 @@ async function phonemizeTarget(text, langCode) {
 
   const phonemesAudio = decode(result);
 
-  const databaseCache = await database.updateTTSCachePhoneme(
-    phonemesAudio,
-    ttsCache.id,
-  );
+  const databaseCache = await database.updateTTSCachePhoneme({
+    phoneme: phonemesAudio,
+    key: ttsCache.id,
+  });
 
   return phonemesAudio;
 }

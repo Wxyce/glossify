@@ -250,12 +250,12 @@ ipcMain.handle("selectDeck", async (_event, id) => {
 
 ipcMain.handle("createCard", async (_event, card) => {
   try {
-    return await db.createCard(
-      card.deck_id,
-      card.front,
-      card.back,
-      card.difficulty,
-    );
+    return await db.createCard({
+      deck_id: card.deck_id,
+      front: card.front,
+      back: card.back,
+      difficulty: card.difficulty,
+    });
   } catch (error) {
     console.log("error creating card: ", error);
     throw error;

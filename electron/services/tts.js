@@ -77,7 +77,12 @@ async function generateTTS(text, langCode) {
     const waveAudioBuffer = await processAudio(mp3Buffer);
     console.log("$$$$$$$$$$$$$ wave file:", waveAudioBuffer.slice(0, 16));
     //add it to the database
-    await database.createTTSCache(text, langCode, "", waveAudioBuffer);
+    await database.createTTSCache({
+      text: text,
+      language: langCode,
+      phoneme: "",
+      buffer: waveAudioBuffer,
+    });
 
     return {
       success: true,

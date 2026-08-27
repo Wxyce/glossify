@@ -57,14 +57,14 @@ function initDatabase() {
           correct INTEGER,
           started_at INTEGER,
           ended_at INTEGER
-        )
+        );
 
         CREATE TABLE IF NOT EXISTS study_streak (
           id INTEGER PRIMARY KEY CHECK (id = 1),
-          current_streak INTEGER,
+          current_streak INTEGER DEFAULT 0,
           longest_streak INTEGER,
-          last_study_date INTEGER,
-        )
+          last_study_date INTEGER
+        );
 
         CREATE TRIGGER IF NOT EXISTS create_universal_deck
         AFTER INSERT ON decks 
