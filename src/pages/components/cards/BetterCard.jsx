@@ -16,7 +16,7 @@ const DIRECTION = Object.freeze({
   PREV: "prev",
 });
 
-export function Card({ front, back, cardStep, language, sentence }) {
+export function Card({ front, back, cardStep, correct, language, sentence }) {
   const [windowSize, setWindowSize] = useState({
     width: window.innerWidth,
     height: window.innerHeight,
@@ -55,6 +55,9 @@ export function Card({ front, back, cardStep, language, sentence }) {
 
   //when the drag is done we will test if it is beyond the padding then if it is return it to inside
   //if it isn't it will go to the oppsite side and come sliding in
+
+  // if the card is flipped use direction + say its correct if swipped right
+  // if the card is not flipped only use direction dont record the correct
   function handleDragEnd() {
     dragging.current = false;
 
@@ -69,6 +72,10 @@ export function Card({ front, back, cardStep, language, sentence }) {
       if (x.get() > 0) {
         //going to the right
         cardStep(DIRECTION.NEXT);
+
+        //testing for flipped
+        if (flipped) correct(true);
+
         animate(x, 0, {
           from: -windowSize.width,
           type: "spring",
@@ -79,6 +86,10 @@ export function Card({ front, back, cardStep, language, sentence }) {
       if (x.get() < 0) {
         //going to the left
         cardStep(DIRECTION.PREV);
+
+        //testing for flipped
+        if (flipped) correct(false);
+
         animate(x, 0, {
           from: windowSize.width,
           type: "spring",

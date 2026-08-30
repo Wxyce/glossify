@@ -1,26 +1,36 @@
 const database = require("./database.js");
 
-const db = database.getDatabase();
-
 //study session
 async function startSession({ deckId, language }) {
+  const db = await database.getDatabase();
   //inserts the row for the session in study_events.
   const statement = db.prepare(
-    "INSERT INTO study_events (deck_id, language, started_at) VALUES ?, ?, strftime('%s', 'now')",
+    "INSERT INTO study_events (deck_id, language, started_at) VALUES (?, ?, strftime('%s', 'now'))",
   );
   return statement.run(deckId, language);
 }
 
 // correct is either true or false for being correct
 async function recordPractice({ sessionId, correct }) {
+  const db = await database.getDatabase();
   //updates that session id with advancing total and updating correct
+  if (correct) {
+    const statement = db.prepare(
+      "UPDATE study_events SET correct = correct + 1, total = total + 1 WHERE id = ?",
+    );
+    return statement.run(sessionId, correct);
+  }
+
+  //incorrect just update the total
+
   const statement = db.prepare(
-    "UPDATE study_events SET correct = correct + 1, total = total + 1 WHERE id = ?",
+    "UPDATE study_events total = total + 1 WHERE id = ?",
   );
   return statement.run(sessionId, correct);
 }
 
 async function endSession({ sessionId }) {
+  const db = await database.getDatabase();
   //updates ended_at for the session of that id
   const statement = db.prepare(
     "UPDATE study_events SET ended_at = strftime('%s', 'now') WHERE id = ?",
@@ -32,46 +42,62 @@ async function endSession({ sessionId }) {
 
 //period is the time: day, week, month, year, all time in seconds
 async function getStudyStats({ period }) {
+  const db = await database.getDatabase();
   //gets the stats in the time period
   const statement = db.prepare(
     "SELECT * FROM study_events WHERE ended_at >= strftime('%s', 'now') - ?",
   );
-  return statement.run(period);
+  return statement.all(period);
 }
 
 //period is time: day, week, month, year, all time in seconds
 async function getStudyStatsByLanguage({ period, language }) {
+  const db = await database.getDatabase();
   //gets the study stats for the language
   const statement = db.prepare(
-    "SELECT * FROM study_events WHERE ended_at >= strftime('%s', 'now') - ?, language = ?",
+    "SELECT * FROM study_events WHERE ended_at >= strftime('%s', 'now') - ? AND language = ?",
   );
-  return statement.run(period, language);
+  return statement.all(period, language);
 }
 
 //streak
 
 //time is the last study date
-async function updateStreak({ newStreak, time }) {
+async function updateStreak({ time }) {
+  const db = await database.getDatabase();
   //updates the streak if the time is right
   const statement = db.prepare(
-    "UPDATE study_streak SET current_streak = ?, last_study_date = ?, longest_streak = CASE WHEN longest_streak < current_streak THEN current_streak ELSE longest_streak END;",
+    `UPDATE study_streak 
+    SET current_streak = CASE 
+      WHEN CAST (julianday(:time, 'unixepoch', 'start of day') AS INT) - CAST(julianday(last_study_date, 'unixepoch', 'start of day') AS INT) = 0 THEN current_streak 
+      WHEN CAST (julianday(:time, 'unixepoch', 'start of day') AS INT) - CAST(julianday(last_study_date, 'unixepoch', 'start of day') AS INT) = 1 THEN current_streak + 1 
+      ELSE 1 
+    END, 
+    longest_streak = CASE 
+      WHEN CASE(julianday(:time, 'unixepoch', 'start of day') AS INT) - CAST(julianday(last_study_date, 'unixepoch', 'start of day') AS INT) = 1 THEN 
+        MAX(longest_streak, current_streak + 1) 
+      ELSE longest_streak 
+    END, 
+    last_study_date = :time`,
   );
-  return statement.run(newStreak, time);
+  return statement.run(time);
 }
 
 async function getCurrentStreak() {
+  const db = await database.getDatabase();
   //gets current streak from streak database
   const statement = db.prepare("SELECT current_streak FROM study_streak");
   return statement.get();
 }
 
 async function getLongestStreak() {
+  const db = await database.getDatabase();
   //gets longest streak from the streak database
   const statement = db.prepare("SELECT longest_streak FROM study_streak");
   return statement.get();
 }
 
-modules.exports = {
+module.exports = {
   startSession,
   recordPractice,
   endSession,

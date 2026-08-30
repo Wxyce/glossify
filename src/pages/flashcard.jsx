@@ -1,11 +1,9 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { Card } from "./components/cards/BetterCard";
 import { LANGUAGES } from "../constants/languages";
 
-import { CardsGenerator } from "./components/cards/cardsGenerator";
-import { easeIn, easeInOut } from "motion";
 import { CardControls } from "./components/cards/cardControls";
 
 export function Flashcards() {
@@ -30,6 +28,9 @@ export function Flashcards() {
   //passing these through the card for score and sentence
   const [sentence, setSentence] = useState(null);
   const [score, setScore] = useState(null);
+
+  //session id for the study stats
+  const [sessionId, setSessionId] = useState(null);
 
   const loadCards = async (deck_id) => {
     //get the deck first to see if its universal
@@ -83,12 +84,33 @@ export function Flashcards() {
     console.log(cards[currentCard]);
   };
 
+  const startSession = async (deckId, lang) => {
+    await window.api.startSession({ deckId: deckId, language: lang });
+  };
+
+  const recordPractice = async (correct) => {
+    console.log(correct);
+    //testing if there is a session in currently
+    if (!sessionId) {
+      //start session
+      const session = await startSession(deckid, selectedLanguage);
+      console.log(session);
+    }
+
+    //when there is a session record it
+  };
+
   if (loading) {
     return <p>loading cards...</p>;
   }
 
   if (cards.length === 0) {
-    return <p>No cards in the deck...</p>;
+    return (
+      <>
+        <button onClick={() => navigate("/")}>Decks</button>
+        <p>No cards in the deck...</p>
+      </>
+    );
   }
 
   return (
@@ -107,6 +129,7 @@ export function Flashcards() {
         front={cards[currentCard].word}
         back={cards[currentCard].translation}
         cardStep={handleCardStep}
+        correct={recordPractice}
         language={selectedLanguage.code}
         sentence={sentence}
       />

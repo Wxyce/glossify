@@ -6,12 +6,14 @@ const whisper = require("./electron/services/whisper.js");
 const ttsService = require("./electron/services/tts.js");
 const settings = require("./electron/services/settings.js");
 const db = require("./electron/services/database/database.js");
+const stats = require("./electron/services/database/stats.js");
 const ollamaService = require("./electron/services/ollama/ollamaService.js");
 const wave2vecService = require("./electron/services/pronunciation/wav2vecService.cjs");
 const {
   default: installExtension,
   REACT_DEVELOPER_TOOLS,
 } = require("electron-devtools-installer");
+const { stat } = require("fs");
 
 const isDev = process.env.NODE_ENV !== "production" && !app.isPackaged;
 
@@ -289,6 +291,95 @@ ipcMain.handle("getCardsFromLang", async (_event, language) => {
   }
 });
 
+//stats
+ipcMain.handle("startSession", async (_event, session) => {
+  try {
+    return await stats.startSession({
+      deckId: session.deckId,
+      language: session.language,
+    });
+  } catch (error) {
+    console.log(`Error starting session`, error);
+    throw error;
+  }
+});
+
+ipcMain.handle("recordPractice", async (_event, session) => {
+  try {
+    return await stats.recordPractice({
+      sessionId: session.sessionId,
+      correct: session.correct,
+    });
+  } catch (error) {
+    console.log(
+      `Error recording session for session: ${session.sessionId}`,
+      error,
+    );
+    throw error;
+  }
+});
+
+ipcMain.handle("endSession", async (_event, sessionId) => {
+  try {
+    return await stats.endSession({ sessionId: sessionId });
+  } catch (error) {
+    console.log(`Error ending session ${sessionId}`, error);
+    throw error;
+  }
+});
+
+//keep in mind that the period is seconds for that amount of time
+ipcMain.handle("getStudyStats", async (_event, period) => {
+  try {
+    return await stats.getStudyStats({ period: period });
+  } catch (error) {
+    console.log(`error fetching study stats for ${period}`, error);
+    throw error;
+  }
+});
+
+ipcMain.handle("getStudyStatsByLanguage", async (_event, study) => {
+  try {
+    return await stats.getStudyStatsByLanguage({
+      period: study.period,
+      language: study.language,
+    });
+  } catch (error) {
+    console.log(
+      `Error getting study stats from ${study.language} in period ${study.period}`,
+      error,
+    );
+    throw error;
+  }
+});
+
+ipcMain.handle("updateStreak", async (_event, time) => {
+  try {
+    return await stats.updateStreak({ time: time });
+  } catch (error) {
+    console.log(`Error updating streak`, error);
+    throw error;
+  }
+});
+
+ipcMain.handle("getCurrentStreak", async () => {
+  try {
+    return await stats.getCurrentStreak();
+  } catch (error) {
+    console.log(`Error getting streak`, error);
+    throw error;
+  }
+});
+
+ipcMain.handle("getLongestStreak", async () => {
+  try {
+    return await stats.getLongestStreak();
+  } catch (error) {
+    console.log(`Error getting longest streak`, error);
+    throw error;
+  }
+});
+
 //other app stuff
 app.whenReady().then(() => {
   try {
@@ -321,9 +412,6 @@ app.on("activate", () => {
       db.initDatabase();
     }
     createWindow();
-
-    const test = db.getDatabase().prepare("SELECT * FROM decks").all();
-    console.log(test);
   }
 });
 

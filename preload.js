@@ -45,6 +45,17 @@ contextBridge.exposeInMainWorld("api", {
   getCardsFromLang: (language) =>
     ipcRenderer.invoke("getCardsFromLang", language),
 
+  //stats
+  startSession: (session) => ipcRenderer.invoke("startSession", session),
+  recordPractice: (session) => ipcRenderer.invoke("recordPractice", session),
+  endSession: (sessionId) => ipcRenderer.invoke("endSession", sessionId),
+  getStudyStats: (period) => ipcRenderer.invoke("getStudyStats", period),
+  getStudyStatsByLanguage: (study) =>
+    ipcRenderer.invoke("getStudyStatsByLanguage", study),
+  updateStreak: (time) => ipcRenderer.invoke("updateStreak", time),
+  getCurrentStreak: () => ipcRenderer.invoke("getCurrentStreak"),
+  getLongestStreak: () => ipcRenderer.invoke("getLongestStreak"),
+
   //web
   openweb: (url) => ipcRenderer.invoke("openweb", url),
 });

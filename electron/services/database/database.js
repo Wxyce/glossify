@@ -4,6 +4,7 @@ const path = require("path");
 const fs = require("fs");
 
 let db;
+let initPromise = null;
 let dbPath;
 
 function initDatabase() {
@@ -62,7 +63,7 @@ function initDatabase() {
         CREATE TABLE IF NOT EXISTS study_streak (
           id INTEGER PRIMARY KEY CHECK (id = 1),
           current_streak INTEGER DEFAULT 0,
-          longest_streak INTEGER,
+          longest_streak INTEGER DEFAULT 0,
           last_study_date INTEGER
         );
 
@@ -91,14 +92,17 @@ function initDatabase() {
   return db;
 }
 
-function getDatabase() {
-  if (!db) {
-    throw new Error(
-      "Database has not been initialized yet. Call initDatabase() after app.whenReady().",
-    );
+async function getDatabase() {
+  if (db) return db;
+
+  if (!initPromise) {
+    initPromise = initDatabase().then((initdb) => {
+      db = initdb;
+      return db;
+    });
   }
 
-  return db;
+  return initPromise;
 }
 
 function getDatabaseFilePath() {
