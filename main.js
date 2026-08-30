@@ -14,6 +14,7 @@ const {
   REACT_DEVELOPER_TOOLS,
 } = require("electron-devtools-installer");
 const { stat } = require("fs");
+const { webcrypto } = require("crypto");
 
 const isDev = process.env.NODE_ENV !== "production" && !app.isPackaged;
 
@@ -64,6 +65,19 @@ async function createWindow() {
 ipcMain.handle("openweb", (_event, url) => {
   shell.openExternal(url);
 });
+
+//titlebar
+ipcMain.on("updateWindowTitle", (event, title) => {
+  const webContents = event.sender;
+  const win = BrowserWindow.fromWebContents(webContents);
+
+  if (win) {
+    //update native titlebar
+    win.setTitle(title);
+    webContents.send("titleUpdated", title);
+  }
+});
+
 //transcriptions
 ipcMain.handle("transcribe", async (event, arrayBuffer, lang) => {
   try {
@@ -297,6 +311,7 @@ ipcMain.handle("startSession", async (_event, session) => {
     return await stats.startSession({
       deckId: session.deckId,
       language: session.language,
+      correct: session.correct,
     });
   } catch (error) {
     console.log(`Error starting session`, error);

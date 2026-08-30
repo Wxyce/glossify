@@ -24,6 +24,7 @@ export function Flashcards() {
   const [currentCard, setCurrentCard] = useState(0);
 
   const [cards, setCards] = useState([]);
+  const [deckName, setDeckName] = useState("");
 
   //passing these through the card for score and sentence
   const [sentence, setSentence] = useState(null);
@@ -50,8 +51,10 @@ export function Flashcards() {
 
     if (deck.type === "universal") {
       cards = await window.api.getCardsFromLang(deck.language);
+      setDeckName(deck.name);
     } else {
       cards = await window.api.getCardsFromDeck(deck_id);
+      setDeckName(deck.name);
     }
     setCards(cards);
     setCurrentCard(0);
@@ -61,6 +64,13 @@ export function Flashcards() {
   useEffect(() => {
     loadCards(deckid);
   }, []);
+
+  //updating titlebar
+  useEffect(() => {
+    if (window.api) {
+      window.api.updateTitle(`Practicing ${deckName}`);
+    }
+  }, [deckName]);
 
   const handleCardStep = (step) => {
     console.log(step);
@@ -84,8 +94,12 @@ export function Flashcards() {
     console.log(cards[currentCard]);
   };
 
-  const startSession = async (deckId, lang) => {
-    await window.api.startSession({ deckId: deckId, language: lang });
+  const startSession = async (deckId, lang, correct) => {
+    return await window.api.startSession({
+      deckId: deckId,
+      language: lang,
+      correct: correct,
+    });
   };
 
   const recordPractice = async (correct) => {
@@ -93,11 +107,33 @@ export function Flashcards() {
     //testing if there is a session in currently
     if (!sessionId) {
       //start session
-      const session = await startSession(deckid, selectedLanguage);
-      console.log(session);
+      const session = await startSession(
+        deckid,
+        selectedLanguage.code,
+        correct,
+      );
+      console.log("the session is", session.lastInsertRowid);
+      setSessionId(session.lastInsertRowid);
     }
 
     //when there is a session record it
+    const recordedSession = await window.api.recordPractice({
+      sessionId: sessionId,
+      correct: correct,
+    });
+    console.log("recorded session", recordedSession);
+  };
+
+  const handlePronunciation = async (pronunciation) => {
+    console.log(pronunciation);
+    if (!pronunciation.success) console.log("pronunciation error");
+
+    //see the score, the threshold for being correct is 70%
+    if (pronunciation.data?.score >= 0.7) {
+      recordPractice(true);
+    } else {
+      recordPractice(false);
+    }
   };
 
   if (loading) {
@@ -115,7 +151,6 @@ export function Flashcards() {
 
   return (
     <>
-      <h1>flashcards {deckid}</h1>
       <button onClick={() => navigate("/")}>Decks</button>
       <button
         onClick={() => {
@@ -137,7 +172,7 @@ export function Flashcards() {
         selectedLanguageCode={selectedLanguage.code}
         selectedLanguage={selectedLanguage.name}
         word={cards[currentCard].word}
-        onFinished={(e) => console.log(e)}
+        onPronunce={handlePronunciation}
         onSentenceGenerated={setSentence}
       />
     </>

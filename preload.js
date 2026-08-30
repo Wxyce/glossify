@@ -9,6 +9,11 @@ contextBridge.exposeInMainWorld("api", {
   checkPronounciation: (audioBuffer, targetWord, lang) =>
     ipcRenderer.invoke("checkPronounciation", audioBuffer, targetWord, lang),
 
+  //titlebar
+  updateTitle: (title) => ipcRenderer.send("updateWindowTitle", title),
+  onTitleChanged: (callback) =>
+    ipcRenderer.on("titleUpdated", (_event, title) => callback(title)),
+
   //tts
   generateTTS: (tts) => ipcRenderer.invoke("generateTTS", tts),
   processPronunciation: (toGrade) =>

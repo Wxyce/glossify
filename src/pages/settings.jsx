@@ -1,10 +1,17 @@
-import React from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 import ModelSelect from "./components/settings/modelSelector";
 
 export function Settings() {
   const navigate = useNavigate();
+
+  //updating titlebar
+  useEffect(() => {
+    if (window.api) {
+      window.api.updateTitle("Settings");
+    }
+  }, []);
 
   return (
     <>

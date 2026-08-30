@@ -36,6 +36,13 @@ export function Scene() {
     loadDeck(deckid);
   }, []);
 
+  //updating titlebar
+  useEffect(() => {
+    if (window.api) {
+      window.api.updateTitle("Practicing Senario");
+    }
+  }, []);
+
   return (
     <>
       <h1>{deckid}</h1>

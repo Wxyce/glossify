@@ -1,32 +1,27 @@
 const database = require("./database.js");
 
 //study session
-async function startSession({ deckId, language }) {
+async function startSession({ deckId, language, correct }) {
   const db = await database.getDatabase();
+  const amount = correct ? 1 : 0;
   //inserts the row for the session in study_events.
   const statement = db.prepare(
-    "INSERT INTO study_events (deck_id, language, started_at) VALUES (?, ?, strftime('%s', 'now'))",
+    "INSERT INTO study_events (deck_id, language, started_at, correct, total) VALUES (?, ?, strftime('%s', 'now'), ?, 1)",
   );
-  return statement.run(deckId, language);
+  return statement.run(deckId, language, amount);
 }
 
 // correct is either true or false for being correct
 async function recordPractice({ sessionId, correct }) {
   const db = await database.getDatabase();
   //updates that session id with advancing total and updating correct
-  if (correct) {
-    const statement = db.prepare(
-      "UPDATE study_events SET correct = correct + 1, total = total + 1 WHERE id = ?",
-    );
-    return statement.run(sessionId, correct);
-  }
-
-  //incorrect just update the total
+  //set the ended_at to prevent closing app / crashes to not have an ended at
+  const amount = correct ? 1 : 0;
 
   const statement = db.prepare(
-    "UPDATE study_events total = total + 1 WHERE id = ?",
+    "UPDATE study_events SET correct = correct + ?, total = total + 1 WHERE id = ?, ended_at = strftime('%s', 'now')",
   );
-  return statement.run(sessionId, correct);
+  return statement.run(amount, sessionId);
 }
 
 async function endSession({ sessionId }) {

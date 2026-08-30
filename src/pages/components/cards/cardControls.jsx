@@ -5,7 +5,7 @@ export function CardControls({
   selectedLanguageCode,
   selectedLanguage,
   word,
-  onFinished,
+  onPronunce,
   onSentenceGenerated,
 }) {
   return (
@@ -13,7 +13,7 @@ export function CardControls({
       <Recording
         selectedLanguage={selectedLanguageCode}
         word={word}
-        onFinished={(e) => console.log(e)}
+        onFinished={onPronunce}
       />
       <SentenceGenerator
         selectedLang={selectedLanguage}
