@@ -162,6 +162,11 @@ async function selectDeck(id) {
   return statement.get(id);
 }
 
+async function renameDeck({ name, deckId }) {
+  const statement = db.prepare("UPDATE decks SET name = ? WHERE id = ?");
+  return statement.run(name, deckId);
+}
+
 //cards
 
 async function createCard({ deck_id, front, back, difficulty }) {
@@ -254,6 +259,7 @@ module.exports = {
   //decks
   getDecks,
   updateDeckPosition,
+  renameDeck,
   createDeck,
   deleteDeck,
   selectDeck,

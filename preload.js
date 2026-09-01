@@ -25,8 +25,12 @@ contextBridge.exposeInMainWorld("api", {
   //generating
   generateFlashCards: (flashcard) =>
     ipcRenderer.invoke("generateFlashCards", flashcard),
+  handleQuickGenerateFlashcards: (flashcard) =>
+    ipcRenderer.invoke("handleQuickGenerateFlashcards", flashcard),
   handleSceneGeneration: (scene) =>
     ipcRenderer.invoke("handleSceneGeneration", scene),
+  handleQuickSceneGeneration: (scene) =>
+    ipcRenderer.invoke("handleQuickSceneGeneration", scene),
   handleSentenceGeneration: (sentence) =>
     ipcRenderer.invoke("handleSentenceGeneration", sentence),
 
@@ -39,6 +43,7 @@ contextBridge.exposeInMainWorld("api", {
   getDecks: () => ipcRenderer.invoke("getDecks"),
   updateDeckPosition: (updatedPositions) =>
     ipcRenderer.invoke("updateDeckPosition", updatedPositions),
+  renameDeck: (deck) => ipcRenderer.invoke("renameDeck", deck),
   createDeck: (deck) => ipcRenderer.invoke("createDeck", deck),
   deleteDeck: (deck) => ipcRenderer.invoke("deleteDeck", deck),
   selectDeck: (id) => ipcRenderer.invoke("selectDeck", id),

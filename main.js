@@ -172,9 +172,29 @@ ipcMain.handle("generateFlashCards", async (_event, flashcard) => {
   }
 });
 
+ipcMain.handle("handleQuickGenerateFlashcards", async (_event, flashcard) => {
+  try {
+    const output = await ollamaService.handleQuickGenerateFlashcards(flashcard);
+    return output;
+  } catch (error) {
+    console.error("error quick generating flashcards:", error);
+    throw error;
+  }
+});
+
 ipcMain.handle("handleSceneGeneration", async (_event, scene) => {
   try {
     const output = await ollamaService.handleSceneGeneration(scene);
+    return output;
+  } catch (error) {
+    console.error("error generating scene:", error);
+    throw error;
+  }
+});
+
+ipcMain.handle("handleQuickSceneGeneration", async (_event, scene) => {
+  try {
+    const output = await ollamaService.handleQuickSceneGeneration(scene);
     return output;
   } catch (error) {
     console.error("error generating scene:", error);
@@ -227,6 +247,18 @@ ipcMain.handle("updateDeckPosition", async (_event, updatedPositions) => {
     return await db.updateDeckPosition(updatedPositions);
   } catch (error) {
     console.log("error updating decks");
+    throw error;
+  }
+});
+
+ipcMain.handle("renameDeck", async (_event, deck) => {
+  try {
+    return await db.renameDeck({
+      name: deck.name,
+      deckId: deck.deckId,
+    });
+  } catch (error) {
+    console.log("error renaming deck");
     throw error;
   }
 });

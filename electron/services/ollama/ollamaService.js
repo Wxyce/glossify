@@ -2,12 +2,20 @@ const fs = require("fs/promises");
 const path = require("path");
 const ollama = require("ollama").default;
 const { app } = require("electron");
-const { DEFAULT_TARGET } = require("electron-builder");
 
 const model = "gemma3:4b";
 
 const DEFAULT_HOME_LANG = "English";
-const DEFULAT_TARGET_LANG = "Spanish";
+const DEFAULT_TARGET_LANG = "Spanish";
+const MIN_SCENE_LINES = 2;
+const MAX_SCENE_LINES = 20;
+const SCENE_TOKENS_PER_LINE = 2200;
+
+function clampNumber(value, min, max, fallback) {
+  const parsed = parseInt(value, 10);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(Math.max(parsed, min), max);
+}
 
 //helpers
 function getPromptPath(fileName) {
@@ -120,7 +128,7 @@ const SCENE_SCHEMA = (dialogueCount, target, home) => ({
   properties: {
     dialogue: {
       type: "array",
-      minItems: 5,
+      minItems: dialogueCount,
       maxItems: dialogueCount,
       items: {
         type: "object",
@@ -198,6 +206,38 @@ async function metaUserPrompt(userPrompt) {
   }
 }
 
+//generate theme for the words
+async function themeGeneration(words) {
+  console.log("theme generator called:", words);
+
+  try {
+    const response = await ollama.chat({
+      model,
+      options: {
+        temperature: 0.8,
+      },
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are to generate a theme based off the words provided by the user, it MUST be specific to the words provided.",
+        },
+        {
+          role: "user",
+          content:
+            words?.trim().length > 0
+              ? words
+              : "Generate a broad beginner-friendly vocabulary theme.",
+        },
+      ],
+    });
+
+    return { success: true, data: response.message.content };
+  } catch (error) {
+    return { success: false, data: error };
+  }
+}
+
 async function handleGenerateFlashcards({
   prompt,
   count,
@@ -220,9 +260,67 @@ async function handleGenerateFlashcards({
 
   let userContent = `Generate ${cardCount} flashcards based on this topic: "${prompt}" in ${targetLang}`;
   const mUserPrompt = await metaUserPrompt(prompt);
-  const optimizedPrompt = mUserPrompt.success
-    ? (userContent = mUserPrompt.data)
-    : userContent;
+  userContent = mUserPrompt.success ? mUserPrompt.data : userContent;
+
+  if (existingWords.length > 0) {
+    userContent += `\nIMPORTANT: do not generate any of the following vocabulary: ${existingWords.join(", ")}.`;
+  }
+  userContent += `Strictly remember: "front" must be in ${targetLang}, "back" must be in ${homeLang}.`;
+
+  console.log("****** system prompt: ", systemPrompt);
+  console.log("****** user prompt: ", userContent);
+
+  const response = await ollama.chat({
+    model,
+    options: {
+      temperature: 0.4,
+    },
+    format: FLASHCARD_SCHEMA(cardCount, targetLang, homeLang),
+    messages: [
+      {
+        role: "system",
+        content: localizedSystemPrompt,
+      },
+      {
+        role: "user",
+        content: userContent,
+      },
+    ],
+  });
+
+  return response;
+}
+
+async function handleQuickGenerateFlashcards({
+  count,
+  targetLang = DEFAULT_TARGET_LANG,
+  homeLang = DEFAULT_HOME_LANG,
+  existingWords = [],
+}) {
+  const cardCount = parseInt(count, 10) || 2;
+  let userContent = `Generate ${cardCount} flashcards based on vocabulary related to the existing deck.`;
+
+  const systemPrompt = await loadSystemPrompt(
+    "flashcard.txt",
+    "Generate vocabulary based off users request.",
+  );
+
+  const localizedSystemPrompt = `${systemPrompt} \n LANGUAGE LOCK RULES: \n1. Every "front" field MUST be written entirely in ${targetLang}. DO not use any english, pinyin, or phonetic guides here \n2. Every "back" field MUST be written in ${homeLang}. It must be the direct translation of the "front" word \n3. You must out put exactly ${cardCount} flashcards.`;
+
+  console.log("########### TARGET LANGUAGE IS:", targetLang);
+
+  //language locking the system prompt
+
+  const theme = await themeGeneration(existingWords.join(", "));
+  //if the theme generation was successful just the theme from the theme generation, if not just use the words
+  const mUserPrompt = theme.success
+    ? await metaUserPrompt(
+        `Generate flashcards based off the theme: ${theme.data}`,
+      )
+    : await metaUserPrompt(
+        `Generate flashcards based off the theme in these words: ${existingWords.join(", ")}`,
+      );
+  userContent = mUserPrompt.success ? mUserPrompt.data : userContent;
 
   if (existingWords.length > 0) {
     userContent += `\nIMPORTANT: do not generate any of the following vocabulary: ${existingWords.join(", ")}.`;
@@ -261,7 +359,16 @@ async function handleSceneGeneration({
   existingWords = [],
 }) {
   try {
-    const dialogueCount = parseInt(count, 10) || 10;
+    const dialogueCount = clampNumber(
+      count,
+      MIN_SCENE_LINES,
+      MAX_SCENE_LINES,
+      10,
+    );
+    const maxPredictionTokens = Math.max(
+      256,
+      dialogueCount * SCENE_TOKENS_PER_LINE,
+    );
 
     const systemPrompt = await loadSystemPrompt(
       "scene.txt",
@@ -311,7 +418,6 @@ async function handleSceneGeneration({
     const parsedNames = parseJson(names?.message?.content);
     console.log(parseJson(names?.message?.content));
     if (parsedNames?.names) {
-      const { person1, person2 } = parsedNames.names;
       userContent += `IMPORTANT: include the names of the speakers, make sure they play their roles: [Name: ${parsedNames.names.person1.name}, role: ${parsedNames.names.person1.role}], [Name: ${parsedNames.names.person2.name}, role: ${parsedNames.names.person2.role}]`;
     }
 
@@ -321,9 +427,116 @@ async function handleSceneGeneration({
     const response = await ollama.chat({
       model,
       options: {
-        temperature: 0.7,
+        temperature: 1.0,
         num_ctx: 4096,
-        num_predict: -1,
+        num_predict: maxPredictionTokens,
+      },
+      format: SCENE_SCHEMA(dialogueCount, targetLang, homeLang),
+      messages: [
+        {
+          role: "system",
+          content: localizedSystemPrompt,
+        },
+        {
+          role: "user",
+          content: userContent,
+        },
+      ],
+    });
+
+    console.log(response.done_reason);
+
+    return { success: true, data: response };
+  } catch (error) {
+    return { success: false, data: error };
+  }
+}
+
+async function handleQuickSceneGeneration({
+  count,
+  targetLang = DEFAULT_TARGET_LANG,
+  homeLang = DEFAULT_HOME_LANG,
+  existingWords = [],
+}) {
+  try {
+    const dialogueCount = clampNumber(
+      count,
+      MIN_SCENE_LINES,
+      MAX_SCENE_LINES,
+      10,
+    );
+    const maxPredictionTokens = Math.max(
+      256,
+      dialogueCount * SCENE_TOKENS_PER_LINE,
+    );
+
+    const systemPrompt = await loadSystemPrompt(
+      "scene.txt",
+      "Generate a movie-like script based off users request.",
+    );
+
+    //language locking the system prompt
+    const localizedSystemPrompt = `${systemPrompt} \n LANGUAGE LOCK RULES: \n1. Every "person1","person2" field MUST be written entirely in ${targetLang}. DO not use any english, pinyin, or phonetic guides here.\n You must out put exactly ${dialogueCount} lines of dialogue.`;
+
+    // if the meta prompt is successful in generation we will use it otherwise we dont
+    // adding the language to the prompt to prevent the model guessing language
+    // adding a direct reference to scene to prevent any other generation system than scene
+    const theme = await themeGeneration(existingWords.join(", "));
+    //if the theme generation was successful just the theme from the theme generation, if not just use the words
+    const mUserPrompt = theme.success
+      ? await metaUserPrompt(
+          `Generate a scene based off the theme: ${theme.data} LANGUAGE LOCK: ${targetLang}`,
+        )
+      : await metaUserPrompt(
+          `Generate a scene based off the theme in these words: ${existingWords.join(", ")} LANGUAGE LOCK: ${targetLang}`,
+        );
+
+    const optimizedPrompt = mUserPrompt.success ? mUserPrompt.data : prompt;
+    let userContent = `Generate an approximately ${dialogueCount}-line dialogue based on this scenario: "${optimizedPrompt}".`;
+
+    if (existingWords.length > 0) {
+      userContent += `\nIMPORTANT: you must use these vocabulary words naturally. Do NOT force vocabulary that would make the conversation unnatural: ${existingWords.join(", ")}.`;
+    }
+
+    console.log("########### TARGET LANGUAGE IS:", targetLang);
+    console.log("****** system prompt: ", systemPrompt);
+
+    //generate the names
+    const names = await ollama.chat({
+      model,
+      options: {
+        temperature: 0.3,
+      },
+      format: NAME_SCHEMA,
+      messages: [
+        {
+          role: "system",
+          content: `Generate ONLY the names and roles of people who will fit for the senario, it must be written in ${targetLang}. Do NOT include any pinyin, romanization, phonetics, or pronounciation guides.`,
+        },
+        {
+          role: "user",
+          content: mUserPrompt.data,
+        },
+      ],
+    });
+
+    console.log("########################", names);
+
+    const parsedNames = parseJson(names?.message?.content);
+    console.log(parseJson(names?.message?.content));
+    if (parsedNames?.names) {
+      userContent += `IMPORTANT: include the names of the speakers, make sure they play their roles: [Name: ${parsedNames.names.person1.name}, role: ${parsedNames.names.person1.role}], [Name: ${parsedNames.names.person2.name}, role: ${parsedNames.names.person2.role}]`;
+    }
+
+    console.log("****** user prompt: ", userContent);
+
+    //generating the dialogue
+    const response = await ollama.chat({
+      model,
+      options: {
+        temperature: 1.0,
+        num_ctx: 4096,
+        num_predict: maxPredictionTokens,
       },
       format: SCENE_SCHEMA(dialogueCount, targetLang, homeLang),
       messages: [
@@ -396,6 +609,8 @@ async function handleSentenceGeneration({
 module.exports = {
   metaUserPrompt,
   handleGenerateFlashcards,
+  handleQuickGenerateFlashcards,
   handleSceneGeneration,
+  handleQuickSceneGeneration,
   handleSentenceGeneration,
 };

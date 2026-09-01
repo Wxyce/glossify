@@ -47,16 +47,6 @@ export default function DeckCard({ id, deck, onUpdate, isOverlay }) {
     transition,
   };
 
-  const handleDeckDelete = async () => {
-    try {
-      await window.api.deleteDeck(deck?.id);
-      onUpdate();
-    } catch (error) {
-      console.log("error in deleting card in the decks sel: ", error);
-      throw error;
-    }
-  };
-
   const modalClose = () => {
     setModalOpen(false);
   };
@@ -87,15 +77,8 @@ export default function DeckCard({ id, deck, onUpdate, isOverlay }) {
           deckId={deck?.id}
           isOpen={modalOpen}
           onClose={modalClose}
+          onUpdate={onUpdate}
         />
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            handleDeckDelete();
-          }}
-        >
-          delete deck
-        </button>
       </motion.div>
     </>
   );

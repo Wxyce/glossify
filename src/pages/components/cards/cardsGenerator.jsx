@@ -1,4 +1,3 @@
-import { WavLMForAudioFrameClassification } from "@huggingface/transformers";
 import React, { useEffect, useMemo, useState } from "react";
 
 export function CardsGenerator({
@@ -74,6 +73,43 @@ export function CardsGenerator({
     }
   };
 
+  const quickGenerate = async () => {
+    setLoading(true);
+    try {
+      const cards = await window.api.getCardsFromDeck(deckid);
+      setExistingWords(cards);
+
+      //blacklisting words
+      const blackListWords = Array.isArray(cards)
+        ? cards.map((card) => card.word).filter(Boolean)
+        : [];
+      console.log("blacklissted words:", blackListWords);
+
+      //using existing cards to generate cards based off them
+      const response = await window.api.handleQuickGenerateFlashcards({
+        count: numCards,
+        targetLang: selectedLanguage,
+        homeLang: homeLanguage,
+        existingWords: blackListWords,
+      });
+      const content = response?.message?.content;
+
+      if (!content) {
+        console.log("No response");
+        return;
+      }
+
+      console.log(content);
+      await createCards(content);
+      onGenerate();
+    } catch (error) {
+      console.log(`Ollama error: ${error.message}`);
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const promptArea = (event) => {
     if (event.target.value.trim().length === 0) {
       setUserPrompt("general");
@@ -103,6 +139,9 @@ export function CardsGenerator({
       <textarea onChange={promptArea}></textarea>
       <button onClick={generateCards} disabled={loading}>
         {loading ? "Generating..." : "Generate"}
+      </button>
+      <button onClick={quickGenerate} disabled={loading}>
+        {loading ? "Generating..." : "Quick Generate"}
       </button>
     </div>
   );

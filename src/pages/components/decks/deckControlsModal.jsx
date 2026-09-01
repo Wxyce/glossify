@@ -4,12 +4,16 @@ import { useNavigate } from "react-router-dom";
 
 import { CardsGenerator } from "../cards/cardsGenerator";
 import { LANGUAGES } from "../../../constants/languages";
-import { SceneGenerator } from "./sceneGenerator";
+import { RenameInput } from "./deckRename";
+import { DeckDelete } from "./deckDelete";
 
-export default function DeckControlsModal({ deckId, isOpen, onClose }) {
+export default function DeckControlsModal({
+  deckId,
+  isOpen,
+  onClose,
+  onUpdate,
+}) {
   const navigate = useNavigate();
-
-  const [nameFill, setNameFill] = useState("");
 
   const [selectedLanguage, setSelectedLanguage] = useState({
     code: "en",
@@ -35,6 +39,25 @@ export default function DeckControlsModal({ deckId, isOpen, onClose }) {
     }
   };
 
+  const renameDeck = async (name) => {
+    const rename = await window.api.renameDeck({
+      name: name,
+      deckId: deckId,
+    });
+    console.log(rename);
+    onUpdate();
+  };
+
+  const handleDeckDelete = async () => {
+    try {
+      await window.api.deleteDeck(deckId);
+      onUpdate();
+    } catch (error) {
+      console.log("error in deleting card in the decks sel: ", error);
+      throw error;
+    }
+  };
+
   useEffect(() => {
     if (!isOpen) return;
     loadDeck();
@@ -45,12 +68,7 @@ export default function DeckControlsModal({ deckId, isOpen, onClose }) {
   return (
     <>
       <div>
-        <input
-          type="text"
-          value={nameFill}
-          onChange={(event) => setNameFill(event.target.value)}
-          placeholder="deck name"
-        ></input>
+        <RenameInput onNameChanged={renameDeck} />
         <CardsGenerator
           selectedLanguage={selectedLanguage.name}
           homeLanguage={homeLanguage.name}
@@ -65,6 +83,7 @@ export default function DeckControlsModal({ deckId, isOpen, onClose }) {
         <button onClick={() => navigate(`/scenario/${deckId}`)}>
           scenario
         </button>
+        <DeckDelete onDelete={handleDeckDelete} />
         <button onClick={() => onClose()}>Cancel</button>
       </div>
     </>
