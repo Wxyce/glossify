@@ -10,6 +10,7 @@ import { SceneUI } from "./components/scene/sceneUI";
 export function Scene() {
   const navigate = useNavigate();
   const { deckid } = useParams();
+  const [deckName, setDeckName] = useState("");
   const [dialogue, setDialogue] = useState([]);
 
   const [selectedLanguage, setSelectedLanguage] = useState({
@@ -25,6 +26,9 @@ export function Scene() {
       (lang) => lang.code == deck.language,
     );
 
+    //setting deck name
+    setDeckName(deck.name);
+
     if (matchedLanguage) {
       setSelectedLanguage(matchedLanguage);
     } else {
@@ -39,13 +43,13 @@ export function Scene() {
   //updating titlebar
   useEffect(() => {
     if (window.api) {
-      window.api.updateTitle("Practicing Senario");
+      window.api.updateTitle(`Practicing Senario ${deckName}`);
     }
-  }, []);
+  }, [deckName]);
 
   return (
     <>
-      <h1>{deckid}</h1>
+      <button onClick={() => navigate("/")}>Decks</button>
       <SceneGenerator
         selectedLanguage={selectedLanguage.name}
         deckid={deckid}
@@ -54,7 +58,6 @@ export function Scene() {
           setDialogue(data);
         }}
       />
-      <button onClick={() => navigate("/")}>Decks</button>
       <SceneUI dialogue={dialogue} />
     </>
   );

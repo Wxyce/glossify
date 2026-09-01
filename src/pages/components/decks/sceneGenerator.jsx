@@ -1,5 +1,4 @@
-import { WavLMForAudioFrameClassification } from "@huggingface/transformers";
-import React, { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 
 export function SceneGenerator({
   selectedLanguage,

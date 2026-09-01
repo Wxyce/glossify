@@ -15,7 +15,8 @@ export function SceneGenerator({
   deckid,
   onGenerate,
 }) {
-  const [userPrompt, setUserPrompt] = useState("ordering at a resturant");
+  const [userPrompt, setUserPrompt] = useState("");
+  const [dialogueAmount, setDialogueAmount] = useState(2);
   const [loading, setLoading] = useState(false);
   const [existingWords, setExistingWords] = useState([]);
 
@@ -32,7 +33,7 @@ export function SceneGenerator({
 
       const response = await window.api.handleSceneGeneration({
         prompt: userPrompt,
-        count: 15,
+        count: dialogueAmount,
         targetLang: selectedLanguage,
         homeLang: homeLanguage,
         existingWords: words,
@@ -64,6 +65,18 @@ export function SceneGenerator({
 
   return (
     <div id="sceneGenerator">
+      <textarea
+        id="prompt-area"
+        value={userPrompt}
+        onChange={(e) => setUserPrompt(e.target.value)}
+      ></textarea>
+      <input
+        type="number"
+        max={20}
+        min={2}
+        onChange={(e) => setDialogueAmount(e.target.value)}
+        value={dialogueAmount}
+      ></input>
       <button onClick={generateScene} disabled={loading}>
         {loading ? "Generating..." : "Senario"}
       </button>

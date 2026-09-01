@@ -115,7 +115,7 @@ const NAME_SCHEMA = {
   additionalProperties: false,
 };
 
-const SCENE_SCHEMA = (dialogueCount, target) => ({
+const SCENE_SCHEMA = (dialogueCount, target, home) => ({
   type: "object",
   properties: {
     dialogue: {
@@ -133,8 +133,12 @@ const SCENE_SCHEMA = (dialogueCount, target) => ({
             type: "string",
             description: `Only spoken dialogue written in ${target}. Do not include speaker names, labels, colons, or prefixes.`,
           },
+          translation: {
+            type: "string",
+            description: `ONLY the translation of the dialogue written in ${home}. Do not include speaker names, labels, colons, or prefixes.`,
+          },
         },
-        required: ["speaker", "text"],
+        required: ["speaker", "text", "translation"],
         additionalProperties: false,
       },
     },
@@ -268,7 +272,11 @@ async function handleSceneGeneration({
     const localizedSystemPrompt = `${systemPrompt} \n LANGUAGE LOCK RULES: \n1. Every "person1","person2" field MUST be written entirely in ${targetLang}. DO not use any english, pinyin, or phonetic guides here.\n You must out put exactly ${dialogueCount} lines of dialogue.`;
 
     // if the meta prompt is successful in generation we will use it otherwise we dont
-    const mUserPrompt = await metaUserPrompt(prompt);
+    // adding the language to the prompt to prevent the model guessing language
+    // adding a direct reference to scene to prevent any other generation system than scene
+    const mUserPrompt = await metaUserPrompt(
+      `A scene with: ${prompt} LANGUAGE LOCK: ${targetLang}`,
+    );
     const optimizedPrompt = mUserPrompt.success ? mUserPrompt.data : prompt;
     let userContent = `Generate an approximately ${dialogueCount}-line dialogue based on this scenario: "${optimizedPrompt}".`;
 
@@ -317,7 +325,7 @@ async function handleSceneGeneration({
         num_ctx: 4096,
         num_predict: -1,
       },
-      format: SCENE_SCHEMA(dialogueCount, targetLang),
+      format: SCENE_SCHEMA(dialogueCount, targetLang, homeLang),
       messages: [
         {
           role: "system",
