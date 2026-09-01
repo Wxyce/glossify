@@ -15,7 +15,6 @@ export function Settings() {
 
   return (
     <>
-      <h1>settings</h1>
       <button onClick={() => navigate("/")}>Decks</button>
       <ModelSelect />
     </>

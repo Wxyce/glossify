@@ -36,8 +36,15 @@ async function endSession({ sessionId }) {
 //study stats
 
 //period is the time: day, week, month, year, all time in seconds
+//input 0 for all time
 async function getStudyStats({ period }) {
   const db = await database.getDatabase();
+
+  //0 or nothing in period for all time
+  if (!period) {
+    return db.prepare("SELECT * FROMM study_events").all();
+  }
+
   //gets the stats in the time period
   const statement = db.prepare(
     "SELECT * FROM study_events WHERE ended_at >= strftime('%s', 'now') - ?",

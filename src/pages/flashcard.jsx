@@ -11,7 +11,6 @@ export function Flashcards() {
   const { deckid } = useParams();
 
   const [loading, setLoading] = useState(false);
-  const [generating, setGenerating] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState({
     code: "en",
     name: "English",
@@ -28,7 +27,6 @@ export function Flashcards() {
 
   //passing these through the card for score and sentence
   const [sentence, setSentence] = useState(null);
-  const [score, setScore] = useState(null);
 
   //session id for the study stats
   const [sessionId, setSessionId] = useState(null);
@@ -154,7 +152,7 @@ export function Flashcards() {
       <button onClick={() => navigate("/")}>Decks</button>
       <button
         onClick={() => {
-          loadCards(1);
+          loadCards(deckid);
           console.log(cards);
         }}
       >

@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 import DecksSelect from "./components/decks/decksSelector";
@@ -17,6 +17,7 @@ export function Decks() {
     <>
       <DecksSelect />
       <button onClick={() => navigate("/settings")}>Settings</button>
+      <button onClick={() => navigate("/stats")}>Stats</button>
     </>
   );
 }
