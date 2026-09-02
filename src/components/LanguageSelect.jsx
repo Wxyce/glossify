@@ -4,12 +4,12 @@ export function LanguageSelect({ selectedLanguage, onChange }) {
   return (
     <select
       value={selectedLanguage?.code ?? ""}
-      onChange={(event) =>
-        onChange(
-          LANGUAGES.find((lang) => lang.code === event.target.value) ??
-            LANGUAGES[0],
-        )
-      }
+      onChange={(event) => {
+        const changedLang = LANGUAGES.find(
+          (lang) => lang.code === event.target.value,
+        );
+        onChange(changedLang ?? LANGUAGES[0]);
+      }}
     >
       {LANGUAGES.map((option) => (
         <option key={option.code} value={option.code}>

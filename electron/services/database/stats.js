@@ -19,7 +19,7 @@ async function recordPractice({ sessionId, correct }) {
   const amount = correct ? 1 : 0;
 
   const statement = db.prepare(
-    "UPDATE study_events SET correct = correct + ?, total = total + 1 WHERE id = ?, ended_at = strftime('%s', 'now')",
+    "UPDATE study_events SET correct = correct + ?, total = total + 1, ended_at = strftime('%s', 'now') WHERE id = ?",
   );
   return statement.run(amount, sessionId);
 }
@@ -42,7 +42,7 @@ async function getStudyStats({ period }) {
 
   //0 or nothing in period for all time
   if (!period) {
-    return db.prepare("SELECT * FROMM study_events").all();
+    return db.prepare("SELECT * FROM study_events").all();
   }
 
   //gets the stats in the time period
@@ -55,6 +55,14 @@ async function getStudyStats({ period }) {
 //period is time: day, week, month, year, all time in seconds
 async function getStudyStatsByLanguage({ period, language }) {
   const db = await database.getDatabase();
+
+  //0 or nothing in time period will give all for that language
+  if (!period) {
+    return db
+      .prepare("SELECT * FROM study_events WHERE language = ?")
+      .all(language);
+  }
+
   //gets the study stats for the language
   const statement = db.prepare(
     "SELECT * FROM study_events WHERE ended_at >= strftime('%s', 'now') - ? AND language = ?",
