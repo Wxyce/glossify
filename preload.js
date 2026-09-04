@@ -65,7 +65,7 @@ contextBridge.exposeInMainWorld("api", {
   updateStreak: (time) => ipcRenderer.invoke("updateStreak", time),
   getCurrentStreak: () => ipcRenderer.invoke("getCurrentStreak"),
   getLongestStreak: () => ipcRenderer.invoke("getLongestStreak"),
-
+  generateFakeData: () => ipcRenderer.invoke("generateFakeData"),
   //web
   openweb: (url) => ipcRenderer.invoke("openweb", url),
 });

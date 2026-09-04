@@ -264,6 +264,11 @@ export function Stats() {
     refreshStatsDisplay(timePeriod, selectedLanguage);
   }, [timePeriod, selectedLanguage]);
 
+  //geenrate fake stats
+  const fakeStats = async () => {
+    await window.api.generateFakeData();
+  };
+
   return (
     <>
       <TimeTabBar onSelect={handleTimePeriod} />
@@ -294,6 +299,7 @@ export function Stats() {
         <Area dataKey="total" type="natural" fill="#8c159070" />
       </AreaChart>
       <button onClick={() => navigate("/")}>Decks</button>
+      <button onClick={fakeStats}>Generate fake data</button>
     </>
   );
 }

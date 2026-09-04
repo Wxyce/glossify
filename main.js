@@ -427,6 +427,15 @@ ipcMain.handle("getLongestStreak", async () => {
   }
 });
 
+ipcMain.handle("generateFakeData", async () => {
+  try {
+    return await stats.generateFakeData();
+  } catch (error) {
+    console.log(`error generating faek data,`, error);
+    throw error;
+  }
+});
+
 //other app stuff
 app.whenReady().then(() => {
   try {
