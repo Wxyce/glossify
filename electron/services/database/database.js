@@ -55,7 +55,7 @@ function initDatabase() {
           deck_id INTEGER,
           language TEXT,
           total INTEGER NOT NULL DEFAULT 0,
-          correct INTEGER,
+          correct INTEGER NOT NULL DEFAULT 0,
           started_at INTEGER,
           ended_at INTEGER
         );

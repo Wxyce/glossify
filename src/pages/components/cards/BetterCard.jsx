@@ -75,7 +75,8 @@ export function Card({ front, back, cardStep, correct, language, sentence }) {
 
         //testing for flipped
         if (flipped) correct(true);
-
+        setFlipped(false);
+        rotateY.set(0);
         animate(x, 0, {
           from: -windowSize.width,
           type: "spring",
@@ -89,7 +90,8 @@ export function Card({ front, back, cardStep, correct, language, sentence }) {
 
         //testing for flipped
         if (flipped) correct(false);
-
+        setFlipped(false);
+        rotateY.set(0);
         animate(x, 0, {
           from: windowSize.width,
           type: "spring",
@@ -106,7 +108,7 @@ export function Card({ front, back, cardStep, correct, language, sentence }) {
     });
 
     animate(y, 0, {
-      type: "string",
+      type: "spring",
       stiffness: 250,
       damping: 25,
     });
