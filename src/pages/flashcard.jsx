@@ -92,26 +92,36 @@ export function Flashcards() {
     console.log(cards[currentCard]);
   };
 
+  const updateCardSession = async (cardId, correct) => {
+    const cardSession = window.api.updateCardStudy({
+      id: cardId,
+      correct: correct,
+    });
+    console.log("updated card", cardSession);
+    return;
+  };
+
   const startSession = async (deckId, lang, correct) => {
-    return await window.api.startSession({
+    const session = window.api.startSession({
       deckId: deckId,
       language: lang,
       correct: correct,
     });
+    console.log("the session is,", session.lastInsertRowid);
+    setSessionId(session.lastInsertRowid);
+    return;
   };
 
   const recordPractice = async (correct) => {
     console.log(correct);
+    //update cards stats before setting session
+    await updateCardSession(currentCard, correct);
+
     //testing if there is a session in currently
     if (!sessionId) {
       //start session
-      const session = await startSession(
-        deckid,
-        selectedLanguage.code,
-        correct,
-      );
-      console.log("the session is", session.lastInsertRowid);
-      setSessionId(session.lastInsertRowid);
+      await startSession(deckid, selectedLanguage.code, correct);
+      return;
     }
 
     //when there is a session record it

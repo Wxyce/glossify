@@ -319,6 +319,18 @@ ipcMain.handle("deleteCard", async (_event, id) => {
   }
 });
 
+ipcMain.handle("updateCardStudy", async (_event, card_session) => {
+  try {
+    return await db.updateCardStudy({
+      id: card_session.id,
+      correct: card_session.correct,
+    });
+  } catch (error) {
+    console.log("error updating card", error);
+    throw error;
+  }
+});
+
 ipcMain.handle("getCardsFromDeck", async (_event, deck_id) => {
   try {
     return await db.getCardsFromDeck(deck_id);

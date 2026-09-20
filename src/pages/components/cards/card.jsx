@@ -17,9 +17,14 @@ export function Card({ front, back, cardStep, correct, language, sentence }) {
 
   useHotkeys("z", () => handleStepping(DIRECTION.PREV));
   useHotkeys("x", () => handleStepping(DIRECTION.NEXT));
-  useHotkeys("space", handleClick);
+  useHotkeys("space", (event) => {
+    handleClick(event);
+  });
 
-  function handleClick() {
+  function handleClick(event) {
+    //preventing repeat so if the user holds it wont flash flip
+    if (event.repeat) return;
+
     const next = !flipped;
     setFlipped(next);
   }
@@ -35,13 +40,13 @@ export function Card({ front, back, cardStep, correct, language, sentence }) {
   }
 
   function handleFlippedGrading(direction) {
-    if ((direction = DIRECTION.NEXT)) {
+    if (direction === DIRECTION.NEXT) {
       correct(true);
       setFlipped(false);
       cardStep(DIRECTION.NEXT);
       return;
     }
-    if ((direction = DIRECTION.PREV)) {
+    if (direction === DIRECTION.PREV) {
       correct(false);
       setFlipped(false);
       cardStep(DIRECTION.PREV);
