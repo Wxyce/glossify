@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
-import { Card } from "./components/cards/BetterCard";
+import { Card } from "./components/cards/card";
 import { LANGUAGES } from "../constants/languages";
 
 import { CardControls } from "./components/cards/cardControls";

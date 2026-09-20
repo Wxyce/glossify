@@ -49,7 +49,7 @@ function initDatabase() {
             difficulty INTEGER NOT NULL DEFAULT 0,
             total_study INTEGER NOT NULL DEFAULT 0,
             total_correct INTEGER NOT NULL DEFAULT 0,
-            last_studied INTEGER NOT NULL DEFAULT unixepoch('now'),
+            last_studied INTEGER NOT NULL DEFAULT (unixepoch('now')),
             FOREIGN KEY (deck_id) REFERENCES decks(id)
         );
 
