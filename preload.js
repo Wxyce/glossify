@@ -63,6 +63,7 @@ contextBridge.exposeInMainWorld("api", {
   startSession: (session) => ipcRenderer.invoke("startSession", session),
   recordPractice: (session) => ipcRenderer.invoke("recordPractice", session),
   endSession: (sessionId) => ipcRenderer.invoke("endSession", sessionId),
+  getSession: (sessionId) => ipcRenderer.invoke("getSession", sessionId),
   getStudyStats: (period) => ipcRenderer.invoke("getStudyStats", period),
   getStudyStatsByLanguage: (study) =>
     ipcRenderer.invoke("getStudyStatsByLanguage", study),

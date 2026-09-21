@@ -11,6 +11,7 @@ import { Scene } from "./pages/scene.jsx";
 import { Stats } from "./pages/stats.jsx";
 
 import "./pages/styles/global.css";
+import { WrapUp } from "./pages/sessionWrapUp.jsx";
 
 function App() {
   return (
@@ -22,6 +23,7 @@ function App() {
             <Route path="/" element={<Decks />} />
             <Route path="/practice/:deckid" element={<Flashcards />} />
             <Route path="/scenario/:deckid" element={<Scene />} />
+            <Route path="/wrapup/:deckid" element={<WrapUp />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/stats" element={<Stats />} />
           </Routes>

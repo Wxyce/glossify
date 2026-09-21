@@ -13,8 +13,6 @@ const {
   default: installExtension,
   REACT_DEVELOPER_TOOLS,
 } = require("electron-devtools-installer");
-const { stat } = require("fs");
-const { webcrypto } = require("crypto");
 
 const isDev = process.env.NODE_ENV !== "production" && !app.isPackaged;
 
@@ -364,7 +362,6 @@ ipcMain.handle("startSession", async (_event, session) => {
     return await stats.startSession({
       deckId: session.deckId,
       language: session.language,
-      correct: session.correct,
     });
   } catch (error) {
     console.log(`Error starting session`, error);
@@ -392,6 +389,15 @@ ipcMain.handle("endSession", async (_event, sessionId) => {
     return await stats.endSession({ sessionId: sessionId });
   } catch (error) {
     console.log(`Error ending session ${sessionId}`, error);
+    throw error;
+  }
+});
+
+ipcMain.handle("getSession", async (_event, sessionId) => {
+  try {
+    return await stats.getSession({ sessionId: sessionId });
+  } catch (error) {
+    console.log(`Error getting specific session with id ${sessionId}`, error);
     throw error;
   }
 });

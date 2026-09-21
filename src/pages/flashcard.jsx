@@ -38,6 +38,16 @@ export function Flashcards() {
     }
   }, [deckName]);
 
+  const startSession = async (deckId, lang) => {
+    const session = await window.api.startSession({
+      deckId: deckId,
+      language: lang,
+    });
+    console.log("the session is,", session.lastInsertRowid);
+    setSessionId(session.lastInsertRowid);
+  };
+
+  //will also start session after loading
   const loadCards = async (deck_id) => {
     //get the deck first to see if its universal
     setLoading(true);
@@ -58,11 +68,19 @@ export function Flashcards() {
     setCards(cards);
     setCurrentCard(0);
     setLoading(false);
+    setDeckName(deck.name);
+
+    //starting session
   };
 
   useEffect(() => {
     loadCards(deckid);
   }, []);
+
+  useEffect(() => {
+    //use effect to start session on loading deck
+    startSession(deckid, selectedLanguage.code);
+  }, [selectedLanguage]);
 
   const handleCardStep = (step) => {
     console.log(step);
@@ -90,7 +108,8 @@ export function Flashcards() {
     if (currentCard < cards.length - 1) {
       setCurrentCard((prev) => prev + 1);
     } else {
-      setCurrentCard(0);
+      //wrap up session here
+      navigate(`/wrapup/${deckid}`, { state: { sessionId: sessionId } });
     }
   };
 
@@ -103,29 +122,11 @@ export function Flashcards() {
     return;
   };
 
-  const startSession = async (deckId, lang, correct) => {
-    const session = await window.api.startSession({
-      deckId: deckId,
-      language: lang,
-      correct: correct,
-    });
-    console.log("the session is,", session.lastInsertRowid);
-    setSessionId(session.lastInsertRowid);
-    return;
-  };
-
   const recordPractice = async (correct) => {
     console.log(correct);
     //update cards stats before setting session
     let card = cards[currentCard].id;
     await updateCardSession(card, correct);
-
-    //testing if there is a session in currently
-    if (!sessionId) {
-      //start session
-      await startSession(deckid, selectedLanguage.code, correct);
-      return;
-    }
 
     //when there is a session record it
     const recordedSession = await window.api.recordPractice({

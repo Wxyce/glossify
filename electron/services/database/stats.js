@@ -1,14 +1,14 @@
+const { data } = require("react-router-dom");
 const database = require("./database.js");
 
 //study session
-async function startSession({ deckId, language, correct }) {
+async function startSession({ deckId, language }) {
   const db = await database.getDatabase();
-  const amount = correct ? 1 : 0;
   //inserts the row for the session in study_events.
   const statement = db.prepare(
-    "INSERT INTO study_events (deck_id, language, started_at, correct, total) VALUES (?, ?, strftime('%s', 'now'), ?, 1)",
+    "INSERT INTO study_events (deck_id, language, started_at, correct, total) VALUES (?, ?, strftime('%s', 'now'), 0, 0)",
   );
-  return statement.run(deckId, language, amount);
+  return statement.run(deckId, language);
 }
 
 // correct is either true or false for being correct
@@ -31,6 +31,13 @@ async function endSession({ sessionId }) {
     "UPDATE study_events SET ended_at = strftime('%s', 'now') WHERE id = ?",
   );
   return statement.run(sessionId);
+}
+
+async function getSession({ sessionId }) {
+  const db = await database.getDatabase();
+
+  const statement = db.prepare(`SELECT * FROM study_events WHERE id = ?`);
+  return statement.all(sessionId);
 }
 
 //study stats
@@ -145,6 +152,7 @@ module.exports = {
   startSession,
   recordPractice,
   endSession,
+  getSession,
   getStudyStats,
   getStudyStatsByLanguage,
   updateStreak,
