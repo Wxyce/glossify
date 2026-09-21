@@ -349,6 +349,15 @@ ipcMain.handle("getCardsFromLang", async (_event, language) => {
   }
 });
 
+ipcMain.handle("getPersonalizedCards", async (_event, deck) => {
+  try {
+    return await db.getPersonalizedCards({ id: deck.id, amount: deck.amount });
+  } catch (error) {
+    console.log(`Error getting personalized deck`, error);
+    throw error;
+  }
+});
+
 //stats
 ipcMain.handle("startSession", async (_event, session) => {
   try {

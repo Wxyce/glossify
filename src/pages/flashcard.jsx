@@ -31,6 +31,13 @@ export function Flashcards() {
   //session id for the study stats
   const [sessionId, setSessionId] = useState(null);
 
+  //updating titlebar
+  useEffect(() => {
+    if (window.api) {
+      window.api.updateTitle(`Practicing ${deckName}`);
+    }
+  }, [deckName]);
+
   const loadCards = async (deck_id) => {
     //get the deck first to see if its universal
     setLoading(true);
@@ -47,13 +54,7 @@ export function Flashcards() {
       setSelectedLanguage({ code: deck.language, name: "unknown" });
     }
 
-    if (deck.type === "universal") {
-      cards = await window.api.getCardsFromLang(deck.language);
-      setDeckName(deck.name);
-    } else {
-      cards = await window.api.getCardsFromDeck(deck_id);
-      setDeckName(deck.name);
-    }
+    cards = await window.api.getPersonalizedCards({ id: deck_id, amount: 2 });
     setCards(cards);
     setCurrentCard(0);
     setLoading(false);
@@ -63,13 +64,6 @@ export function Flashcards() {
     loadCards(deckid);
   }, []);
 
-  //updating titlebar
-  useEffect(() => {
-    if (window.api) {
-      window.api.updateTitle(`Practicing ${deckName}`);
-    }
-  }, [deckName]);
-
   const handleCardStep = (step) => {
     console.log(step);
 
@@ -77,19 +71,27 @@ export function Flashcards() {
     setSentence(null);
 
     if (step === "next") {
-      if (currentCard < cards.length - 1) {
-        setCurrentCard((prev) => prev + 1);
-      } else {
-        setCurrentCard(0);
-      }
+      nextCard();
     } else if (step === "prev") {
-      if (currentCard > 0) {
-        setCurrentCard((prev) => prev - 1);
-      } else {
-        setCurrentCard(cards.length - 1);
-      }
+      previousCard();
     }
     console.log(cards[currentCard]);
+  };
+
+  const previousCard = () => {
+    if (currentCard > 0) {
+      setCurrentCard((prev) => prev - 1);
+    } else {
+      setCurrentCard(cards.length - 1);
+    }
+  };
+
+  const nextCard = () => {
+    if (currentCard < cards.length - 1) {
+      setCurrentCard((prev) => prev + 1);
+    } else {
+      setCurrentCard(0);
+    }
   };
 
   const updateCardSession = async (cardId, correct) => {
@@ -102,7 +104,7 @@ export function Flashcards() {
   };
 
   const startSession = async (deckId, lang, correct) => {
-    const session = window.api.startSession({
+    const session = await window.api.startSession({
       deckId: deckId,
       language: lang,
       correct: correct,
@@ -115,7 +117,8 @@ export function Flashcards() {
   const recordPractice = async (correct) => {
     console.log(correct);
     //update cards stats before setting session
-    await updateCardSession(currentCard, correct);
+    let card = cards[currentCard].id;
+    await updateCardSession(card, correct);
 
     //testing if there is a session in currently
     if (!sessionId) {

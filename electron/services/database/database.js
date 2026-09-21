@@ -225,6 +225,40 @@ async function getCardsFromDeck(id) {
   return getDeckCards(id);
 }
 
+async function getPersonalizedCards({ id, amount }) {
+  const deck = await selectDeck(id);
+
+  if (!deck) return [];
+
+  if (deck.type === "universal") {
+    const statement = db.prepare(`
+      SELECT cards.*
+      FROM cards
+      INNER JOIN decks AS source_deck ON source_deck.id = cards.deck_id
+      WHERE source_deck.language = ?
+      ORDER BY 
+        cards.last_studied ASC, 
+        cards.total_study ASC,
+        (CAST(cards.total_correct AS REAL) / NULLIF(cards.total_study, 0)) ASC,
+        cards.difficulty DESC
+      LIMIT ?;
+    `);
+
+    return statement.all(deck.language, amount);
+  }
+
+  //if not universal
+  const statement = db.prepare(
+    `SELECT * FROM cards WHERE deck_id = ? ORDER BY 
+      last_studied ASC, 
+      total_study ASC,
+      (CAST(total_correct AS REAL) / NULLIF(total_study, 0)) ASC,
+      difficulty DESC
+    LIMIT ?;`,
+  );
+  return statement.all(id, amount);
+}
+
 async function getCardsFromLang(language) {
   //get all ids from the decks that have that language
   const statement = db.prepare(
@@ -284,6 +318,7 @@ module.exports = {
   getDeckCards,
   getCardsFromDeck,
   getCardsFromLang,
+  getPersonalizedCards,
 
   //cache
   getTTSCache,

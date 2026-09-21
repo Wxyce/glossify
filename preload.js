@@ -56,6 +56,8 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.invoke("getCardsFromDeck", deck_id),
   getCardsFromLang: (language) =>
     ipcRenderer.invoke("getCardsFromLang", language),
+  getPersonalizedCards: (deck) =>
+    ipcRenderer.invoke("getPersonalizedCards", deck),
 
   //stats
   startSession: (session) => ipcRenderer.invoke("startSession", session),
