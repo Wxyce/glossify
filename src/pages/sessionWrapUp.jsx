@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { ConfettiSideCannons } from "./components/confetti";
 
 export function WrapUp() {
   const navigate = useNavigate();
@@ -14,6 +15,11 @@ export function WrapUp() {
   const [total, setTotal] = useState(0);
   const [language, setLanguage] = useState(0);
   const [time, setTime] = useState(0);
+
+  //automatically starting the confetti
+  useEffect(() => {
+    ConfettiSideCannons();
+  }, []);
 
   //updating titlebar
   useEffect(() => {
