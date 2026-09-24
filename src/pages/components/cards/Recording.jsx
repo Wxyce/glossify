@@ -1,3 +1,4 @@
+import { useHotkeys } from "react-hotkeys-hook";
 import { useRef, useState } from "react";
 
 const audioConstraints = {
@@ -14,7 +15,13 @@ export function Recording({ selectedLanguage, onFinished, word }) {
   const recorderRef = useRef(null);
   const chunksRef = useRef([]);
 
-  async function startRecording() {
+  //timer logic for the hold threshold
+  const holdTimeoutRef = useRef(null);
+  const isHolding = useRef(false);
+
+  const HOLD_THRESHOLD = 400;
+
+  async function handleRecording() {
     try {
       if (isRecording) {
         recorderRef.current?.stop();
@@ -93,7 +100,47 @@ export function Recording({ selectedLanguage, onFinished, word }) {
     }
   }
 
+  //recording hotkeys
+
+  //recording logic with held or not held c
+  //preventing accidental helds on recording
+
+  useHotkeys(
+    "c",
+    (event) => {
+      if (event.repeat) return;
+
+      isHolding.current = false;
+
+      holdTimeoutRef.current = setTimeout(() => {
+        isHolding.current = true;
+
+        //start the recording when held
+        handleRecording();
+      }, HOLD_THRESHOLD);
+    },
+    { keydown: true },
+  );
+
+  useHotkeys(
+    "c",
+    () => {
+      if (holdTimeoutRef.current) {
+        clearTimeout(holdTimeoutRef.current);
+      }
+
+      if (!isHolding.current) {
+        //do nothing if it isn't a hold
+        return;
+      } else {
+        //stops recording when no held
+        handleRecording();
+      }
+    },
+    { keyup: true },
+  );
+
   return (
-    <button onClick={startRecording}>{isRecording ? "Stop" : "Start"}</button>
+    <button onClick={handleRecording}>{isRecording ? "Stop" : "Start"}</button>
   );
 }

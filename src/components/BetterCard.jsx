@@ -7,6 +7,7 @@ import {
 } from "motion/react";
 import { useState, useRef, useEffect } from "react";
 import { ReadButton } from "./readCard.jsx";
+import { Sentence } from "./sentence.jsx";
 
 const SWIPE_PADDING = 5;
 
@@ -15,7 +16,7 @@ const DIRECTION = Object.freeze({
   PREV: "prev",
 });
 
-export function Card({ front, back, cardStep, language }) {
+export function Card({ front, back, cardStep, correct, language, sentence }) {
   const [windowSize, setWindowSize] = useState({
     width: window.innerWidth,
     height: window.innerHeight,
@@ -44,16 +45,19 @@ export function Card({ front, back, cardStep, language }) {
   const opacity = useTransform(
     x,
     [-windowSize.width / SWIPE_PADDING, 0, windowSize.width / SWIPE_PADDING],
-    [0, 1, 0],
+    [0.25, 1, 0.25],
   );
 
-  //setting the rotation of the card based off velocity
+  //setting the rotation of the card based off velocity, controls the dragging rotation
   function handleDrag(_, info) {
-    rotateZ.set(info.velocity.x * 0.05);
+    rotateZ.set(info.velocity.x * 0.025);
   }
 
   //when the drag is done we will test if it is beyond the padding then if it is return it to inside
   //if it isn't it will go to the oppsite side and come sliding in
+
+  // if the card is flipped use direction + say its correct if swipped right
+  // if the card is not flipped only use direction dont record the correct
   function handleDragEnd() {
     dragging.current = false;
 
@@ -68,6 +72,11 @@ export function Card({ front, back, cardStep, language }) {
       if (x.get() > 0) {
         //going to the right
         cardStep(DIRECTION.NEXT);
+
+        //testing for flipped
+        if (flipped) correct(true);
+        setFlipped(false);
+        rotateY.set(0);
         animate(x, 0, {
           from: -windowSize.width,
           type: "spring",
@@ -78,6 +87,11 @@ export function Card({ front, back, cardStep, language }) {
       if (x.get() < 0) {
         //going to the left
         cardStep(DIRECTION.PREV);
+
+        //testing for flipped
+        if (flipped) correct(false);
+        setFlipped(false);
+        rotateY.set(0);
         animate(x, 0, {
           from: windowSize.width,
           type: "spring",
@@ -94,7 +108,7 @@ export function Card({ front, back, cardStep, language }) {
     });
 
     animate(y, 0, {
-      type: "string",
+      type: "spring",
       stiffness: 250,
       damping: 25,
     });
@@ -129,7 +143,7 @@ export function Card({ front, back, cardStep, language }) {
       style={{
         display: "grid",
         placeItems: "center",
-        perspective: 1200,
+        perspective: 500,
         height: "100vh",
       }}
     >
@@ -172,6 +186,9 @@ export function Card({ front, back, cardStep, language }) {
           }}
         >
           <ReadButton text={front} language={language} />
+          {sentence && (
+            <Sentence base={sentence.base} translated={sentence.translated} />
+          )}
         </div>
 
         <div

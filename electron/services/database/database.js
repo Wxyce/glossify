@@ -4,6 +4,7 @@ const path = require("path");
 const fs = require("fs");
 
 let db;
+let initPromise = null;
 let dbPath;
 
 function initDatabase() {
@@ -46,19 +47,40 @@ function initDatabase() {
             word TEXT NOT NULL,
             translation TEXT NOT NULL,
             difficulty INTEGER NOT NULL DEFAULT 0,
+            total_study INTEGER NOT NULL DEFAULT 0,
+            total_correct INTEGER NOT NULL DEFAULT 0,
+            last_studied INTEGER NOT NULL DEFAULT (unixepoch('now')),
             FOREIGN KEY (deck_id) REFERENCES decks(id)
+        );
+
+        CREATE TABLE IF NOT EXISTS study_events (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          deck_id INTEGER,
+          language TEXT,
+          total INTEGER NOT NULL DEFAULT 0,
+          correct INTEGER NOT NULL DEFAULT 0,
+          started_at INTEGER,
+          ended_at INTEGER
+        );
+
+        CREATE TABLE IF NOT EXISTS study_streak (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          current_streak INTEGER DEFAULT 0,
+          longest_streak INTEGER DEFAULT 0,
+          last_study_date INTEGER
         );
 
         CREATE TRIGGER IF NOT EXISTS create_universal_deck
         AFTER INSERT ON decks 
         WHEN NEW.type = 'standard'
         BEGIN
-          INSERT INTO decks(position_id, name, language, type)
+          INSERT INTO decks(position_id, name, language, type, date_created)
           SELECT 
             (SELECT COALESCE(MAX(position_id), 0) + 1 FROM decks), 
-            'universal' || NEW.language, 
+            'universal ' || NEW.language, 
             NEW.language, 
-            'universal'
+            'universal',
+            strftime('%s', 'now')
           WHERE NOT EXISTS (
             SELECT 1 
             FROM DECKS 
@@ -73,14 +95,17 @@ function initDatabase() {
   return db;
 }
 
-function getDatabase() {
-  if (!db) {
-    throw new Error(
-      "Database has not been initialized yet. Call initDatabase() after app.whenReady().",
-    );
+async function getDatabase() {
+  if (db) return db;
+
+  if (!initPromise) {
+    initPromise = initDatabase().then((initdb) => {
+      db = initdb;
+      return db;
+    });
   }
 
-  return db;
+  return initPromise;
 }
 
 function getDatabaseFilePath() {
@@ -95,9 +120,7 @@ function isDatabaseInitialized() {
 
 async function getDecks() {
   const decks = db
-    .prepare(
-      "SELECT * FROM decks ORDER BY CASE WHEN type = 'universal' THEN 0 ELSE 1 END ASC, favorited DESC, position_id ASC;",
-    )
+    .prepare("SELECT * FROM decks ORDER BY favorited DESC, position_id ASC;")
     .all();
 
   return decks;
@@ -115,7 +138,7 @@ async function updateDeckPosition(updatedPositions) {
   return;
 }
 
-async function createDeck(name, language, type = "standard") {
+async function createDeck({ name, language, type = "standard" }) {
   const statement = db.prepare(
     "INSERT INTO decks (position_id, name, language, type, date_created) VALUES ((SELECT COALESCE(MAX(position_id),0) + 1 FROM decks), ?, ?, ?, strftime('%s', 'now'))",
   );
@@ -142,9 +165,14 @@ async function selectDeck(id) {
   return statement.get(id);
 }
 
+async function renameDeck({ name, deckId }) {
+  const statement = db.prepare("UPDATE decks SET name = ? WHERE id = ?");
+  return statement.run(name, deckId);
+}
+
 //cards
 
-async function createCard(deck_id, front, back, difficulty) {
+async function createCard({ deck_id, front, back, difficulty }) {
   const statement = db.prepare(
     "INSERT INTO cards (deck_id, word, translation, difficulty) VALUES (?, ?, ?, ?)",
   );
@@ -154,6 +182,16 @@ async function createCard(deck_id, front, back, difficulty) {
 async function deleteCard(id) {
   const statement = db.prepare("DELETE FROM cards WHERE id = ?");
   statement.run(id);
+}
+
+async function updateCardStudy({ id, correct }) {
+  const amount = correct ? 1 : 0;
+
+  const statement = db.prepare(
+    "UPDATE cards SET total_correct = ?, total_study = total_study + 1, last_studied = (unixepoch('now')) WHERE id = ?",
+  );
+
+  return statement.run(amount, id);
 }
 
 async function getDeckCards(deckId) {
@@ -187,6 +225,40 @@ async function getCardsFromDeck(id) {
   return getDeckCards(id);
 }
 
+async function getPersonalizedCards({ id, amount }) {
+  const deck = await selectDeck(id);
+
+  if (!deck) return [];
+
+  if (deck.type === "universal") {
+    const statement = db.prepare(`
+      SELECT cards.*
+      FROM cards
+      INNER JOIN decks AS source_deck ON source_deck.id = cards.deck_id
+      WHERE source_deck.language = ?
+      ORDER BY 
+        cards.last_studied ASC, 
+        cards.total_study ASC,
+        (CAST(cards.total_correct AS REAL) / NULLIF(cards.total_study, 0)) ASC,
+        cards.difficulty DESC
+      LIMIT ?;
+    `);
+
+    return statement.all(deck.language, amount);
+  }
+
+  //if not universal
+  const statement = db.prepare(
+    `SELECT * FROM cards WHERE deck_id = ? ORDER BY 
+      last_studied ASC, 
+      total_study ASC,
+      (CAST(total_correct AS REAL) / NULLIF(total_study, 0)) ASC,
+      difficulty DESC
+    LIMIT ?;`,
+  );
+  return statement.all(id, amount);
+}
+
 async function getCardsFromLang(language) {
   //get all ids from the decks that have that language
   const statement = db.prepare(
@@ -196,22 +268,34 @@ async function getCardsFromLang(language) {
 }
 
 //tts_cache
-async function getTTSCache(text, language) {
+async function getTTSCache({ text, language }) {
   const statement = db.prepare(
-    "SELECT * FROM tts_cache WHERE text = ? AND lang = ?",
+    "SELECT phoneme, buffer, cache_key FROM tts_cache WHERE text = ? AND lang = ? LIMIT 1",
   );
-  const result = statement.all(text, language);
-  if (result.length === 0) {
-    return { found: false, data: result };
+  const row = statement.get(text, language);
+  if (!row) {
+    return { found: false };
   }
-  return { found: true, data: result };
+  return {
+    found: true,
+    buffer: row.buffer,
+    phoneme: row.phoneme,
+    id: row.cache_key,
+  };
 }
 
-async function createTTSCache(text, language, phoneme, buffer) {
+async function createTTSCache({ text, language, phoneme, buffer }) {
   const statement = db.prepare(
     "INSERT INTO tts_cache (text, lang, phoneme, buffer) VALUES (?, ?, ?, ?)",
   );
   return statement.run(text, language, phoneme, buffer);
+}
+
+async function updateTTSCachePhoneme({ phoneme, key }) {
+  const statement = db.prepare(
+    "UPDATE tts_cache SET phoneme = ? WHERE cache_key = ?",
+  );
+  return statement.run(phoneme, key);
 }
 
 module.exports = {
@@ -222,6 +306,7 @@ module.exports = {
   //decks
   getDecks,
   updateDeckPosition,
+  renameDeck,
   createDeck,
   deleteDeck,
   selectDeck,
@@ -229,11 +314,14 @@ module.exports = {
   //cards
   createCard,
   deleteCard,
+  updateCardStudy,
   getDeckCards,
   getCardsFromDeck,
   getCardsFromLang,
+  getPersonalizedCards,
 
   //cache
   getTTSCache,
   createTTSCache,
+  updateTTSCachePhoneme,
 };

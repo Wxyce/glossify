@@ -9,6 +9,11 @@ contextBridge.exposeInMainWorld("api", {
   checkPronounciation: (audioBuffer, targetWord, lang) =>
     ipcRenderer.invoke("checkPronounciation", audioBuffer, targetWord, lang),
 
+  //titlebar
+  updateTitle: (title) => ipcRenderer.send("updateWindowTitle", title),
+  onTitleChanged: (callback) =>
+    ipcRenderer.on("titleUpdated", (_event, title) => callback(title)),
+
   //tts
   generateTTS: (tts) => ipcRenderer.invoke("generateTTS", tts),
   processPronunciation: (toGrade) =>
@@ -20,8 +25,14 @@ contextBridge.exposeInMainWorld("api", {
   //generating
   generateFlashCards: (flashcard) =>
     ipcRenderer.invoke("generateFlashCards", flashcard),
+  handleQuickGenerateFlashcards: (flashcard) =>
+    ipcRenderer.invoke("handleQuickGenerateFlashcards", flashcard),
   handleSceneGeneration: (scene) =>
     ipcRenderer.invoke("handleSceneGeneration", scene),
+  handleQuickSceneGeneration: (scene) =>
+    ipcRenderer.invoke("handleQuickSceneGeneration", scene),
+  handleSentenceGeneration: (sentence) =>
+    ipcRenderer.invoke("handleSentenceGeneration", sentence),
 
   //settings
   getSelectedModel: () => ipcRenderer.invoke("getSelectedModel"),
@@ -32,17 +43,34 @@ contextBridge.exposeInMainWorld("api", {
   getDecks: () => ipcRenderer.invoke("getDecks"),
   updateDeckPosition: (updatedPositions) =>
     ipcRenderer.invoke("updateDeckPosition", updatedPositions),
+  renameDeck: (deck) => ipcRenderer.invoke("renameDeck", deck),
   createDeck: (deck) => ipcRenderer.invoke("createDeck", deck),
   deleteDeck: (deck) => ipcRenderer.invoke("deleteDeck", deck),
   selectDeck: (id) => ipcRenderer.invoke("selectDeck", id),
 
   createCard: (card) => ipcRenderer.invoke("createCard", card),
   deleteCard: (id) => ipcRenderer.invoke("deleteCard", id),
+  updateCardStudy: (card_session) =>
+    ipcRenderer.invoke("updateCardStudy", card_session),
   getCardsFromDeck: (deck_id) =>
     ipcRenderer.invoke("getCardsFromDeck", deck_id),
   getCardsFromLang: (language) =>
     ipcRenderer.invoke("getCardsFromLang", language),
+  getPersonalizedCards: (deck) =>
+    ipcRenderer.invoke("getPersonalizedCards", deck),
 
+  //stats
+  startSession: (session) => ipcRenderer.invoke("startSession", session),
+  recordPractice: (session) => ipcRenderer.invoke("recordPractice", session),
+  endSession: (sessionId) => ipcRenderer.invoke("endSession", sessionId),
+  getSession: (sessionId) => ipcRenderer.invoke("getSession", sessionId),
+  getStudyStats: (period) => ipcRenderer.invoke("getStudyStats", period),
+  getStudyStatsByLanguage: (study) =>
+    ipcRenderer.invoke("getStudyStatsByLanguage", study),
+  updateStreak: (time) => ipcRenderer.invoke("updateStreak", time),
+  getCurrentStreak: () => ipcRenderer.invoke("getCurrentStreak"),
+  getLongestStreak: () => ipcRenderer.invoke("getLongestStreak"),
+  generateFakeData: () => ipcRenderer.invoke("generateFakeData"),
   //web
   openweb: (url) => ipcRenderer.invoke("openweb", url),
 });

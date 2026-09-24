@@ -6,6 +6,7 @@ const whisper = require("./electron/services/whisper.js");
 const ttsService = require("./electron/services/tts.js");
 const settings = require("./electron/services/settings.js");
 const db = require("./electron/services/database/database.js");
+const stats = require("./electron/services/database/stats.js");
 const ollamaService = require("./electron/services/ollama/ollamaService.js");
 const wave2vecService = require("./electron/services/pronunciation/wav2vecService.cjs");
 const {
@@ -62,6 +63,19 @@ async function createWindow() {
 ipcMain.handle("openweb", (_event, url) => {
   shell.openExternal(url);
 });
+
+//titlebar
+ipcMain.on("updateWindowTitle", (event, title) => {
+  const webContents = event.sender;
+  const win = BrowserWindow.fromWebContents(webContents);
+
+  if (win) {
+    //update native titlebar
+    win.setTitle(title);
+    webContents.send("titleUpdated", title);
+  }
+});
+
 //transcriptions
 ipcMain.handle("transcribe", async (event, arrayBuffer, lang) => {
   try {
@@ -106,6 +120,7 @@ ipcMain.handle("processPronunciation", async (_event, toGrade) => {
     const result = await wave2vecService.processPronunciation(
       toGrade.audioBuffer,
       toGrade.text,
+      toGrade.langCode,
     );
     return { success: true, data: result };
   } catch (error) {
@@ -155,12 +170,42 @@ ipcMain.handle("generateFlashCards", async (_event, flashcard) => {
   }
 });
 
+ipcMain.handle("handleQuickGenerateFlashcards", async (_event, flashcard) => {
+  try {
+    const output = await ollamaService.handleQuickGenerateFlashcards(flashcard);
+    return output;
+  } catch (error) {
+    console.error("error quick generating flashcards:", error);
+    throw error;
+  }
+});
+
 ipcMain.handle("handleSceneGeneration", async (_event, scene) => {
   try {
     const output = await ollamaService.handleSceneGeneration(scene);
     return output;
   } catch (error) {
     console.error("error generating scene:", error);
+    throw error;
+  }
+});
+
+ipcMain.handle("handleQuickSceneGeneration", async (_event, scene) => {
+  try {
+    const output = await ollamaService.handleQuickSceneGeneration(scene);
+    return output;
+  } catch (error) {
+    console.error("error generating scene:", error);
+    throw error;
+  }
+});
+
+ipcMain.handle("handleSentenceGeneration", async (_event, sentence) => {
+  try {
+    const output = await ollamaService.handleSentenceGeneration(sentence);
+    return output;
+  } catch (error) {
+    console.error("error generating sentences:", error);
     throw error;
   }
 });
@@ -204,9 +249,25 @@ ipcMain.handle("updateDeckPosition", async (_event, updatedPositions) => {
   }
 });
 
+ipcMain.handle("renameDeck", async (_event, deck) => {
+  try {
+    return await db.renameDeck({
+      name: deck.name,
+      deckId: deck.deckId,
+    });
+  } catch (error) {
+    console.log("error renaming deck");
+    throw error;
+  }
+});
+
 ipcMain.handle("createDeck", async (_event, deck) => {
   try {
-    return await db.createDeck(deck.name, deck.language, deck.type);
+    return await db.createDeck({
+      name: deck.name,
+      language: deck.language,
+      type: deck.type,
+    });
   } catch (error) {
     console.log("error creating deck: ", error);
     throw error;
@@ -235,12 +296,12 @@ ipcMain.handle("selectDeck", async (_event, id) => {
 
 ipcMain.handle("createCard", async (_event, card) => {
   try {
-    return await db.createCard(
-      card.deck_id,
-      card.front,
-      card.back,
-      card.difficulty,
-    );
+    return await db.createCard({
+      deck_id: card.deck_id,
+      front: card.front,
+      back: card.back,
+      difficulty: card.difficulty,
+    });
   } catch (error) {
     console.log("error creating card: ", error);
     throw error;
@@ -252,6 +313,18 @@ ipcMain.handle("deleteCard", async (_event, id) => {
     return await db.deleteCard(id);
   } catch (error) {
     console.log("error deleting card: ", error);
+    throw error;
+  }
+});
+
+ipcMain.handle("updateCardStudy", async (_event, card_session) => {
+  try {
+    return await db.updateCardStudy({
+      id: card_session.id,
+      correct: card_session.correct,
+    });
+  } catch (error) {
+    console.log("error updating card", error);
     throw error;
   }
 });
@@ -270,6 +343,122 @@ ipcMain.handle("getCardsFromLang", async (_event, language) => {
     return await db.getCardsFromLang(language);
   } catch (error) {
     console.log(`Error getting all ${language} cards: `, error);
+    throw error;
+  }
+});
+
+ipcMain.handle("getPersonalizedCards", async (_event, deck) => {
+  try {
+    return await db.getPersonalizedCards({ id: deck.id, amount: deck.amount });
+  } catch (error) {
+    console.log(`Error getting personalized deck`, error);
+    throw error;
+  }
+});
+
+//stats
+ipcMain.handle("startSession", async (_event, session) => {
+  try {
+    return await stats.startSession({
+      deckId: session.deckId,
+      language: session.language,
+    });
+  } catch (error) {
+    console.log(`Error starting session`, error);
+    throw error;
+  }
+});
+
+ipcMain.handle("recordPractice", async (_event, session) => {
+  try {
+    return await stats.recordPractice({
+      sessionId: session.sessionId,
+      correct: session.correct,
+    });
+  } catch (error) {
+    console.log(
+      `Error recording session for session: ${session.sessionId}`,
+      error,
+    );
+    throw error;
+  }
+});
+
+ipcMain.handle("endSession", async (_event, sessionId) => {
+  try {
+    return await stats.endSession({ sessionId: sessionId });
+  } catch (error) {
+    console.log(`Error ending session ${sessionId}`, error);
+    throw error;
+  }
+});
+
+ipcMain.handle("getSession", async (_event, sessionId) => {
+  try {
+    return await stats.getSession({ sessionId: sessionId });
+  } catch (error) {
+    console.log(`Error getting specific session with id ${sessionId}`, error);
+    throw error;
+  }
+});
+
+//keep in mind that the period is seconds for that amount of time
+ipcMain.handle("getStudyStats", async (_event, period) => {
+  try {
+    return await stats.getStudyStats({ period: period });
+  } catch (error) {
+    console.log(`error fetching study stats for ${period}`, error);
+    throw error;
+  }
+});
+
+ipcMain.handle("getStudyStatsByLanguage", async (_event, study) => {
+  try {
+    return await stats.getStudyStatsByLanguage({
+      period: study.period,
+      language: study.language,
+    });
+  } catch (error) {
+    console.log(
+      `Error getting study stats from ${study.language} in period ${study.period}`,
+      error,
+    );
+    throw error;
+  }
+});
+
+ipcMain.handle("updateStreak", async (_event, time) => {
+  try {
+    return await stats.updateStreak({ time: time });
+  } catch (error) {
+    console.log(`Error updating streak`, error);
+    throw error;
+  }
+});
+
+ipcMain.handle("getCurrentStreak", async () => {
+  try {
+    return await stats.getCurrentStreak();
+  } catch (error) {
+    console.log(`Error getting streak`, error);
+    throw error;
+  }
+});
+
+ipcMain.handle("getLongestStreak", async () => {
+  try {
+    return await stats.getLongestStreak();
+  } catch (error) {
+    console.log(`Error getting longest streak`, error);
+    throw error;
+  }
+});
+
+ipcMain.handle("generateFakeData", async () => {
+  try {
+    return await stats.generateFakeData();
+  } catch (error) {
+    console.log(`error generating faek data,`, error);
     throw error;
   }
 });
@@ -306,9 +495,6 @@ app.on("activate", () => {
       db.initDatabase();
     }
     createWindow();
-
-    const test = db.getDatabase().prepare("SELECT * FROM decks").all();
-    console.log(test);
   }
 });
 
