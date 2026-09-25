@@ -2,14 +2,22 @@ const fs = require("fs/promises");
 const path = require("path");
 const ollama = require("ollama").default;
 const { app } = require("electron");
+const { getSelectedModel } = require("../settings");
 
-const model = "gemma3:4b";
+let model = "gemma3:4b";
 
 const DEFAULT_HOME_LANG = "English";
 const DEFAULT_TARGET_LANG = "Spanish";
 const MIN_SCENE_LINES = 2;
 const MAX_SCENE_LINES = 20;
 const SCENE_TOKENS_PER_LINE = 2200;
+
+//fetching model from electron store
+async function fetchModel() {
+  const selected_model = await getSelectedModel();
+  console.log("the model is", selected_model);
+  model = selected_model;
+}
 
 function clampNumber(value, min, max, fallback) {
   const parsed = parseInt(value, 10);
@@ -208,6 +216,8 @@ async function metaUserPrompt(userPrompt) {
 
 //generate theme for the words
 async function themeGeneration(words) {
+  await fetchModel();
+
   console.log("theme generator called:", words);
 
   try {
@@ -245,6 +255,8 @@ async function handleGenerateFlashcards({
   homeLang = DEFAULT_HOME_LANG,
   existingWords = [],
 }) {
+  await fetchModel();
+
   const cardCount = parseInt(count, 10) || 2;
 
   const systemPrompt = await loadSystemPrompt(
@@ -358,6 +370,8 @@ async function handleSceneGeneration({
   homeLang = DEFAULT_HOME_LANG,
   existingWords = [],
 }) {
+  await fetchModel();
+
   try {
     const dialogueCount = clampNumber(
       count,
@@ -458,6 +472,8 @@ async function handleQuickSceneGeneration({
   homeLang = DEFAULT_HOME_LANG,
   existingWords = [],
 }) {
+  await fetchModel();
+
   try {
     const dialogueCount = clampNumber(
       count,
@@ -564,6 +580,8 @@ async function handleSentenceGeneration({
   targetLang = DEFAULT_TARGET_LANG,
   homeLang = DEFAULT_HOME_LANG,
 }) {
+  await fetchModel();
+
   try {
     //be sure to include a way to tell it to use a  certain word
     const systemPrompt = await getPromptPath(
