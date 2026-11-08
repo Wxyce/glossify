@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { LANGUAGES } from "../../../constants/languages";
+import { LANGUAGES } from "../../../../constants/languages";
 import { RenameInput } from "./deckRename";
 import { DeckDelete } from "./deckDelete";
 import {
@@ -15,7 +15,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-export default function DeckControlsModal({ deckId, deckName }) {
+export default function DeckControlsModal({ deckId, deckName, onUpdate }) {
   const [selectedLanguage, setSelectedLanguage] = useState({
     code: "en",
     name: "English",

@@ -1,12 +1,20 @@
-import DeckControlsModal from "./deckControlsModal";
+import { useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import DeckPracticeModal from "./deckPracticeModal";
-import { Ellipsis } from "lucide-react";
-import { Drawer, DrawerContent, DrawerTrigger } from "@/components/ui/drawer";
+import { Drawer, DrawerContent } from "@/components/ui/drawer";
+import DeckPracticeModal from "./deckControls/deckPracticeModal";
+import DeckControlsModal from "./deckControls/deckControlsModal";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { EditButton } from "./deckControls/editButton";
 
 export function DeckCardOverlay({ deck }) {
   const style = {
@@ -24,6 +32,8 @@ export function DeckCardOverlay({ deck }) {
 }
 
 export default function DeckCard({ id, deck, onUpdate }) {
+  const [editOpen, setEditOpen] = useState(false);
+
   const {
     setNodeRef,
     attributes,
@@ -61,17 +71,32 @@ export default function DeckCard({ id, deck, onUpdate }) {
           </DialogContent>
         </Dialog>
         <h1>{deck?.language}</h1>
-        <Drawer swipeDirection="right">
-          <DrawerTrigger
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            className={buttonVariants({ variant: "outline" })}
             onPointerDown={(event) => event.stopPropagation()}
-            render={
-              <Button variant="outline" size="icon-lg" className="rounded-md">
-                <Ellipsis className="h-4 w-4" />
-              </Button>
-            }
-          />
+          >
+            Open
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuGroup>
+              <EditButton onEdit={() => setEditOpen(true)} />
+              <DropdownMenuItem>Cards</DropdownMenuItem>
+              <DropdownMenuItem>Delete</DropdownMenuItem>
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Drawer
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          swipeDirection="right"
+        >
           <DrawerContent>
-            <DeckControlsModal deckId={id} deckName={deck?.name} />
+            <DeckControlsModal
+              deckId={id}
+              deckName={deck?.name}
+              onUpdate={onUpdate}
+            />
           </DrawerContent>
         </Drawer>
       </div>

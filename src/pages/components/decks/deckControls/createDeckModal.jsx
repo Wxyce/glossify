@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { LanguageSelect } from "../../../components/LanguageSelect";
+import { LanguageSelect } from "../../../../components/LanguageSelect";
 
 export default function CreateDeckModal({ isOpen, onClose }) {
   const [selectedLanguage, setSelectedLanguage] = useState();

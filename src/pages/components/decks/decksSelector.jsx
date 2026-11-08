@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import DeckCard, { DeckCardOverlay } from "./deckCard";
-import CreateDeckModal from "./createDeckModal";
+import CreateDeckModal from "./deckControls/createDeckModal";
 import {
   DndContext,
   closestCenter,
