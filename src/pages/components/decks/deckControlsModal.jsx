@@ -1,32 +1,29 @@
 import { useEffect, useState } from "react";
 
-import { useNavigate } from "react-router-dom";
-
-import { CardsGenerator } from "../cards/cardsGenerator";
 import { LANGUAGES } from "../../../constants/languages";
 import { RenameInput } from "./deckRename";
 import { DeckDelete } from "./deckDelete";
+import {
+  DrawerTitle,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerFooter,
+  DrawerClose,
+} from "@/components/ui/drawer";
+import { Button } from "@/components/ui/button";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-export default function DeckControlsModal({
-  deckId,
-  isOpen,
-  onClose,
-  onUpdate,
-}) {
-  const navigate = useNavigate();
-
+export default function DeckControlsModal({ deckId, deckName }) {
   const [selectedLanguage, setSelectedLanguage] = useState({
     code: "en",
     name: "English",
   });
-  const [homeLanguage, setHomeLanguage] = useState({
-    code: "en",
-    name: "English",
-  });
 
-  const loadDeck = async (deck_id) => {
-    const deck = await window.api.selectDeck(deckId);
-    console.log(deck);
+  const loadDeck = async () => {
+    const deck = await window.api?.selectDeck?.(deckId);
+    if (!deck) return;
 
     const matchedLanguage = LANGUAGES.find(
       (lang) => lang.code == deck.language,
@@ -45,13 +42,13 @@ export default function DeckControlsModal({
       deckId: deckId,
     });
     console.log(rename);
-    onUpdate();
+    onUpdate?.();
   };
 
   const handleDeckDelete = async () => {
     try {
       await window.api.deleteDeck(deckId);
-      onUpdate();
+      onUpdate?.();
     } catch (error) {
       console.log("error in deleting card in the decks sel: ", error);
       throw error;
@@ -59,33 +56,42 @@ export default function DeckControlsModal({
   };
 
   useEffect(() => {
-    if (!isOpen) return;
     loadDeck();
-  }, [isOpen]);
-
-  if (!isOpen) return null;
+  }, [deckId]);
 
   return (
     <>
-      <div>
-        <RenameInput onNameChanged={renameDeck} />
-        <CardsGenerator
-          selectedLanguage={selectedLanguage.name}
-          homeLanguage={homeLanguage.name}
-          deckid={deckId}
-          onGenerate={() => {
-            console.log("done generating.");
-          }}
-        />
-        <button onClick={() => navigate(`/practice/${deckId}`)}>
-          Practice
-        </button>
-        <button onClick={() => navigate(`/scenario/${deckId}`)}>
-          scenario
-        </button>
-        <DeckDelete onDelete={handleDeckDelete} />
-        <button onClick={() => onClose()}>Cancel</button>
-      </div>
+      <DrawerHeader>
+        <DrawerTitle>Editing-{deckName}</DrawerTitle>
+        <DrawerDescription>
+          Edit the main components of your deck here.
+        </DrawerDescription>
+      </DrawerHeader>
+      <RenameInput onNameChanged={renameDeck} />
+      <FieldGroup className="p-4">
+        <Field>
+          <FieldLabel>Deck Name</FieldLabel>
+          <Input placeholder="name"></Input>
+        </Field>
+        <Field>
+          <FieldLabel>Cards per day</FieldLabel>
+          <Input placeholder="3"></Input>
+        </Field>
+        <Field>
+          <ToggleGroup multiple>
+            <ToggleGroupItem>Monday</ToggleGroupItem>
+            <ToggleGroupItem>Monday</ToggleGroupItem>
+            <ToggleGroupItem>Monday</ToggleGroupItem>
+            <ToggleGroupItem>Monday</ToggleGroupItem>
+            <ToggleGroupItem>Monday</ToggleGroupItem>
+          </ToggleGroup>
+        </Field>
+      </FieldGroup>
+      <DeckDelete onDelete={handleDeckDelete} />
+      <DrawerFooter>
+        <Button>Save</Button>
+        <DrawerClose render={<Button variant="outline" />}>Cancel</DrawerClose>
+      </DrawerFooter>
     </>
   );
 }

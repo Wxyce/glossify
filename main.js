@@ -37,16 +37,20 @@ async function createWindow() {
     transparent: false,
     backgroundMaterial: "acrylic",
     titleBarStyle: "hidden",
-    titleBarOverlay: {
-      color: "#2f324100",
-      symbolColor: "#ffffff",
-    },
     webPreferences: {
       webviewTag: true,
       nodeIntegration: false,
       contextIsolation: true,
       preload: path.join(__dirname, "preload.js"),
     },
+  });
+
+  win.on("maximize", () => {
+    win.webContents.send("window:maximized-changed", true);
+  });
+
+  win.on("unmaximize", () => {
+    win.webContents.send("window:maximized-changed", false);
   });
 
   if (isDev) {
@@ -74,6 +78,26 @@ ipcMain.on("updateWindowTitle", (event, title) => {
     win.setTitle(title);
     webContents.send("titleUpdated", title);
   }
+});
+
+//window controls
+ipcMain.on("window:minimize", (event) => {
+  BrowserWindow.fromWebContents(event.sender)?.minimize();
+});
+
+ipcMain.on("window:toggle-maximize", (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win) return;
+
+  if (win.isMaximized()) {
+    win.unmaximize();
+  } else {
+    win.maximize();
+  }
+});
+
+ipcMain.on("window:close", (event) => {
+  BrowserWindow.fromWebContents(event.sender)?.close();
 });
 
 //transcriptions
@@ -423,33 +447,6 @@ ipcMain.handle("getStudyStatsByLanguage", async (_event, study) => {
       `Error getting study stats from ${study.language} in period ${study.period}`,
       error,
     );
-    throw error;
-  }
-});
-
-ipcMain.handle("updateStreak", async (_event, time) => {
-  try {
-    return await stats.updateStreak({ time: time });
-  } catch (error) {
-    console.log(`Error updating streak`, error);
-    throw error;
-  }
-});
-
-ipcMain.handle("getCurrentStreak", async () => {
-  try {
-    return await stats.getCurrentStreak();
-  } catch (error) {
-    console.log(`Error getting streak`, error);
-    throw error;
-  }
-});
-
-ipcMain.handle("getLongestStreak", async () => {
-  try {
-    return await stats.getLongestStreak();
-  } catch (error) {
-    console.log(`Error getting longest streak`, error);
     throw error;
   }
 });

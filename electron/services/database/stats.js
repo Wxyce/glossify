@@ -77,43 +77,6 @@ async function getStudyStatsByLanguage({ period, language }) {
   return statement.all(period, language);
 }
 
-//streak
-
-//time is the last study date
-async function updateStreak({ time }) {
-  const db = await database.getDatabase();
-  //updates the streak if the time is right
-  const statement = db.prepare(
-    `UPDATE study_streak 
-    SET current_streak = CASE 
-      WHEN CAST (julianday(:time, 'unixepoch', 'start of day') AS INT) - CAST(julianday(last_study_date, 'unixepoch', 'start of day') AS INT) = 0 THEN current_streak 
-      WHEN CAST (julianday(:time, 'unixepoch', 'start of day') AS INT) - CAST(julianday(last_study_date, 'unixepoch', 'start of day') AS INT) = 1 THEN current_streak + 1 
-      ELSE 1 
-    END, 
-    longest_streak = CASE 
-      WHEN CASE(julianday(:time, 'unixepoch', 'start of day') AS INT) - CAST(julianday(last_study_date, 'unixepoch', 'start of day') AS INT) = 1 THEN 
-        MAX(longest_streak, current_streak + 1) 
-      ELSE longest_streak 
-    END, 
-    last_study_date = :time`,
-  );
-  return statement.run(time);
-}
-
-async function getCurrentStreak() {
-  const db = await database.getDatabase();
-  //gets current streak from streak database
-  const statement = db.prepare("SELECT current_streak FROM study_streak");
-  return statement.get();
-}
-
-async function getLongestStreak() {
-  const db = await database.getDatabase();
-  //gets longest streak from the streak database
-  const statement = db.prepare("SELECT longest_streak FROM study_streak");
-  return statement.get();
-}
-
 async function generateFakeData() {
   const db = await database.getDatabase();
   const statement = `
@@ -155,8 +118,5 @@ module.exports = {
   getSession,
   getStudyStats,
   getStudyStatsByLanguage,
-  updateStreak,
-  getCurrentStreak,
-  getLongestStreak,
   generateFakeData,
 };

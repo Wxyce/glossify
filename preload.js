@@ -14,6 +14,16 @@ contextBridge.exposeInMainWorld("api", {
   onTitleChanged: (callback) =>
     ipcRenderer.on("titleUpdated", (_event, title) => callback(title)),
 
+  //window controls
+  minimizeWindow: () => ipcRenderer.send("window:minimize"),
+  toggleMaximizeWindow: () => ipcRenderer.send("window:toggle-maximize"),
+  closeWindow: () => ipcRenderer.send("window:close"),
+  onMaximizedChanged: (callback) => {
+    const listener = (_event, isMaximized) => callback(isMaximized);
+    ipcRenderer.on("window:maximized-changed", listener);
+    return () => ipcRenderer.removeListener("window:maximized-changed", listener);
+  },
+
   //tts
   generateTTS: (tts) => ipcRenderer.invoke("generateTTS", tts),
   processPronunciation: (toGrade) =>
@@ -67,10 +77,6 @@ contextBridge.exposeInMainWorld("api", {
   getStudyStats: (period) => ipcRenderer.invoke("getStudyStats", period),
   getStudyStatsByLanguage: (study) =>
     ipcRenderer.invoke("getStudyStatsByLanguage", study),
-  updateStreak: (time) => ipcRenderer.invoke("updateStreak", time),
-  getCurrentStreak: () => ipcRenderer.invoke("getCurrentStreak"),
-  getLongestStreak: () => ipcRenderer.invoke("getLongestStreak"),
-  generateFakeData: () => ipcRenderer.invoke("generateFakeData"),
   //web
   openweb: (url) => ipcRenderer.invoke("openweb", url),
 });

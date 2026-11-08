@@ -63,13 +63,6 @@ function initDatabase() {
           ended_at INTEGER
         );
 
-        CREATE TABLE IF NOT EXISTS study_streak (
-          id INTEGER PRIMARY KEY CHECK (id = 1),
-          current_streak INTEGER DEFAULT 0,
-          longest_streak INTEGER DEFAULT 0,
-          last_study_date INTEGER
-        );
-
         CREATE TRIGGER IF NOT EXISTS create_universal_deck
         AFTER INSERT ON decks 
         WHEN NEW.type = 'standard'
