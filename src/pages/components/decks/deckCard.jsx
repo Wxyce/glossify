@@ -24,7 +24,7 @@ export function DeckCardOverlay({ deck }) {
   };
 
   return (
-    <div style={style} className="bg-secondary">
+    <div style={style} className="bg-secondary rounded-lg border border-border">
       <h3>{deck?.name}</h3>
       <p>{deck?.language}</p>
     </div>
@@ -61,16 +61,18 @@ export default function DeckCard({ id, deck, onUpdate }) {
       {...attributes}
       {...listeners}
       style={style}
-      className="bg-secondary"
+      className="bg-secondary rounded-lg border border-border"
     >
       <div className="flex-col">
         <Dialog>
-          <DialogTrigger>{deck?.name}</DialogTrigger>
+          <DialogTrigger className="no-underline hover:underline">
+            {deck?.name}
+          </DialogTrigger>
           <DialogContent>
             <DeckPracticeModal deckId={id} deckName={deck?.name} />
           </DialogContent>
         </Dialog>
-        <h1>{deck?.language}</h1>
+        <h1 className="text-black">{deck?.language}</h1>
         <DropdownMenu>
           <DropdownMenuTrigger
             className={buttonVariants({ variant: "outline" })}

@@ -2,29 +2,65 @@ import { Copy, Filter, Minus, Search, Square, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import {
-  Menubar,
-  MenubarMenu,
-  MenubarSeparator,
-  MenubarTrigger,
-} from "@/components/ui/menubar";
+import { Menubar, MenubarMenu, MenubarTrigger } from "@/components/ui/menubar";
 import { Label } from "@/components/ui/label";
+
+function TitleBarControls() {
+  const [isMaximized, setIsMaximized] = useState(false);
+
+  useEffect(() => {
+    return window.api?.onMaximizedChanged?.((maximized) => {
+      setIsMaximized(maximized);
+    });
+  }, []);
+
+  return (
+    <div className="ml-auto flex items-center gap-0.5 [-webkit-app-region:no-drag]">
+      <Button
+        variant="ghost"
+        size="icon-lg"
+        className="rounded-md"
+        aria-label="Minimize"
+        onClick={() => window.api?.minimizeWindow?.()}
+      >
+        <Minus className="h-4 w-4" />
+      </Button>
+
+      <Button
+        variant="ghost"
+        size="icon-lg"
+        className="rounded-md"
+        aria-label={isMaximized ? "Restore" : "Maximize"}
+        onClick={() => window.api?.toggleMaximizeWindow?.()}
+      >
+        {isMaximized ? (
+          <Copy className="h-4 w-4" />
+        ) : (
+          <Square className="h-4 w-4" />
+        )}
+      </Button>
+
+      <Button
+        variant="ghost"
+        size="icon-lg"
+        className="rounded-md hover:bg-destructive hover:text-white"
+        aria-label="Close"
+        onClick={() => window.api?.closeWindow?.()}
+      >
+        <X className="h-4 w-4" />
+      </Button>
+    </div>
+  );
+}
 
 export function TitleBar() {
   const navigate = useNavigate();
 
   const [title, setTitle] = useState("Hello");
-  const [isMaximized, setIsMaximized] = useState(false);
 
   useEffect(() => {
     window.api?.onTitleChanged?.((newTitle) => {
       setTitle(newTitle);
-    });
-  }, []);
-
-  useEffect(() => {
-    return window.api?.onMaximizedChanged?.((maximized) => {
-      setIsMaximized(maximized);
     });
   }, []);
 
@@ -39,21 +75,13 @@ export function TitleBar() {
 
       <div className="flex items-center [-webkit-app-region:no-drag]">
         <Menubar className="shadow-[inset_0_2px_2px_0_rgba(0,0,0,0.05)]">
-          <MenubarMenu>
-            <MenubarTrigger>
-              <Button variant="ghost">Home</Button>
+          <MenubarMenu className="flex gap-8">
+            <MenubarTrigger>Home</MenubarTrigger>
+            <MenubarTrigger onClick={() => navigate("/stats")}>
+              Stats
             </MenubarTrigger>
-            <MenubarSeparator />
-            <MenubarTrigger>
-              <Button variant="ghost" onClick={() => navigate("/stats")}>
-                Stats
-              </Button>
-            </MenubarTrigger>
-            <MenubarSeparator />
-            <MenubarTrigger>
-              <Button variant="ghost" onClick={() => navigate("/settings")}>
-                Settings
-              </Button>
+            <MenubarTrigger onClick={() => navigate("/settings")}>
+              Settings
             </MenubarTrigger>
           </MenubarMenu>
         </Menubar>
@@ -64,42 +92,7 @@ export function TitleBar() {
           <Filter className="h-4 w-4" />
         </Button>
       </div>
-
-      <div className="ml-auto flex items-center gap-0.5 [-webkit-app-region:no-drag]">
-        <Button
-          variant="ghost"
-          size="icon-lg"
-          className="rounded-md"
-          aria-label="Minimize"
-          onClick={() => window.api?.minimizeWindow?.()}
-        >
-          <Minus className="h-4 w-4" />
-        </Button>
-
-        <Button
-          variant="ghost"
-          size="icon-lg"
-          className="rounded-md"
-          aria-label={isMaximized ? "Restore" : "Maximize"}
-          onClick={() => window.api?.toggleMaximizeWindow?.()}
-        >
-          {isMaximized ? (
-            <Copy className="h-4 w-4" />
-          ) : (
-            <Square className="h-4 w-4" />
-          )}
-        </Button>
-
-        <Button
-          variant="ghost"
-          size="icon-lg"
-          className="rounded-md hover:bg-destructive hover:text-white"
-          aria-label="Close"
-          onClick={() => window.api?.closeWindow?.()}
-        >
-          <X className="h-4 w-4" />
-        </Button>
-      </div>
+      <TitleBarControls />
     </header>
   );
 }

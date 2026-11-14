@@ -11,7 +11,12 @@ import {
   DrawerClose,
 } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
@@ -20,6 +25,15 @@ export default function DeckControlsModal({ deckId, deckName, onUpdate }) {
     code: "en",
     name: "English",
   });
+
+  //input states
+  const [nameInput, setNameInput] = useState(deckName || "");
+  const [cardsPerDay, setCardsPerDay] = useState(3);
+  const [studyDays, setStudyDays] = useState([]);
+  const [studyDaysText, setStudyDaysText] = useState("Repeat Never");
+
+  //error states
+  const [errors, setErrors] = useState({});
 
   const loadDeck = async () => {
     const deck = await window.api?.selectDeck?.(deckId);
@@ -55,6 +69,90 @@ export default function DeckControlsModal({ deckId, deckName, onUpdate }) {
     }
   };
 
+  const updateDatesText = (newDates) => {
+    console.log(newDates);
+    setStudyDays(newDates);
+
+    //if theres only one just return the first item
+    if (newDates.length == 1) {
+      setStudyDaysText(`Repeat ${newDates[0]}`);
+    }
+
+    //if theres more than one make sure the last two are and and the rest are comma seperated
+    else if (newDates.length > 1) {
+      const formatter = new Intl.ListFormat("en", {
+        style: "long",
+        type: "conjunction",
+      });
+
+      //first check for if all weekdays are in there and all weekends are in there to shorten the text
+      const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+      const weekends = ["Saturday", "Sunday"];
+      const allWeekdays = weekdays.every((item) => newDates.includes(item));
+      const allWeekends = weekends.every((item) => newDates.includes(item));
+
+      if (allWeekdays && allWeekends) {
+        setStudyDaysText(`Repeat Everyday`);
+      } else if (allWeekdays) {
+        //all weekdays are selected, so only list the weekends that are also selected
+        const selectedWeekends = newDates.filter((item) =>
+          weekends.includes(item),
+        );
+        setStudyDaysText(
+          selectedWeekends.length > 0
+            ? `Repeat Weekdays, and ${formatter.format(selectedWeekends)}`
+            : `Repeat Weekdays`,
+        );
+      } else if (allWeekends) {
+        //all weekends are selected, so only list the weekdays that are also selected
+        const selectedWeekdays = newDates.filter((item) =>
+          weekdays.includes(item),
+        );
+        setStudyDaysText(
+          selectedWeekdays.length > 0
+            ? `Repeat ${formatter.format(selectedWeekdays)}, and Weekends`
+            : `Repeat Weekends`,
+        );
+      } else {
+        setStudyDaysText(`Repeat ${formatter.format(newDates)}`);
+      }
+    }
+
+    //if none is selected then dont repeat
+    else {
+      setStudyDaysText(`Repeat Never`);
+    }
+    return;
+  };
+
+  const saveEdit = async () => {
+    //check whether any fields are empty and exclude those from saving
+    const newErrors = {};
+
+    if (!nameInput.trim()) {
+      newErrors.name = "Deck name cannot be empty.";
+    }
+
+    if (
+      !String(cardsPerDay).trim() ||
+      isNaN(cardsPerDay) ||
+      Number(cardsPerDay) <= 0
+    ) {
+      newErrors.cards = "Please enter a valid number.";
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
+
+    console.log(studyDays);
+
+    setErrors({});
+
+    console.log("saving");
+  };
+
   useEffect(() => {
     loadDeck();
   }, [deckId]);
@@ -62,7 +160,7 @@ export default function DeckControlsModal({ deckId, deckName, onUpdate }) {
   return (
     <>
       <DrawerHeader>
-        <DrawerTitle>Editing-{deckName}</DrawerTitle>
+        <DrawerTitle>Editing - {deckName}</DrawerTitle>
         <DrawerDescription>
           Edit the main components of your deck here.
         </DrawerDescription>
@@ -71,25 +169,47 @@ export default function DeckControlsModal({ deckId, deckName, onUpdate }) {
       <FieldGroup className="p-4">
         <Field>
           <FieldLabel>Deck Name</FieldLabel>
-          <Input placeholder="name"></Input>
+          <Input
+            placeholder={"Enter a new name"}
+            autoComplete="off"
+            value={nameInput}
+            onChange={(e) => setNameInput(e.target.value)}
+          ></Input>
+          {errors.name && <FieldError>{errors.name}</FieldError>}
         </Field>
         <Field>
           <FieldLabel>Cards per day</FieldLabel>
-          <Input placeholder="3"></Input>
+          <Input
+            placeholder="3"
+            autoComplete="off"
+            value={cardsPerDay}
+            onChange={(e) => setCardsPerDay(e.target.value)}
+          ></Input>
+          {errors.cards && <FieldError>{errors.cards}</FieldError>}
         </Field>
         <Field>
-          <ToggleGroup multiple>
-            <ToggleGroupItem>Monday</ToggleGroupItem>
-            <ToggleGroupItem>Monday</ToggleGroupItem>
-            <ToggleGroupItem>Monday</ToggleGroupItem>
-            <ToggleGroupItem>Monday</ToggleGroupItem>
-            <ToggleGroupItem>Monday</ToggleGroupItem>
+          <FieldLabel>{studyDaysText}</FieldLabel>
+          <ToggleGroup
+            variant="outline"
+            multiple
+            onValueChange={updateDatesText}
+          >
+            <ToggleGroupItem value="Sunday">S</ToggleGroupItem>
+            <ToggleGroupItem value="Monday">M</ToggleGroupItem>
+            <ToggleGroupItem value="Tuesday">T</ToggleGroupItem>
+            <ToggleGroupItem value="Wednesday">W</ToggleGroupItem>
+            <ToggleGroupItem value="Thursday">T</ToggleGroupItem>
+            <ToggleGroupItem value="Friday">F</ToggleGroupItem>
+            <ToggleGroupItem value="Saturday">S</ToggleGroupItem>
           </ToggleGroup>
         </Field>
       </FieldGroup>
+
       <DeckDelete onDelete={handleDeckDelete} />
       <DrawerFooter>
-        <Button>Save</Button>
+        <Button type="submit" onClick={saveEdit}>
+          Save
+        </Button>
         <DrawerClose render={<Button variant="outline" />}>Cancel</DrawerClose>
       </DrawerFooter>
     </>

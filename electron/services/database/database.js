@@ -27,6 +27,8 @@ function initDatabase() {
             language TEXT NOT NULL,
             type TEXT NOT NULL DEFAULT 'standard',
             progress INTEGER NOT NULL DEFAULT 0,
+            study_amount INTEGER NOT NULL DEFAULT 0,
+            study_dates TEXT NOT NULL DEFAULT '["monday","tuesday","wednesday","thursday","friday","saturday","sunday"]' CHECK(json_valid(study_dates))
             favorited BOOLEAN NOT NULL DEFAULT 0,
             date_created INTEGER NOT NULL DEFAULT 0,
             date_updated INTEGER NOT NULL DEFAULT 0,
