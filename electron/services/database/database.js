@@ -28,7 +28,7 @@ function initDatabase() {
             type TEXT NOT NULL DEFAULT 'standard',
             progress INTEGER NOT NULL DEFAULT 0,
             study_amount INTEGER NOT NULL DEFAULT 0,
-            study_dates TEXT NOT NULL DEFAULT '["monday","tuesday","wednesday","thursday","friday","saturday","sunday"]' CHECK(json_valid(study_dates))
+            study_dates TEXT NOT NULL DEFAULT '["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]' CHECK(json_valid(study_dates)),
             favorited BOOLEAN NOT NULL DEFAULT 0,
             date_created INTEGER NOT NULL DEFAULT 0,
             date_updated INTEGER NOT NULL DEFAULT 0,
@@ -155,7 +155,7 @@ async function deleteDeck(id) {
 
 async function selectDeck(id) {
   const statement = db.prepare(
-    "SELECT id, name, language, type FROM decks WHERE id = ?",
+    "SELECT id, name, language, type, study_amount, study_dates FROM decks WHERE id = ?",
   );
   return statement.get(id);
 }
@@ -163,6 +163,18 @@ async function selectDeck(id) {
 async function renameDeck({ name, deckId }) {
   const statement = db.prepare("UPDATE decks SET name = ? WHERE id = ?");
   return statement.run(name, deckId);
+}
+
+async function updateDeckStudyAmount({ amount, deckId }) {
+  const statement = db.prepare(
+    "UPDATE decks SET study_amount = ? WHERE id = ?",
+  );
+  return statement.run(amount, deckId);
+}
+
+async function updateDeckStudyDates({ dates, deckId }) {
+  const statement = db.prepare("UPDATE decks SET study_dates = ? WHERE id = ?");
+  return statement.run(dates, deckId);
 }
 
 //cards
@@ -302,6 +314,8 @@ module.exports = {
   getDecks,
   updateDeckPosition,
   renameDeck,
+  updateDeckStudyAmount,
+  updateDeckStudyDates,
   createDeck,
   deleteDeck,
   selectDeck,

@@ -21,7 +21,8 @@ contextBridge.exposeInMainWorld("api", {
   onMaximizedChanged: (callback) => {
     const listener = (_event, isMaximized) => callback(isMaximized);
     ipcRenderer.on("window:maximized-changed", listener);
-    return () => ipcRenderer.removeListener("window:maximized-changed", listener);
+    return () =>
+      ipcRenderer.removeListener("window:maximized-changed", listener);
   },
 
   //tts
@@ -54,6 +55,10 @@ contextBridge.exposeInMainWorld("api", {
   updateDeckPosition: (updatedPositions) =>
     ipcRenderer.invoke("updateDeckPosition", updatedPositions),
   renameDeck: (deck) => ipcRenderer.invoke("renameDeck", deck),
+  updateDeckStudyAmount: (deck) =>
+    ipcRenderer.invoke("updateDeckStudyAmount", deck),
+  updateDeckStudyDates: (deck) =>
+    ipcRenderer.invoke("updateDeckStudyDates", deck),
   createDeck: (deck) => ipcRenderer.invoke("createDeck", deck),
   deleteDeck: (deck) => ipcRenderer.invoke("deleteDeck", deck),
   selectDeck: (id) => ipcRenderer.invoke("selectDeck", id),

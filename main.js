@@ -285,6 +285,30 @@ ipcMain.handle("renameDeck", async (_event, deck) => {
   }
 });
 
+ipcMain.handle("updateDeckStudyAmount", async (_event, deck) => {
+  try {
+    return await db.updateDeckStudyAmount({
+      amount: deck.amount,
+      deckId: deck.deckId,
+    });
+  } catch (error) {
+    console.log("error updating deck study amount");
+    throw error;
+  }
+});
+
+ipcMain.handle("updateDeckStudyDates", async (_event, deck) => {
+  try {
+    return await db.updateDeckStudyDates({
+      dates: deck.dates,
+      deckId: deck.deckId,
+    });
+  } catch (error) {
+    console.log("error updating deck study dates");
+    throw error;
+  }
+});
+
 ipcMain.handle("createDeck", async (_event, deck) => {
   try {
     return await db.createDeck({

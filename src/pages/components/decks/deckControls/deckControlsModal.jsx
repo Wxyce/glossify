@@ -39,6 +39,7 @@ export default function DeckControlsModal({ deckId, deckName, onUpdate }) {
     const deck = await window.api?.selectDeck?.(deckId);
     if (!deck) return;
 
+    //setting the selected language
     const matchedLanguage = LANGUAGES.find(
       (lang) => lang.code == deck.language,
     );
@@ -48,15 +49,44 @@ export default function DeckControlsModal({ deckId, deckName, onUpdate }) {
     } else {
       setSelectedLanguage({ code: deck.language, name: "unknown" });
     }
+
+    //setting the cards per day from the deck
+    if (deck.study_amount) {
+      setCardsPerDay(deck.study_amount);
+    }
+
+    //setting the study days
+    if (deck.study_dates) {
+      const studyDatesArray = JSON.parse(deck.study_dates);
+      console.log(studyDatesArray);
+      setStudyDays(studyDatesArray);
+      updateDatesText(studyDatesArray);
+    }
   };
 
+  //updating deck things
   const renameDeck = async (name) => {
     const rename = await window.api.renameDeck({
       name: name,
       deckId: deckId,
     });
     console.log(rename);
-    onUpdate?.();
+  };
+
+  const changeDeckAmount = async (amount) => {
+    const changeAmount = await window.api.updateDeckStudyAmount({
+      amount: amount,
+      deckId: deckId,
+    });
+    console.log(changeAmount);
+  };
+
+  const changeDeckDates = async (dates) => {
+    const changeDates = await window.api.updateDeckStudyDates({
+      dates: JSON.stringify(dates),
+      deckId: deckId,
+    });
+    console.log(changeDates);
   };
 
   const handleDeckDelete = async () => {
@@ -131,6 +161,13 @@ export default function DeckControlsModal({ deckId, deckName, onUpdate }) {
 
     if (!nameInput.trim()) {
       newErrors.name = "Deck name cannot be empty.";
+    } else {
+      //if there is a name input rename the deck
+      try {
+        renameDeck(nameInput);
+      } catch (error) {
+        console.log("rename error", error);
+      }
     }
 
     if (
@@ -139,7 +176,13 @@ export default function DeckControlsModal({ deckId, deckName, onUpdate }) {
       Number(cardsPerDay) <= 0
     ) {
       newErrors.cards = "Please enter a valid number.";
+    } else {
+      //if there is a valid amount of cards per day then update it the deck
+      changeDeckAmount(cardsPerDay);
     }
+
+    //don't need to check if deck dates are valid because its already an array both sides
+    changeDeckDates(studyDays);
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -149,8 +192,7 @@ export default function DeckControlsModal({ deckId, deckName, onUpdate }) {
     console.log(studyDays);
 
     setErrors({});
-
-    console.log("saving");
+    onUpdate?.();
   };
 
   useEffect(() => {
@@ -191,6 +233,7 @@ export default function DeckControlsModal({ deckId, deckName, onUpdate }) {
           <FieldLabel>{studyDaysText}</FieldLabel>
           <ToggleGroup
             variant="outline"
+            value={studyDays}
             multiple
             onValueChange={updateDatesText}
           >
