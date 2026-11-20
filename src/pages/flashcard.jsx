@@ -6,6 +6,16 @@ import { LANGUAGES } from "../constants/languages";
 
 import { CardControls } from "./components/cards/cardControls";
 
+function EmptyFlashcards() {
+  const navigate = useNavigate();
+  return (
+    <>
+      <button onClick={() => navigate("/")}>Decks</button>
+      <p>No cards in the deck...</p>
+    </>
+  );
+}
+
 export function Flashcards() {
   const navigate = useNavigate();
   const { deckid } = useParams();
@@ -153,12 +163,7 @@ export function Flashcards() {
   }
 
   if (cards.length === 0) {
-    return (
-      <>
-        <button onClick={() => navigate("/")}>Decks</button>
-        <p>No cards in the deck...</p>
-      </>
-    );
+    return <EmptyFlashcards></EmptyFlashcards>;
   }
 
   return (

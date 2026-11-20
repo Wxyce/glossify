@@ -15,6 +15,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { EditButton } from "./deckControls/editButton";
+import DeckDeleteModal from "./deckControls/deckDeleteModal";
+import { useNavigate } from "react-router-dom";
 
 export function DeckCardOverlay({ deck }) {
   const style = {
@@ -32,7 +34,10 @@ export function DeckCardOverlay({ deck }) {
 }
 
 export default function DeckCard({ id, deck, onUpdate }) {
+  const navigate = useNavigate();
+
   const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const {
     setNodeRef,
@@ -83,24 +88,29 @@ export default function DeckCard({ id, deck, onUpdate }) {
           <DropdownMenuContent>
             <DropdownMenuGroup>
               <EditButton onEdit={() => setEditOpen(true)} />
-              <DropdownMenuItem>Cards</DropdownMenuItem>
-              <DropdownMenuItem>Delete</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate("/cards")}>
+                Cards
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setDeleteOpen(true)}>
+                Delete
+              </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-        <Drawer
+        <DeckControlsModal
           open={editOpen}
           onOpenChange={setEditOpen}
-          swipeDirection="right"
-        >
-          <DrawerContent>
-            <DeckControlsModal
-              deckId={id}
-              deckName={deck?.name}
-              onUpdate={onUpdate}
-            />
-          </DrawerContent>
-        </Drawer>
+          deckId={id}
+          deckName={deck?.name}
+          onUpdate={onUpdate}
+        />
+        <DeckDeleteModal
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+          deckId={id}
+          deckName={deck?.name}
+          onUpdate={onUpdate}
+        ></DeckDeleteModal>
       </div>
     </motion.div>
   );

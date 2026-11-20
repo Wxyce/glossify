@@ -53,9 +53,33 @@ function TitleBarControls() {
   );
 }
 
-export function TitleBar() {
+function DeckScreenBar() {
   const navigate = useNavigate();
 
+  return (
+    <div className="flex items-center [-webkit-app-region:no-drag]">
+      <Menubar className="shadow-[inset_0_2px_2px_0_rgba(0,0,0,0.05)]">
+        <MenubarMenu className="flex gap-8">
+          <MenubarTrigger>Home</MenubarTrigger>
+          <MenubarTrigger onClick={() => navigate("/stats")}>
+            Stats
+          </MenubarTrigger>
+          <MenubarTrigger onClick={() => navigate("/settings")}>
+            Settings
+          </MenubarTrigger>
+        </MenubarMenu>
+      </Menubar>
+      <Button size="icon-lg" variant="ghost" className="rounded-md">
+        <Search className="h-4 w-4" />
+      </Button>
+      <Button size="icon-lg" variant="ghost" className="rounded-md">
+        <Filter className="h-4 w-4" />
+      </Button>
+    </div>
+  );
+}
+
+export function TitleBar() {
   const [title, setTitle] = useState("Hello");
 
   useEffect(() => {
@@ -72,26 +96,7 @@ export function TitleBar() {
       <Label className="min-w-0 truncate text-sm font-medium text-foreground">
         {title}
       </Label>
-
-      <div className="flex items-center [-webkit-app-region:no-drag]">
-        <Menubar className="shadow-[inset_0_2px_2px_0_rgba(0,0,0,0.05)]">
-          <MenubarMenu className="flex gap-8">
-            <MenubarTrigger>Home</MenubarTrigger>
-            <MenubarTrigger onClick={() => navigate("/stats")}>
-              Stats
-            </MenubarTrigger>
-            <MenubarTrigger onClick={() => navigate("/settings")}>
-              Settings
-            </MenubarTrigger>
-          </MenubarMenu>
-        </Menubar>
-        <Button size="icon-lg" variant="ghost" className="rounded-md">
-          <Search className="h-4 w-4" />
-        </Button>
-        <Button size="icon-lg" variant="ghost" className="rounded-md">
-          <Filter className="h-4 w-4" />
-        </Button>
-      </div>
+      <DeckScreenBar />
       <TitleBarControls />
     </header>
   );

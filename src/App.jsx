@@ -9,6 +9,7 @@ import { Flashcards } from "./pages/flashcard.jsx";
 import { Settings } from "./pages/settings.jsx";
 import { Scene } from "./pages/scene.jsx";
 import { Stats } from "./pages/stats.jsx";
+import { Cards } from "./pages/cards.jsx";
 
 import "./pages/styles/global.css";
 import { WrapUp } from "./pages/sessionWrapUp.jsx";
@@ -26,6 +27,7 @@ function App() {
             <Route path="/wrapup/:deckid" element={<WrapUp />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/stats" element={<Stats />} />
+            <Route path="/cards" element={<Cards />} />
           </Routes>
         </main>
       </div>

@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 
 import { LANGUAGES } from "../../../../constants/languages";
-import { RenameInput } from "./deckRename";
-import { DeckDelete } from "./deckDelete";
 import {
   DrawerTitle,
   DrawerDescription,
   DrawerHeader,
   DrawerFooter,
   DrawerClose,
+  DrawerContent,
+  Drawer,
 } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,7 +20,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-export default function DeckControlsModal({ deckId, deckName, onUpdate }) {
+export default function DeckControlsModal({
+  open,
+  onOpenChange,
+  deckId,
+  deckName,
+  onUpdate,
+}) {
   const [selectedLanguage, setSelectedLanguage] = useState({
     code: "en",
     name: "English",
@@ -87,16 +93,6 @@ export default function DeckControlsModal({ deckId, deckName, onUpdate }) {
       deckId: deckId,
     });
     console.log(changeDates);
-  };
-
-  const handleDeckDelete = async () => {
-    try {
-      await window.api.deleteDeck(deckId);
-      onUpdate?.();
-    } catch (error) {
-      console.log("error in deleting card in the decks sel: ", error);
-      throw error;
-    }
   };
 
   const updateDatesText = (newDates) => {
@@ -192,6 +188,7 @@ export default function DeckControlsModal({ deckId, deckName, onUpdate }) {
     console.log(studyDays);
 
     setErrors({});
+    onOpenChange(false);
     onUpdate?.();
   };
 
@@ -201,60 +198,61 @@ export default function DeckControlsModal({ deckId, deckName, onUpdate }) {
 
   return (
     <>
-      <DrawerHeader>
-        <DrawerTitle>Editing - {deckName}</DrawerTitle>
-        <DrawerDescription>
-          Edit the main components of your deck here.
-        </DrawerDescription>
-      </DrawerHeader>
-      <RenameInput onNameChanged={renameDeck} />
-      <FieldGroup className="p-4">
-        <Field>
-          <FieldLabel>Deck Name</FieldLabel>
-          <Input
-            placeholder={"Enter a new name"}
-            autoComplete="off"
-            value={nameInput}
-            onChange={(e) => setNameInput(e.target.value)}
-          ></Input>
-          {errors.name && <FieldError>{errors.name}</FieldError>}
-        </Field>
-        <Field>
-          <FieldLabel>Cards per day</FieldLabel>
-          <Input
-            placeholder="3"
-            autoComplete="off"
-            value={cardsPerDay}
-            onChange={(e) => setCardsPerDay(e.target.value)}
-          ></Input>
-          {errors.cards && <FieldError>{errors.cards}</FieldError>}
-        </Field>
-        <Field>
-          <FieldLabel>{studyDaysText}</FieldLabel>
-          <ToggleGroup
-            variant="outline"
-            value={studyDays}
-            multiple
-            onValueChange={updateDatesText}
-          >
-            <ToggleGroupItem value="Sunday">S</ToggleGroupItem>
-            <ToggleGroupItem value="Monday">M</ToggleGroupItem>
-            <ToggleGroupItem value="Tuesday">T</ToggleGroupItem>
-            <ToggleGroupItem value="Wednesday">W</ToggleGroupItem>
-            <ToggleGroupItem value="Thursday">T</ToggleGroupItem>
-            <ToggleGroupItem value="Friday">F</ToggleGroupItem>
-            <ToggleGroupItem value="Saturday">S</ToggleGroupItem>
-          </ToggleGroup>
-        </Field>
-      </FieldGroup>
-
-      <DeckDelete onDelete={handleDeckDelete} />
-      <DrawerFooter>
-        <Button type="submit" onClick={saveEdit}>
-          Save
-        </Button>
-        <DrawerClose render={<Button variant="outline" />}>Cancel</DrawerClose>
-      </DrawerFooter>
+      <Drawer open={open} onOpenChange={onOpenChange} swipeDirection="right">
+        <DrawerContent>
+          <DrawerHeader>
+            <DrawerTitle>Editing - {deckName}</DrawerTitle>
+            <DrawerDescription>
+              Edit the main components of your deck here.
+            </DrawerDescription>
+          </DrawerHeader>
+          <FieldGroup className="p-4">
+            <Field>
+              <FieldLabel>Deck Name</FieldLabel>
+              <Input
+                placeholder={"Enter a new name"}
+                autoComplete="off"
+                value={nameInput}
+                onChange={(e) => setNameInput(e.target.value)}
+              ></Input>
+              {errors.name && <FieldError>{errors.name}</FieldError>}
+            </Field>
+            <Field>
+              <FieldLabel>Cards per day</FieldLabel>
+              <Input
+                placeholder="3"
+                autoComplete="off"
+                value={cardsPerDay}
+                onChange={(e) => setCardsPerDay(e.target.value)}
+              ></Input>
+              {errors.cards && <FieldError>{errors.cards}</FieldError>}
+            </Field>
+            <Field>
+              <FieldLabel>{studyDaysText}</FieldLabel>
+              <ToggleGroup
+                variant="outline"
+                value={studyDays}
+                multiple
+                onValueChange={updateDatesText}
+              >
+                <ToggleGroupItem value="Sunday">S</ToggleGroupItem>
+                <ToggleGroupItem value="Monday">M</ToggleGroupItem>
+                <ToggleGroupItem value="Tuesday">T</ToggleGroupItem>
+                <ToggleGroupItem value="Wednesday">W</ToggleGroupItem>
+                <ToggleGroupItem value="Thursday">T</ToggleGroupItem>
+                <ToggleGroupItem value="Friday">F</ToggleGroupItem>
+                <ToggleGroupItem value="Saturday">S</ToggleGroupItem>
+              </ToggleGroup>
+            </Field>
+          </FieldGroup>
+          <DrawerFooter>
+            <Button type="submit" onClick={saveEdit}>
+              Save
+            </Button>
+            <DrawerClose render={<Button variant="outline">Cancel</Button>} />
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
     </>
   );
 }
