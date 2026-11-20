@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { CardsGenerator } from "./components/cards/cardsGenerator";
 
 export function Cards() {
   const navigate = useNavigate();
@@ -17,9 +18,12 @@ export function Cards() {
           navigate("/");
         }}
       >
-        werwe
+        deck
       </button>
-      <h1>cards</h1>
+      <CardsGenerator   selectedLanguage,
+  homeLanguage,
+  deckid,
+  onGenerate,></CardsGenerator>
     </>
   );
 }

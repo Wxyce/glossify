@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { motion } from "framer-motion";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import DeckPracticeModal from "./deckControls/deckPracticeModal";
@@ -17,6 +17,7 @@ import {
 import { EditButton } from "./deckControls/editButton";
 import DeckDeleteModal from "./deckControls/deckDeleteModal";
 import { useNavigate } from "react-router-dom";
+import { EllipsisVertical } from "lucide-react";
 
 export function DeckCardOverlay({ deck }) {
   const style = {
@@ -77,26 +78,30 @@ export default function DeckCard({ id, deck, onUpdate }) {
             <DeckPracticeModal deckId={id} deckName={deck?.name} />
           </DialogContent>
         </Dialog>
-        <h1 className="text-black">{deck?.language}</h1>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            className={buttonVariants({ variant: "outline" })}
-            onPointerDown={(event) => event.stopPropagation()}
-          >
-            Open
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            <DropdownMenuGroup>
-              <EditButton onEdit={() => setEditOpen(true)} />
-              <DropdownMenuItem onClick={() => navigate("/cards")}>
-                Cards
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setDeleteOpen(true)}>
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <h1>{deck?.language}</h1>
+        <div className="flex justify-end">
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              onPointerDown={(event) => event.stopPropagation()}
+              render={
+                <Button variant="outline" size="icon">
+                  <EllipsisVertical></EllipsisVertical>
+                </Button>
+              }
+            ></DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuGroup>
+                <EditButton onEdit={() => setEditOpen(true)} />
+                <DropdownMenuItem onClick={() => navigate("/cards")}>
+                  Cards
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setDeleteOpen(true)}>
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
         <DeckControlsModal
           open={editOpen}
           onOpenChange={setEditOpen}

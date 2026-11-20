@@ -91,7 +91,7 @@ export function TitleBar() {
   return (
     <header
       id="titlebar"
-      className="fixed top-0 right-0 left-0 z-50 flex h-[var(--titlebar-height)] items-center gap-2 border-b border-border pl-[30px] pr-2 select-none [-webkit-app-region:drag]"
+      className="fixed top-0 right-0 left-0 z-50 flex h-[var(--titlebar-height)] items-center gap-2 border-b border-border bg-secondary pl-[30px] pr-2 select-none [-webkit-app-region:drag]"
     >
       <Label className="min-w-0 truncate text-sm font-medium text-foreground">
         {title}
