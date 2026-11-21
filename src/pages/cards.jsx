@@ -3,12 +3,14 @@ import { useNavigate, useParams } from "react-router-dom";
 import { CardsGenerator } from "./components/cards/cardsGenerator";
 import { DataTable } from "./components/editcards/table";
 import { columns } from "./components/editcards/columns";
+import { CardsBottomControls } from "./components/editcards/bottomControls";
 
 export function Cards() {
   const navigate = useNavigate();
   const { deckid } = useParams();
 
   const [data, setData] = useState([]);
+  const [chatVisibility, setChatVisibility] = useState(false);
 
   const getData = async (id) => {
     const data = await window.api.getCardsFromDeck(id);
@@ -28,16 +30,17 @@ export function Cards() {
     getData(deckid);
   }, []);
 
+  const addCard = (newCard) => {
+    console.log(newCard);
+  };
+
   return (
     <div className="p-4">
-      <button
-        onClick={() => {
-          navigate("/");
-        }}
-      >
-        deck
-      </button>
       <DataTable columns={columns} data={data}></DataTable>
+      <CardsBottomControls
+        onAdd={addCard}
+        chatVisibility={setChatVisibility}
+      ></CardsBottomControls>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Menubar, MenubarMenu, MenubarTrigger } from "@/components/ui/menubar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 
 function TitleBarControls() {
@@ -53,22 +54,24 @@ function TitleBarControls() {
   );
 }
 
-function DeckScreenBar() {
+function Navigation() {
   const navigate = useNavigate();
 
   return (
     <div className="flex items-center [-webkit-app-region:no-drag]">
-      <Menubar className="shadow-[inset_0_2px_2px_0_rgba(0,0,0,0.05)]">
-        <MenubarMenu className="flex gap-8">
-          <MenubarTrigger>Home</MenubarTrigger>
-          <MenubarTrigger onClick={() => navigate("/stats")}>
+      <Tabs>
+        <TabsList>
+          <TabsTrigger value="home" onClick={() => navigate("/")}>
+            Home
+          </TabsTrigger>
+          <TabsTrigger value="stats" onClick={() => navigate("/stats")}>
             Stats
-          </MenubarTrigger>
-          <MenubarTrigger onClick={() => navigate("/settings")}>
+          </TabsTrigger>
+          <TabsTrigger value="settings" onClick={() => navigate("/settings")}>
             Settings
-          </MenubarTrigger>
-        </MenubarMenu>
-      </Menubar>
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
       <Button size="icon-lg" variant="ghost" className="rounded-md">
         <Search className="h-4 w-4" />
       </Button>
@@ -96,7 +99,7 @@ export function TitleBar() {
       <Label className="min-w-0 truncate text-sm font-medium text-foreground">
         {title}
       </Label>
-      <DeckScreenBar />
+      <Navigation />
       <TitleBarControls />
     </header>
   );
