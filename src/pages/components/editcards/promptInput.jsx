@@ -6,6 +6,7 @@ import {
 } from "@/components/ui/input-group";
 import { ArrowUpIcon } from "lucide-react";
 import { useState } from "react";
+import ModelSelect from "./modelSelector";
 
 export function PromptInput({ onSubmit }) {
   const [text, setText] = useState("");
@@ -29,11 +30,12 @@ export function PromptInput({ onSubmit }) {
             placeholder="Ask the agent to create cards."
           />
           <InputGroupAddon align="block-end">
-            <InputGroupButton>placeholder</InputGroupButton>
+            <ModelSelect></ModelSelect>
             <InputGroupButton
               type="submit"
               variant="default"
               size="icon-sm"
+              className="ml-auto"
               disabled={!canSend}
             >
               <ArrowUpIcon />
