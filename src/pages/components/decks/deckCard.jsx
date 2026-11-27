@@ -92,7 +92,7 @@ export default function DeckCard({ id, deck, onUpdate }) {
             <DropdownMenuContent>
               <DropdownMenuGroup>
                 <EditButton onEdit={() => setEditOpen(true)} />
-                <DropdownMenuItem onClick={() => navigate("/cards")}>
+                <DropdownMenuItem onClick={() => navigate(`/cards/${id}`)}>
                   Cards
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setDeleteOpen(true)}>

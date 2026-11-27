@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-export default function ModelSelect({ onChange }) {
+export default function ModelSelect() {
   const [models, setModels] = useState([]);
   const [selectedModel, setSelectedModel] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -44,7 +44,7 @@ export default function ModelSelect({ onChange }) {
   return (
     <>
       {isLoading ? (
-        <p>Loading model</p>
+        <p className="shimmer">Loading models...</p>
       ) : (
         <select
           value={selectedModel}

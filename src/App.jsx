@@ -27,7 +27,7 @@ function App() {
             <Route path="/wrapup/:deckid" element={<WrapUp />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/stats" element={<Stats />} />
-            <Route path="/cards" element={<Cards />} />
+            <Route path="/cards/:deckid" element={<Cards />} />
           </Routes>
         </main>
       </div>
