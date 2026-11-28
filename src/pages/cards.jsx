@@ -10,6 +10,7 @@ import {
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
 import { Chat } from "./components/editcards/chat";
+import { LANGUAGES } from "@/constants/languages";
 
 export function Cards() {
   const navigate = useNavigate();
@@ -18,7 +19,22 @@ export function Cards() {
   const [data, setData] = useState([]);
   const [chatVisibility, setChatVisibility] = useState(false);
 
-  const getData = async (id) => {
+  //langauge
+  const [homeLanguage, setHomeLanguage] = useState("English");
+  const [selectedLanguage, setSelectedLanguage] = useState("");
+
+  const getDeckData = async (id) => {
+    const deck = await window.api.selectDeck(id);
+    //setting the data
+    if (deck) {
+      const matchedLanguage = LANGUAGES.find(
+        (lang) => lang.code == deck.language,
+      );
+      setSelectedLanguage(matchedLanguage?.name ?? "unknown");
+    }
+  };
+
+  const getCardData = async (id) => {
     const data = await window.api.getCardsFromDeck(id);
     if (data) {
       setData(data);
@@ -38,7 +54,7 @@ export function Cards() {
     });
 
     //update the table by getting data again
-    await getData(id);
+    await getCardData(id);
   };
 
   //updating titlebar
@@ -46,7 +62,8 @@ export function Cards() {
     if (window.api) {
       window.api.updateTitle("Cards");
     }
-    getData(deckid);
+    getCardData(deckid);
+    getDeckData(deckid);
   }, []);
 
   const addCard = (newCard) => {
@@ -72,7 +89,7 @@ export function Cards() {
           </div>
         </div>
 
-        <div className="absolute inset-x-4 bottom-2 z-10">
+        <div className="absolute inset-x-4 bottom-4 z-10">
           <CardsBottomControls
             onAdd={addCard}
             chatVisibility={setChatVisibility}
@@ -80,8 +97,16 @@ export function Cards() {
         </div>
       </ResizablePanel>
       <ResizableHandle withHandle />
-      <ResizablePanel defaultSize="50%" minSize="30%">
-        <Chat></Chat>
+      <ResizablePanel
+        className="relative flex flex-col p-4"
+        defaultSize="50%"
+        minSize="30%"
+      >
+        <Chat
+          deckId={deckid}
+          selectedLanguage={selectedLanguage}
+          homeLanguage={homeLanguage}
+        ></Chat>
       </ResizablePanel>
     </ResizablePanelGroup>
   );

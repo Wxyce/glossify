@@ -38,7 +38,7 @@ export function CardsAddControls({ onAdd }) {
   return (
     <form className="w-full max-w-xl">
       <FieldGroup className="flex flex-row items-start justify-center gap-4">
-        <Field className="relative flex-1 backdrop-blur-md">
+        <Field className="relative flex-1 backdrop-blur-sm">
           {errors.word && (
             <FieldError className="absolute bottom-full left-2 mb-1">
               {errors.word}
@@ -51,7 +51,7 @@ export function CardsAddControls({ onAdd }) {
             onChange={(e) => setWord(e.target.value)}
           ></Input>
         </Field>
-        <Field className="relative flex-1 backdrop-blur-md">
+        <Field className="relative flex-1 backdrop-blur-sm">
           {errors.translation && (
             <FieldError className="absolute bottom-full left-2 mb-1">
               {errors.translation}

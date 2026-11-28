@@ -8,9 +8,9 @@ import { ArrowUpIcon } from "lucide-react";
 import { useState } from "react";
 import ModelSelect from "./modelSelector";
 
-export function PromptInput({ onSubmit }) {
+export function PromptInput({ onSubmit, generating }) {
   const [text, setText] = useState("");
-  const canSend = text.trim().length > 0;
+  const canSend = text.trim().length > 0 && !generating;
 
   const handleSubmit = (e) => {
     e.preventDefault();
