@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/table";
 
 import { Button } from "@/components/ui/button";
-import React from "react";
+import { useState } from "react";
 
 // v9 opts into functionality through a `features` object instead of
 // `getXRowModel()` options. Row models are supplied as factories.
@@ -34,8 +34,8 @@ const features = {
   paginatedRowModel: createPaginatedRowModel(),
 };
 
-export function DataTable({ columns, data }) {
-  const [pagination, setPagination] = React.useState({
+export function DataTable({ columns, data, rowSelection, setRowSelection }) {
+  const [pagination, setPagination] = useState({
     pageIndex: 0,
     pageSize: 20,
   });
@@ -45,8 +45,11 @@ export function DataTable({ columns, data }) {
     data,
     columns,
     onPaginationChange: setPagination,
+    getRowId: (row) => row.id,
+    onRowSelectionChange: setRowSelection,
     state: {
       pagination,
+      rowSelection,
     },
   });
 

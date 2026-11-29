@@ -19,6 +19,11 @@ export function Cards() {
   const [data, setData] = useState([]);
   const [chatVisibility, setChatVisibility] = useState(false);
 
+  //for the table selection
+  const [rowSelection, setRowSelection] = useState({});
+  const selectedIds = Object.keys(rowSelection);
+  const hasSelection = selectedIds.length > 0;
+
   //langauge
   const [homeLanguage, setHomeLanguage] = useState("English");
   const [selectedLanguage, setSelectedLanguage] = useState("");
@@ -57,6 +62,12 @@ export function Cards() {
     await getCardData(id);
   };
 
+  const handleProcessSelected = () => {
+    console.log("ids to process", selectedIds);
+
+    setRowSelection({});
+  };
+
   //updating titlebar
   useEffect(() => {
     if (window.api) {
@@ -85,11 +96,22 @@ export function Cards() {
       >
         <div className="min-h-0 flex-1 overflow-auto scroll-fade scrollbar-none">
           <div className="pb-20">
-            <DataTable columns={columns} data={data}></DataTable>
+            <DataTable
+              columns={columns}
+              data={data}
+              rowSelection={rowSelection}
+              setRowSelection={setRowSelection}
+            ></DataTable>
           </div>
         </div>
 
         <div className="absolute inset-x-4 bottom-4 z-10">
+          {hasSelection && (
+            <div>
+              <p>{selectedIds.length} selected</p>
+              <button onClick={handleProcessSelected}>print selected</button>
+            </div>
+          )}
           <CardsBottomControls
             onAdd={addCard}
             chatVisibility={setChatVisibility}
