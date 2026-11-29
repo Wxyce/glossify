@@ -8,27 +8,47 @@ import {
 import { PromptInput } from "./promptInput";
 import { Message, MessageContent } from "@/components/ui/message";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
-import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 import { Spinner } from "@/components/ui/spinner";
+import { useState } from "react";
 
 export function Chat({ deckId, selectedLanguage, homeLanguage }) {
   //messages in format of array,
   //array has dictionary {user, output}
   const [messages, setMessages] = useState([]);
   const [generating, setGenerating] = useState(false);
-  const [numCards, setNumCards] = useState(2);
+  const [numCards, setNumCards] = useState(10);
   const [existingWords, setExistingWords] = useState([]);
 
   const addMessage = (message) => {
     setMessages((prevMessages) => [...prevMessages, message]);
   };
 
+  const parseCards = (outputJson) => {
+    if (typeof outputJson !== "string") return null;
+
+    //cleaning model outputs
+    const cleaned = outputJson
+      .trim()
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/, "");
+
+    try {
+      const responseData = JSON.parse(cleaned);
+      return Array.isArray(responseData?.flashcards)
+        ? responseData.flashcards
+        : null;
+    } catch {
+      return null;
+    }
+  };
+
   const generateCards = async (userPrompt) => {
     setGenerating(true);
 
     try {
-      const cards = await window.api.getCardsFromDeck(deckId.deckId);
+      const cards = await window.api.getCardsFromDeck(deckId);
       setExistingWords(cards);
       const blackListWords = Array.isArray(cards)
         ? cards.map((card) => card.word).filter(Boolean)
@@ -65,7 +85,7 @@ export function Chat({ deckId, selectedLanguage, homeLanguage }) {
   const quickGenerate = async () => {
     setGenerating(true);
     try {
-      const cards = await window.api.getCardsFromDeck(deckId.deckId);
+      const cards = await window.api.getCardsFromDeck(deckId);
       setExistingWords(cards);
 
       //blacklisting words
@@ -106,7 +126,13 @@ export function Chat({ deckId, selectedLanguage, homeLanguage }) {
 
     //call ollama
     const cards = await generateCards(message);
-    let outputMessage = { role: "output", message: cards };
+    const cardsMessage = parseCards(cards);
+
+    let outputMessage = {
+      role: "output",
+      message: cards,
+      cards: cardsMessage,
+    };
 
     addMessage(outputMessage);
   };
@@ -121,7 +147,8 @@ export function Chat({ deckId, selectedLanguage, homeLanguage }) {
                 if (message.role == "user")
                   return (
                     <MessageScrollerItem
-                      messageId={index}
+                      key={index}
+                      messageId={String(index)}
                       scrollAnchor={
                         index === messages.length - 1 && !generating
                       }
@@ -138,28 +165,52 @@ export function Chat({ deckId, selectedLanguage, homeLanguage }) {
 
                 return (
                   <MessageScrollerItem
-                    messageId={index}
+                    key={index}
+                    messageId={String(index)}
                     scrollAnchor={index === messages.length - 1 && !generating}
                   >
                     <Message align="start">
                       <MessageContent>
-                        <Bubble align="start">
-                          <BubbleContent>{message.message}</BubbleContent>
-                        </Bubble>
+                        {message.cards?.length ? (
+                          <>
+                            <p>I have generated cards for you:</p>
+                            <div className="flex flex-col gap-2">
+                              {message.cards.map((card, cardIndex) => (
+                                <div
+                                  key={cardIndex}
+                                  className="flex items-center gap-2"
+                                >
+                                  <Badge variant="secondary">
+                                    {card.front}
+                                  </Badge>
+                                  <p>{card.back}</p>
+                                </div>
+                              ))}
+                            </div>
+                          </>
+                        ) : (
+                          <p>{message.message}</p>
+                        )}
                       </MessageContent>
                     </Message>
                   </MessageScrollerItem>
                 );
               })}
               {generating && (
-                <Marker role="status">
-                  <MarkerIcon>
-                    <Spinner />
-                  </MarkerIcon>
-                  <MarkerContent className="shimmer">
-                    <span>Thinking...</span>
-                  </MarkerContent>
-                </Marker>
+                <MessageScrollerItem scrollAnchor>
+                  <Message align="start">
+                    <MessageContent>
+                      <Marker role="status">
+                        <MarkerIcon>
+                          <Spinner />
+                        </MarkerIcon>
+                        <MarkerContent className="shimmer">
+                          <span>Thinking...</span>
+                        </MarkerContent>
+                      </Marker>
+                    </MessageContent>
+                  </Message>
+                </MessageScrollerItem>
               )}
             </MessageScrollerContent>
           </MessageScrollerViewport>
