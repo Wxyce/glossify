@@ -62,9 +62,10 @@ export function Cards() {
     await getCardData(id);
   };
 
-  const handleProcessSelected = () => {
+  const handleProcessSelected = async () => {
     console.log("ids to process", selectedIds);
-
+    await deleteCards(selectedIds);
+    await getCardData(deckid);
     setRowSelection({});
   };
 
@@ -77,14 +78,35 @@ export function Cards() {
     getDeckData(deckid);
   }, []);
 
-  const addCard = (newCard) => {
+  //manual additions of card
+  const addCard = async (newCard) => {
     console.log(newCard);
-    createCard({
-      id: deckid,
-      word: newCard.word,
-      translation: newCard.translation,
-      difficulty: 1,
-    });
+
+    try {
+      await createCard({
+        id: deckid,
+        word: newCard.word,
+        translation: newCard.translation,
+        difficulty: 1,
+      });
+    } catch (error) {
+      console.error("error creating card manually");
+    }
+  };
+
+  const deleteCard = async (cardId) => {
+    console.log("deleting card with id:", cardId);
+    await window.api.deleteCard(cardId);
+  };
+
+  const deleteCards = async (cards) => {
+    try {
+      for (const cardId of cards) {
+        await deleteCard(Number(cardId));
+      }
+    } catch (error) {
+      console.error("error deleting cards");
+    }
   };
 
   return (
@@ -115,6 +137,7 @@ export function Cards() {
           <CardsBottomControls
             onAdd={addCard}
             chatVisibility={setChatVisibility}
+            hasSelection={hasSelection}
           ></CardsBottomControls>
         </div>
       </ResizablePanel>

@@ -205,7 +205,7 @@ export function Chat({ deckId, selectedLanguage, homeLanguage }) {
                           <Spinner />
                         </MarkerIcon>
                         <MarkerContent className="shimmer">
-                          <span>Thinking...</span>
+                          <span>Generating...</span>
                         </MarkerContent>
                       </Marker>
                     </MessageContent>
