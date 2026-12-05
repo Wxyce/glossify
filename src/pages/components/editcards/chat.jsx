@@ -6,12 +6,18 @@ import {
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller";
 import { PromptInput } from "./promptInput";
-import { Message, MessageContent } from "@/components/ui/message";
+import {
+  Message,
+  MessageContent,
+  MessageFooter,
+} from "@/components/ui/message";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Badge } from "@/components/ui/badge";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Check, X } from "lucide-react";
 
 export function Chat({ deckId, selectedLanguage, homeLanguage }) {
   //messages in format of array,
@@ -173,7 +179,6 @@ export function Chat({ deckId, selectedLanguage, homeLanguage }) {
                       <MessageContent>
                         {message.cards?.length ? (
                           <>
-                            <p>I have generated cards for you:</p>
                             <div className="flex flex-col gap-2">
                               {message.cards.map((card, cardIndex) => (
                                 <div
@@ -191,6 +196,14 @@ export function Chat({ deckId, selectedLanguage, homeLanguage }) {
                         ) : (
                           <p>{message.message}</p>
                         )}
+                        <MessageFooter>
+                          <Button>
+                            <Check data-icon="inline-start" /> Accept
+                          </Button>
+                          <Button>
+                            <X data-icon="inline-start" /> Decline
+                          </Button>
+                        </MessageFooter>
                       </MessageContent>
                     </Message>
                   </MessageScrollerItem>

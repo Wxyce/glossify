@@ -82,6 +82,7 @@ contextBridge.exposeInMainWorld("api", {
   getStudyStats: (period) => ipcRenderer.invoke("getStudyStats", period),
   getStudyStatsByLanguage: (study) =>
     ipcRenderer.invoke("getStudyStatsByLanguage", study),
+  generateFakeData: () => ipcRenderer.invoke("generateFakeData"),
   //web
   openweb: (url) => ipcRenderer.invoke("openweb", url),
 });

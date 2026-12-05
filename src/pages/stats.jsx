@@ -222,6 +222,8 @@ export function Stats() {
       createMonthData(data);
     } else if (difference >= 365) {
       createYearData(data);
+    } else {
+      createMonthData(data);
     }
   };
 

@@ -74,7 +74,13 @@ export function Flashcards() {
       setSelectedLanguage({ code: deck.language, name: "unknown" });
     }
 
-    cards = await window.api.getPersonalizedCards({ id: deck_id, amount: 2 });
+    //getting study amount
+    const studyAmount = Math.min(Math.floor(deck.studyAmount * 0.2), 20);
+
+    cards = await window.api.getPersonalizedCards({
+      id: deck_id,
+      amount: studyAmount,
+    });
     setCards(cards);
     setCurrentCard(0);
     setLoading(false);
@@ -90,7 +96,7 @@ export function Flashcards() {
   useEffect(() => {
     //use effect to start session on loading deck
     startSession(deckid, selectedLanguage.code);
-  }, [selectedLanguage]);
+  }, [selectedLanguage.code]);
 
   const handleCardStep = (step) => {
     console.log(step);
@@ -148,7 +154,7 @@ export function Flashcards() {
 
   const handlePronunciation = async (pronunciation) => {
     console.log(pronunciation);
-    if (!pronunciation.success) console.log("pronunciation error");
+    if (!pronunciation.success) return;
 
     //see the score, the threshold for being correct is 70%
     if (pronunciation.data?.score >= 0.7) {

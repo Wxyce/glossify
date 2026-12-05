@@ -94,7 +94,7 @@ async function getDatabase() {
   if (db) return db;
 
   if (!initPromise) {
-    initPromise = initDatabase().then((initdb) => {
+    initPromise = Promise.resolve(initDatabase()).then((initdb) => {
       db = initdb;
       return db;
     });
@@ -195,7 +195,7 @@ async function updateCardStudy({ id, correct }) {
   const amount = correct ? 1 : 0;
 
   const statement = db.prepare(
-    "UPDATE cards SET total_correct = ?, total_study = total_study + 1, last_studied = (unixepoch('now')) WHERE id = ?",
+    "UPDATE cards SET total_correct = total_correct + ?, total_study = total_study + 1, last_studied = (unixepoch('now')) WHERE id = ?",
   );
 
   return statement.run(amount, id);

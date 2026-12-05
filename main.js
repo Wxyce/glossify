@@ -9,21 +9,8 @@ const db = require("./electron/services/database/database.js");
 const stats = require("./electron/services/database/stats.js");
 const ollamaService = require("./electron/services/ollama/ollamaService.js");
 const wave2vecService = require("./electron/services/pronunciation/wav2vecService.cjs");
-const {
-  default: installExtension,
-  REACT_DEVELOPER_TOOLS,
-} = require("electron-devtools-installer");
 
 const isDev = process.env.NODE_ENV !== "production" && !app.isPackaged;
-
-async function installReactDevTools() {
-  try {
-    const name = await installExtension(REACT_DEVELOPER_TOOLS);
-    console.log(`Added Extension: ${name}`);
-  } catch (error) {
-    console.log(`Error installing extension: ${error}`);
-  }
-}
 
 async function createWindow() {
   const win = new BrowserWindow({
@@ -56,8 +43,6 @@ async function createWindow() {
   if (isDev) {
     await win.loadURL("http://127.0.0.1:5173");
     win.webContents.openDevTools();
-
-    installReactDevTools();
   } else {
     await win.loadFile(path.join(__dirname, "dist", "index.html"));
   }
@@ -153,25 +138,6 @@ ipcMain.handle("processPronunciation", async (_event, toGrade) => {
 });
 
 //ollama
-ipcMain.handle("readFlashcardPrompt", async () => {
-  try {
-    const promptPath = app.isPackaged
-      ? path.join(process.resourcesPath, "prompts", "flashcard.txt")
-      : path.join(
-          __dirname,
-          "src",
-          "services",
-          "ollama",
-          "prompts",
-          "flashcard.txt",
-        );
-
-    const data = await fs.readFile(promptPath, "utf-8");
-    return { success: true, data };
-  } catch (error) {
-    return { success: false, error: error.message };
-  }
-});
 
 ipcMain.handle("getModels", async () => {
   try {

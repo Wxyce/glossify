@@ -584,7 +584,7 @@ async function handleSentenceGeneration({
 
   try {
     //be sure to include a way to tell it to use a  certain word
-    const systemPrompt = await getPromptPath(
+    const systemPrompt = await loadSystemPrompt(
       "sentence.txt",
       "generate a sentence using the word the user has  provided",
     );

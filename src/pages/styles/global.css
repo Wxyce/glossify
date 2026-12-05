@@ -30,7 +30,7 @@
   --chart-3: #8c8c8c;
   --chart-4: #323232;
   --chart-5: #282828;
-  --radius: 0.4rem;
+  --radius: 0.6rem;
   --titlebar-height: 48px;
   --sidebar: rgb(30 30 30 / 3%);
   --sidebar-foreground: #1e1e1e;
@@ -138,6 +138,9 @@
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
+  }
+  [class*="rounded"] {
+    corner-shape: squircle;
   }
 
   html,

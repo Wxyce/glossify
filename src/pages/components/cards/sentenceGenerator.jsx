@@ -1,5 +1,3 @@
-import { parseJSON } from "ollama/src/utils.js";
-
 export function SentenceGenerator({ selectedLang, word, onGenerated }) {
   const createSentence = async () => {
     try {

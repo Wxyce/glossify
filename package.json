@@ -68,12 +68,12 @@
       "main.js",
       "preload.js",
       "dist/**/*",
-      "src/services/**/*",
+      "electron/**/*",
       "package.json"
     ],
     "extraResources": [
       {
-        "from": "src/services/ollama/prompts",
+        "from": "electron/services/ollama/prompts",
         "to": "prompts",
         "filter": [
           "**/*"
