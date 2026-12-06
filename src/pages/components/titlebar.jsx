@@ -1,9 +1,16 @@
-import { Copy, Filter, Minus, Search, Square, X } from "lucide-react";
+import {
+  Copy,
+  CornerUpLeft,
+  Filter,
+  Minus,
+  Search,
+  Square,
+  X,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Menubar, MenubarMenu, MenubarTrigger } from "@/components/ui/menubar";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 
 function TitleBarControls() {
@@ -82,12 +89,26 @@ function Navigation() {
   );
 }
 
+function exitButton(text) {
+  const navigate = useNavigate();
+
+  return (
+    <Button size="lg" variant="ghost" onClick={() => navigate("/")}>
+      <CornerUpLeft /> {text}
+    </Button>
+  );
+}
+
 export function TitleBar() {
   const [title, setTitle] = useState("Hello");
+  const [type, setType] = useState("decks");
 
   useEffect(() => {
     window.api?.onTitleChanged?.((newTitle) => {
       setTitle(newTitle);
+    });
+    window.api?.onTitleTypeChanged?.((newType) => {
+      setType(newType);
     });
   }, []);
 

@@ -22,13 +22,12 @@ async function getStorage() {
 // model selection
 
 async function getSelectedModel() {
-  const defaultModel = "unavaliable";
   try {
     const storage = await getStorage();
-    const selectedModel = storage.get("selected-model") || defaultModel;
+    const selectedModel = storage.get("selected-model");
 
-    if (selectedModel === defaultModel) {
-      return defaultModel;
+    if (!selectedModel) {
+      return null;
     }
 
     // test if the model exists before returning it
@@ -37,15 +36,10 @@ async function getSelectedModel() {
       ? ollamaModels.models.some((m) => m.name === selectedModel)
       : false;
 
-    if (!exists) {
-      storage.set("selected-model", defaultModel);
-      return defaultModel;
-    }
-
-    return selectedModel;
+    return exists ? selectedModel : null;
   } catch (error) {
     console.log("getting selected model error:", error);
-    return defaultModel;
+    return null;
   }
 }
 

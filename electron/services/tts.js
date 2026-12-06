@@ -47,7 +47,11 @@ async function generateTTS(text, langCode) {
   if (databaseResult.found) {
     return {
       success: true,
-      data: { buffer: databaseResult.buffer, phoneme: databaseResult.phoneme },
+      data: {
+        buffer: databaseResult.buffer,
+        phoneme: databaseResult.phoneme,
+        id: databaseResult.id,
+      },
     };
   }
 
@@ -80,7 +84,7 @@ async function generateTTS(text, langCode) {
     const waveAudioBuffer = await processAudio(mp3Buffer);
     console.log("$$$$$$$$$$$$$ wave file:", waveAudioBuffer.slice(0, 16));
     //add it to the database
-    await database.createTTSCache({
+    const cacheRow = await database.createTTSCache({
       text: text,
       language: langCode,
       phoneme: "",
@@ -92,6 +96,7 @@ async function generateTTS(text, langCode) {
       data: {
         buffer: waveAudioBuffer,
         phoneme: null,
+        id: cacheRow.lastInsertRowid,
       },
     };
   } catch (error) {

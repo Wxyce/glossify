@@ -11,7 +11,7 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { DeckDelete } from "./deckDelete";
+import { HoldDelete } from "@/components/ui/HoldDelete";
 
 export default function DeckDeleteModal({
   open,
@@ -66,7 +66,7 @@ export default function DeckDeleteModal({
             </DialogDescription>
             <DialogFooter className="flex justify-start">
               <DialogClose render={<Button variant="outline">Cancel</Button>} />
-              <DeckDelete onDelete={handleDeckDelete} />
+              <HoldDelete onDelete={handleDeckDelete} />
             </DialogFooter>
           </DialogHeader>
         </DialogContent>

@@ -10,6 +10,7 @@ const DIRECTION = Object.freeze({
 
 export function Card({ front, back, cardStep, correct, language, sentence }) {
   const [flipped, setFlipped] = useState(false);
+  const gradingRef = useRef(false);
 
   //just placeholder hotkeys for flipping etc right now
   // z, x for previous and next respectively
@@ -39,18 +40,28 @@ export function Card({ front, back, cardStep, correct, language, sentence }) {
     cardStep(direction);
   }
 
-  function handleFlippedGrading(direction) {
-    if (direction === DIRECTION.NEXT) {
-      correct(true);
-      setFlipped(false);
-      cardStep(DIRECTION.NEXT);
-      return;
-    }
-    if (direction === DIRECTION.PREV) {
-      correct(false);
-      setFlipped(false);
-      cardStep(DIRECTION.PREV);
-      return;
+  async function handleFlippedGrading(direction) {
+    //ignore repeated keypresses while the answer is being saved
+    if (gradingRef.current) return;
+
+    gradingRef.current = true;
+
+    try {
+      if (direction === DIRECTION.NEXT) {
+        setFlipped(false);
+        //wait for the answer to be saved before moving on
+        await correct(true);
+        cardStep(DIRECTION.NEXT);
+        return;
+      }
+      if (direction === DIRECTION.PREV) {
+        setFlipped(false);
+        await correct(false);
+        cardStep(DIRECTION.PREV);
+        return;
+      }
+    } finally {
+      gradingRef.current = false;
     }
   }
 

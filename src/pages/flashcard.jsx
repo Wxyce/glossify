@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { Card } from "./components/cards/card";
@@ -38,8 +38,10 @@ export function Flashcards() {
   //passing these through the card for score and sentence
   const [sentence, setSentence] = useState(null);
 
-  //session id for the study stats
-  const [sessionId, setSessionId] = useState(null);
+  //session state kept in refs so lazy creation and navigation always see the latest id
+  const sessionIdRef = useRef(null);
+  const sessionPromiseRef = useRef(null);
+  const deckLanguageRef = useRef("en");
 
   //updating titlebar
   useEffect(() => {
@@ -48,59 +50,110 @@ export function Flashcards() {
     }
   }, [deckName]);
 
-  const startSession = async (deckId, lang) => {
-    const session = await window.api.startSession({
-      deckId: deckId,
-      language: lang,
-    });
-    console.log("the session is,", session.lastInsertRowid);
-    setSessionId(session.lastInsertRowid);
-  };
+  //only start a study session once the user actually answers a card
+  const ensureSession = async () => {
+    if (sessionIdRef.current != null) return sessionIdRef.current;
 
-  //will also start session after loading
-  const loadCards = async (deck_id) => {
-    //get the deck first to see if its universal
-    setLoading(true);
-    const deck = await window.api.selectDeck(deck_id);
-    let cards = [];
-
-    const matchedLanguage = LANGUAGES.find(
-      (lang) => lang.code == deck.language,
-    );
-
-    if (matchedLanguage) {
-      setSelectedLanguage(matchedLanguage);
-    } else {
-      setSelectedLanguage({ code: deck.language, name: "unknown" });
+    if (!sessionPromiseRef.current) {
+      sessionPromiseRef.current = window.api
+        .startSession({
+          deckId: deckid,
+          language: deckLanguageRef.current,
+        })
+        .then((session) => {
+          const id = session?.lastInsertRowid ?? null;
+          sessionIdRef.current = id;
+          return id;
+        })
+        .finally(() => {
+          sessionPromiseRef.current = null;
+        });
     }
 
-    //getting study amount
-    const studyAmount = Math.min(Math.floor(deck.studyAmount * 0.2), 20);
+    return sessionPromiseRef.current;
+  };
 
-    cards = await window.api.getPersonalizedCards({
-      id: deck_id,
-      amount: studyAmount,
-    });
-    setCards(cards);
-    setCurrentCard(0);
-    setLoading(false);
-    setDeckName(deck.name);
+  //end the session if the screen is left before the wrap up page ends it
+  useEffect(() => {
+    return () => {
+      if (sessionIdRef.current != null) {
+        window.api
+          .endSession(sessionIdRef.current)
+          .catch((error) => console.error("failed to end session", error));
+      }
+    };
+  }, []);
 
-    //starting session
+  const loadCards = async (deck_id) => {
+    setLoading(true);
+
+    try {
+      //get the deck first to see if its universal
+      const deck = await window.api.selectDeck(deck_id);
+
+      if (!deck) {
+        setCards([]);
+        setDeckName("");
+        return;
+      }
+
+      const matchedLanguage = LANGUAGES.find(
+        (lang) => lang.code == deck.language,
+      );
+      const languageCode = matchedLanguage?.code || deck.language || "en";
+      deckLanguageRef.current = languageCode;
+
+      if (matchedLanguage) {
+        setSelectedLanguage(matchedLanguage);
+      } else {
+        setSelectedLanguage({ code: languageCode, name: "unknown" });
+      }
+
+      //study_amount is the DB column; fall back to a full session when unset
+      const configuredAmount = Number(deck.study_amount);
+      const studyAmount =
+        Number.isFinite(configuredAmount) && configuredAmount > 0
+          ? Math.max(1, Math.min(Math.floor(configuredAmount * 0.2), 20))
+          : 20;
+
+      const loadedCards = await window.api.getPersonalizedCards({
+        id: deck_id,
+        amount: studyAmount,
+      });
+
+      setCards(Array.isArray(loadedCards) ? loadedCards : []);
+      setCurrentCard(0);
+      setDeckName(deck.name || "");
+    } catch (error) {
+      console.error("failed to load flashcards", error);
+      setCards([]);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
-    loadCards(deckid);
-  }, []);
+    //switching decks should not reuse the previous study session
+    if (sessionIdRef.current != null) {
+      window.api
+        .endSession(sessionIdRef.current)
+        .catch((error) => console.error("failed to end session", error));
+    }
 
+    sessionIdRef.current = null;
+    sessionPromiseRef.current = null;
+
+    loadCards(deckid);
+  }, [deckid]);
+
+  //keep the active index inside the loaded cards
   useEffect(() => {
-    //use effect to start session on loading deck
-    startSession(deckid, selectedLanguage.code);
-  }, [selectedLanguage.code]);
+    if (currentCard > cards.length - 1) {
+      setCurrentCard(Math.max(cards.length - 1, 0));
+    }
+  }, [cards.length, currentCard]);
 
   const handleCardStep = (step) => {
-    console.log(step);
-
     //any cardstep resets sentence
     setSentence(null);
 
@@ -109,13 +162,12 @@ export function Flashcards() {
     } else if (step === "prev") {
       previousCard();
     }
-    console.log(cards[currentCard]);
   };
 
   const previousCard = () => {
     if (currentCard > 0) {
       setCurrentCard((prev) => prev - 1);
-    } else {
+    } else if (cards.length > 0) {
       setCurrentCard(cards.length - 1);
     }
   };
@@ -125,50 +177,53 @@ export function Flashcards() {
       setCurrentCard((prev) => prev + 1);
     } else {
       //wrap up session here
-      navigate(`/wrapup/${deckid}`, { state: { sessionId: sessionId } });
+      navigate(`/wrapup/${deckid}`, {
+        state: { sessionId: sessionIdRef.current },
+      });
     }
-  };
-
-  const updateCardSession = async (cardId, correct) => {
-    const cardSession = window.api.updateCardStudy({
-      id: cardId,
-      correct: correct,
-    });
-    console.log("updated card", cardSession);
-    return;
   };
 
   const recordPractice = async (correct) => {
-    console.log(correct);
-    //update cards stats before setting session
-    let card = cards[currentCard].id;
-    await updateCardSession(card, correct);
+    const card = cards[currentCard];
+
+    //never record against a card that no longer exists
+    if (!card?.id) return;
+
+    //update cards stats before recording the session
+    try {
+      await window.api.updateCardStudy({ id: card.id, correct: correct });
+    } catch (error) {
+      console.error("failed to update card study", error);
+    }
 
     //when there is a session record it
-    const recordedSession = await window.api.recordPractice({
-      sessionId: sessionId,
-      correct: correct,
-    });
-    console.log("recorded session", recordedSession);
+    try {
+      const activeSessionId = await ensureSession();
+      if (activeSessionId == null) return;
+
+      await window.api.recordPractice({
+        sessionId: activeSessionId,
+        correct: correct,
+      });
+    } catch (error) {
+      console.error("failed to record practice", error);
+    }
   };
 
   const handlePronunciation = async (pronunciation) => {
-    console.log(pronunciation);
-    if (!pronunciation.success) return;
+    if (!pronunciation?.success) return;
 
     //see the score, the threshold for being correct is 70%
-    if (pronunciation.data?.score >= 0.7) {
-      recordPractice(true);
-    } else {
-      recordPractice(false);
-    }
+    await recordPractice((pronunciation.data?.score ?? 0) >= 0.7);
   };
 
   if (loading) {
     return <p>loading cards...</p>;
   }
 
-  if (cards.length === 0) {
+  const activeCard = cards[currentCard];
+
+  if (cards.length === 0 || !activeCard) {
     return <EmptyFlashcards></EmptyFlashcards>;
   }
 
@@ -178,14 +233,13 @@ export function Flashcards() {
       <button
         onClick={() => {
           loadCards(deckid);
-          console.log(cards);
         }}
       >
         print cards
       </button>
       <Card
-        front={cards[currentCard].word}
-        back={cards[currentCard].translation}
+        front={activeCard.word}
+        back={activeCard.translation}
         cardStep={handleCardStep}
         correct={recordPractice}
         language={selectedLanguage.code}
@@ -194,7 +248,7 @@ export function Flashcards() {
       <CardControls
         selectedLanguageCode={selectedLanguage.code}
         selectedLanguage={selectedLanguage.name}
-        word={cards[currentCard].word}
+        word={activeCard.word}
         onPronunce={handlePronunciation}
         onSentenceGenerated={setSentence}
       />

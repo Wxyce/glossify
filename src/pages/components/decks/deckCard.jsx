@@ -67,7 +67,7 @@ export default function DeckCard({ id, deck, onUpdate }) {
       {...attributes}
       {...listeners}
       style={style}
-      className="bg-secondary rounded-lg border border-border"
+      className="bg-secondary rounded-xl border border-border"
     >
       <div className="flex-col">
         <Dialog>

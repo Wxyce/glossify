@@ -63,10 +63,16 @@ export default function DeckControlsModal({
 
     //setting the study days
     if (deck.study_dates) {
-      const studyDatesArray = JSON.parse(deck.study_dates);
-      console.log(studyDatesArray);
-      setStudyDays(studyDatesArray);
-      updateDatesText(studyDatesArray);
+      try {
+        const studyDatesArray = JSON.parse(deck.study_dates);
+
+        if (Array.isArray(studyDatesArray)) {
+          setStudyDays(studyDatesArray);
+          updateDatesText(studyDatesArray);
+        }
+      } catch (error) {
+        console.error("could not parse saved study dates", error);
+      }
     }
   };
 
@@ -152,44 +158,41 @@ export default function DeckControlsModal({
   };
 
   const saveEdit = async () => {
-    //check whether any fields are empty and exclude those from saving
+    //validate everything first so nothing is partially saved
     const newErrors = {};
 
     if (!nameInput.trim()) {
       newErrors.name = "Deck name cannot be empty.";
-    } else {
-      //if there is a name input rename the deck
-      try {
-        renameDeck(nameInput);
-      } catch (error) {
-        console.log("rename error", error);
-      }
     }
 
+    const amount = Number(cardsPerDay);
     if (
       !String(cardsPerDay).trim() ||
-      isNaN(cardsPerDay) ||
-      Number(cardsPerDay) <= 0
+      !Number.isFinite(amount) ||
+      amount <= 0
     ) {
       newErrors.cards = "Please enter a valid number.";
-    } else {
-      //if there is a valid amount of cards per day then update it the deck
-      changeDeckAmount(cardsPerDay);
     }
-
-    //don't need to check if deck dates are valid because its already an array both sides
-    changeDeckDates(studyDays);
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       return;
     }
 
-    console.log(studyDays);
-
     setErrors({});
-    onOpenChange(false);
-    onUpdate?.();
+
+    try {
+      //only close the drawer once every save has completed successfully
+      await renameDeck(nameInput.trim());
+      await changeDeckAmount(amount);
+      await changeDeckDates(Array.isArray(studyDays) ? studyDays : []);
+
+      onOpenChange(false);
+      onUpdate?.();
+    } catch (error) {
+      console.error("error saving deck", error);
+      setErrors({ save: "Could not save changes. Please try again." });
+    }
   };
 
   useEffect(() => {
@@ -244,6 +247,7 @@ export default function DeckControlsModal({
                 <ToggleGroupItem value="Saturday">S</ToggleGroupItem>
               </ToggleGroup>
             </Field>
+            {errors.save && <FieldError>{errors.save}</FieldError>}
           </FieldGroup>
           <DrawerFooter>
             <Button type="submit" onClick={saveEdit}>

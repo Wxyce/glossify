@@ -69,12 +69,20 @@
       "preload.js",
       "dist/**/*",
       "electron/**/*",
+      "!electron/services/pronunciation/model/**",
       "package.json"
     ],
     "extraResources": [
       {
         "from": "electron/services/ollama/prompts",
         "to": "prompts",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "electron/services/pronunciation/model",
+        "to": "model",
         "filter": [
           "**/*"
         ]

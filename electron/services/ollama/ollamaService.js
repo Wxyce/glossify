@@ -15,8 +15,8 @@ const SCENE_TOKENS_PER_LINE = 2200;
 //fetching model from electron store
 async function fetchModel() {
   const selected_model = await getSelectedModel();
-  console.log("the model is", selected_model);
-  model = selected_model;
+  model = selected_model || "gemma3:4b";
+  console.log("the model is", model);
 }
 
 function clampNumber(value, min, max, fallback) {
@@ -309,6 +309,8 @@ async function handleQuickGenerateFlashcards({
   homeLang = DEFAULT_HOME_LANG,
   existingWords = [],
 }) {
+  await fetchModel();
+
   const cardCount = parseInt(count, 10) || 2;
   let userContent = `Generate ${cardCount} flashcards based on vocabulary related to the existing deck.`;
 
@@ -390,7 +392,7 @@ async function handleSceneGeneration({
     );
 
     //language locking the system prompt
-    const localizedSystemPrompt = `${systemPrompt} \n LANGUAGE LOCK RULES: \n1. Every "person1","person2" field MUST be written entirely in ${targetLang}. DO not use any english, pinyin, or phonetic guides here.\n You must out put exactly ${dialogueCount} lines of dialogue.`;
+    const localizedSystemPrompt = `${systemPrompt} \n LANGUAGE LOCK RULES: \n1. Every "speaker" and every "text" field MUST be written entirely in ${targetLang}. Do not use any english, pinyin, romanization, or phonetic guides here. \n2. Every "translation" field MUST be written entirely in ${homeLang} and must directly translate the "text" field. \n3. You must output exactly ${dialogueCount} lines of dialogue.`;
 
     // if the meta prompt is successful in generation we will use it otherwise we dont
     // adding the language to the prompt to prevent the model guessing language
@@ -422,7 +424,7 @@ async function handleSceneGeneration({
         },
         {
           role: "user",
-          content: mUserPrompt.data,
+          content: optimizedPrompt,
         },
       ],
     });
@@ -430,9 +432,11 @@ async function handleSceneGeneration({
     console.log("########################", names);
 
     const parsedNames = parseJson(names?.message?.content);
-    console.log(parseJson(names?.message?.content));
-    if (parsedNames?.names) {
-      userContent += `IMPORTANT: include the names of the speakers, make sure they play their roles: [Name: ${parsedNames.names.person1.name}, role: ${parsedNames.names.person1.role}], [Name: ${parsedNames.names.person2.name}, role: ${parsedNames.names.person2.role}]`;
+    console.log(parsedNames);
+    const person1 = parsedNames?.names?.person1;
+    const person2 = parsedNames?.names?.person2;
+    if (person1?.name && person2?.name) {
+      userContent += `IMPORTANT: include the names of the speakers, make sure they play their roles: [Name: ${person1.name}, role: ${person1.role || ""}], [Name: ${person2.name}, role: ${person2.role || ""}]`;
     }
 
     console.log("****** user prompt: ", userContent);
@@ -492,22 +496,23 @@ async function handleQuickSceneGeneration({
     );
 
     //language locking the system prompt
-    const localizedSystemPrompt = `${systemPrompt} \n LANGUAGE LOCK RULES: \n1. Every "person1","person2" field MUST be written entirely in ${targetLang}. DO not use any english, pinyin, or phonetic guides here.\n You must out put exactly ${dialogueCount} lines of dialogue.`;
+    const localizedSystemPrompt = `${systemPrompt} \n LANGUAGE LOCK RULES: \n1. Every "speaker" and every "text" field MUST be written entirely in ${targetLang}. Do not use any english, pinyin, romanization, or phonetic guides here. \n2. Every "translation" field MUST be written entirely in ${homeLang} and must directly translate the "text" field. \n3. You must output exactly ${dialogueCount} lines of dialogue.`;
 
     // if the meta prompt is successful in generation we will use it otherwise we dont
     // adding the language to the prompt to prevent the model guessing language
     // adding a direct reference to scene to prevent any other generation system than scene
     const theme = await themeGeneration(existingWords.join(", "));
-    //if the theme generation was successful just the theme from the theme generation, if not just use the words
-    const mUserPrompt = theme.success
-      ? await metaUserPrompt(
-          `Generate a scene based off the theme: ${theme.data} LANGUAGE LOCK: ${targetLang}`,
-        )
-      : await metaUserPrompt(
-          `Generate a scene based off the theme in these words: ${existingWords.join(", ")} LANGUAGE LOCK: ${targetLang}`,
-        );
+    //if the theme generation was successful use the theme, otherwise fall back to the deck words
+    const themeText = theme.success
+      ? String(theme.data || "")
+      : existingWords.join(", ");
+    const sceneTheme = themeText || "a general everyday conversation";
 
-    const optimizedPrompt = mUserPrompt.success ? mUserPrompt.data : prompt;
+    const mUserPrompt = await metaUserPrompt(
+      `Generate a scene based off the theme: ${sceneTheme} LANGUAGE LOCK: ${targetLang}`,
+    );
+
+    const optimizedPrompt = mUserPrompt.success ? mUserPrompt.data : sceneTheme;
     let userContent = `Generate an approximately ${dialogueCount}-line dialogue based on this scenario: "${optimizedPrompt}".`;
 
     if (existingWords.length > 0) {
@@ -531,7 +536,7 @@ async function handleQuickSceneGeneration({
         },
         {
           role: "user",
-          content: mUserPrompt.data,
+          content: optimizedPrompt,
         },
       ],
     });
@@ -539,9 +544,11 @@ async function handleQuickSceneGeneration({
     console.log("########################", names);
 
     const parsedNames = parseJson(names?.message?.content);
-    console.log(parseJson(names?.message?.content));
-    if (parsedNames?.names) {
-      userContent += `IMPORTANT: include the names of the speakers, make sure they play their roles: [Name: ${parsedNames.names.person1.name}, role: ${parsedNames.names.person1.role}], [Name: ${parsedNames.names.person2.name}, role: ${parsedNames.names.person2.role}]`;
+    console.log(parsedNames);
+    const person1 = parsedNames?.names?.person1;
+    const person2 = parsedNames?.names?.person2;
+    if (person1?.name && person2?.name) {
+      userContent += `IMPORTANT: include the names of the speakers, make sure they play their roles: [Name: ${person1.name}, role: ${person1.role || ""}], [Name: ${person2.name}, role: ${person2.role || ""}]`;
     }
 
     console.log("****** user prompt: ", userContent);

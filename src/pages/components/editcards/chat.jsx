@@ -15,17 +15,20 @@ import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Badge } from "@/components/ui/badge";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 import { Spinner } from "@/components/ui/spinner";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Check, X } from "lucide-react";
 
-export function Chat({ deckId, selectedLanguage, homeLanguage }) {
+export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
   //messages in format of array,
   //array has dictionary {user, output}
   const [messages, setMessages] = useState([]);
   const [generating, setGenerating] = useState(false);
   const [numCards, setNumCards] = useState(10);
   const [existingWords, setExistingWords] = useState([]);
+  const [handledMessages, setHandledMessages] = useState({});
+  const [savingIndex, setSavingIndex] = useState(null);
+  const savingRef = useRef(false);
 
   const addMessage = (message) => {
     setMessages((prevMessages) => [...prevMessages, message]);
@@ -124,6 +127,50 @@ export function Chat({ deckId, selectedLanguage, homeLanguage }) {
     }
   };
 
+  const acceptCards = async (index) => {
+    const message = messages[index];
+    const generatedCards = Array.isArray(message?.cards)
+      ? message.cards.filter((card) => card?.front && card?.back)
+      : [];
+
+    if (
+      generatedCards.length === 0 ||
+      handledMessages[index] ||
+      savingRef.current
+    ) {
+      return;
+    }
+
+    savingRef.current = true;
+    setSavingIndex(index);
+
+    try {
+      for (const card of generatedCards) {
+        await window.api.createCard({
+          deck_id: deckId,
+          front: card.front,
+          back: card.back,
+          difficulty: card.difficulty ?? 1,
+        });
+      }
+
+      setHandledMessages((prev) => ({ ...prev, [index]: "accepted" }));
+
+      if (typeof onCardsAdded === "function") {
+        await onCardsAdded();
+      }
+    } catch (error) {
+      console.error("failed to save generated cards", error);
+    } finally {
+      savingRef.current = false;
+      setSavingIndex(null);
+    }
+  };
+
+  const declineCards = (index) => {
+    setHandledMessages((prev) => ({ ...prev, [index]: "declined" }));
+  };
+
   const submitMessage = async (message) => {
     //adds a message to the messages
     //checks for ai output before allowing user to send another message
@@ -147,7 +194,7 @@ export function Chat({ deckId, selectedLanguage, homeLanguage }) {
     <>
       <MessageScrollerProvider autoScroll>
         <MessageScroller>
-          <MessageScrollerViewport className="scrollbar-thin">
+          <MessageScrollerViewport className="scrollbar-thin pb-8">
             <MessageScrollerContent>
               {messages.map((message, index) => {
                 if (message.role == "user")
@@ -196,14 +243,40 @@ export function Chat({ deckId, selectedLanguage, homeLanguage }) {
                         ) : (
                           <p>{message.message}</p>
                         )}
-                        <MessageFooter>
-                          <Button>
-                            <Check data-icon="inline-start" /> Accept
-                          </Button>
-                          <Button>
-                            <X data-icon="inline-start" /> Decline
-                          </Button>
-                        </MessageFooter>
+                        {message.cards?.length ? (
+                          <MessageFooter>
+                            {handledMessages[index] === "accepted" ? (
+                              <p className="text-sm text-muted-foreground">
+                                Added {message.cards.length} cards
+                              </p>
+                            ) : handledMessages[index] === "declined" ? (
+                              <p className="text-sm text-muted-foreground">
+                                Declined
+                              </p>
+                            ) : (
+                              <div className="flex gap-2">
+                                <Button
+                                  size="xs"
+                                  onClick={() => acceptCards(index)}
+                                  disabled={savingIndex !== null}
+                                >
+                                  <Check data-icon="inline-start" />
+                                  {savingIndex === index
+                                    ? "Saving..."
+                                    : "Accept"}
+                                </Button>
+                                <Button
+                                  size="xs"
+                                  variant="outline"
+                                  onClick={() => declineCards(index)}
+                                  disabled={savingIndex !== null}
+                                >
+                                  <X data-icon="inline-start" /> Decline
+                                </Button>
+                              </div>
+                            )}
+                          </MessageFooter>
+                        ) : null}
                       </MessageContent>
                     </Message>
                   </MessageScrollerItem>

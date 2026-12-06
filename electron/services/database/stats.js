@@ -1,4 +1,3 @@
-const { data } = require("react-router-dom");
 const database = require("./database.js");
 
 //study session
@@ -37,7 +36,7 @@ async function getSession({ sessionId }) {
   const db = await database.getDatabase();
 
   const statement = db.prepare(`SELECT * FROM study_events WHERE id = ?`);
-  return statement.all(sessionId);
+  return statement.get(sessionId);
 }
 
 //study stats

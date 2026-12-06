@@ -86,7 +86,7 @@ ipcMain.on("window:close", (event) => {
 });
 
 //transcriptions
-ipcMain.handle("transcribe", async (event, arrayBuffer, lang) => {
+ipcMain.handle("transcribe", async (_event, arrayBuffer, lang) => {
   try {
     return await whisper.transcribe(arrayBuffer, lang);
   } catch (error) {

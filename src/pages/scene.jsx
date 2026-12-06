@@ -12,6 +12,8 @@ export function Scene() {
   const { deckid } = useParams();
   const [deckName, setDeckName] = useState("");
   const [dialogue, setDialogue] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const [selectedLanguage, setSelectedLanguage] = useState({
     code: "en",
@@ -19,26 +21,43 @@ export function Scene() {
   });
 
   const loadDeck = async (deck_id) => {
-    const deck = await window.api.selectDeck(deckid);
-    console.log(deck);
+    setLoading(true);
+    setError(null);
 
-    const matchedLanguage = LANGUAGES.find(
-      (lang) => lang.code == deck.language,
-    );
+    try {
+      const deck = await window.api.selectDeck(deck_id);
 
-    //setting deck name
-    setDeckName(deck.name);
+      if (!deck) {
+        setError("Deck not found.");
+        return;
+      }
 
-    if (matchedLanguage) {
-      setSelectedLanguage(matchedLanguage);
-    } else {
-      setSelectedLanguage({ code: deck.language, name: "unknown" });
+      const matchedLanguage = LANGUAGES.find(
+        (lang) => lang.code == deck.language,
+      );
+
+      //setting deck name
+      setDeckName(deck.name || "");
+
+      if (matchedLanguage) {
+        setSelectedLanguage(matchedLanguage);
+      } else {
+        setSelectedLanguage({
+          code: deck.language || "en",
+          name: "unknown",
+        });
+      }
+    } catch (err) {
+      console.error("failed to load scene deck", err);
+      setError("Could not load this deck.");
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
     loadDeck(deckid);
-  }, []);
+  }, [deckid]);
 
   //updating titlebar
   useEffect(() => {
@@ -46,6 +65,19 @@ export function Scene() {
       window.api.updateTitle(`Practicing Senario ${deckName}`);
     }
   }, [deckName]);
+
+  if (loading) {
+    return <p>loading scene...</p>;
+  }
+
+  if (error) {
+    return (
+      <>
+        <button onClick={() => navigate("/")}>Decks</button>
+        <p>{error}</p>
+      </>
+    );
+  }
 
   return (
     <>

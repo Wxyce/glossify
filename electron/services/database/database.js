@@ -14,9 +14,11 @@ function initDatabase() {
 
   dbPath = path.join(app.getPath("userData"), "flashcards.db");
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-  db = new Database(dbPath, { verbose: console.log });
+  db = new Database(dbPath);
 
   db.pragma("journal_mode = WAL");
+  db.pragma("foreign_keys = ON");
+  db.pragma("busy_timeout = 5000");
 
   // creating the tables
   db.exec(`
@@ -82,6 +84,10 @@ function initDatabase() {
             WHERE language = NEW.language AND type = 'universal'
           );
         END;
+
+        CREATE INDEX IF NOT EXISTS idx_cards_deck_id ON cards(deck_id);
+        CREATE INDEX IF NOT EXISTS idx_study_events_language ON study_events(language, ended_at);
+        CREATE INDEX IF NOT EXISTS idx_tts_cache_text_lang ON tts_cache(text, lang);
     `);
 
   console.log(`[database] opened ${dbPath}`);
@@ -141,11 +147,13 @@ async function createDeck({ name, language, type = "standard" }) {
 }
 
 async function deleteDeck(id) {
-  //deleting both the deck and the cards inside the deck
+  //deleting the deck, its cards, and its study history
   const deleteDeck = db.prepare("DELETE FROM decks where id = ?");
   const deleteCards = db.prepare("DELETE FROM cards where deck_id = ?");
+  const deleteEvents = db.prepare("DELETE FROM study_events where deck_id = ?");
 
   const deleteDeckCards = db.transaction((id) => {
+    deleteEvents.run(id);
     deleteCards.run(id);
     return deleteDeck.run(id);
   });
@@ -244,8 +252,8 @@ async function getPersonalizedCards({ id, amount }) {
       INNER JOIN decks AS source_deck ON source_deck.id = cards.deck_id
       WHERE source_deck.language = ?
       ORDER BY 
-        cards.last_studied ASC, 
         cards.total_study ASC,
+        cards.last_studied ASC,
         (CAST(cards.total_correct AS REAL) / NULLIF(cards.total_study, 0)) ASC,
         cards.difficulty DESC
       LIMIT ?;
@@ -257,8 +265,8 @@ async function getPersonalizedCards({ id, amount }) {
   //if not universal
   const statement = db.prepare(
     `SELECT * FROM cards WHERE deck_id = ? ORDER BY 
-      last_studied ASC, 
       total_study ASC,
+      last_studied ASC,
       (CAST(total_correct AS REAL) / NULLIF(total_study, 0)) ASC,
       difficulty DESC
     LIMIT ?;`,

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 //how long the button has to be held before it deletes, in ms
 const HOLD_DURATION = 2000;
 
-export function DeckDelete({ onDelete }) {
+export function HoldDelete({ onDelete }) {
   const [holding, setHolding] = useState(false);
   const timeoutRef = useRef(null);
 

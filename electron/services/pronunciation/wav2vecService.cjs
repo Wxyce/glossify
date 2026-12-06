@@ -90,28 +90,37 @@ async function phonemizeTarget(text, langCode) {
     text: text,
     language: langCode,
   });
+
   let ttsBuffer;
-  if (!ttsCache.found) {
-    try {
-      const result = await generateTTS(text, langCode);
-      if (!result.success) {
-        //retrying if it fails once
-        const retryResult = await generateTTS(text, langCode);
-        if (!result.success) throw new Error(result.error);
-      }
-      ttsBuffer = result.data.buffer;
-    } catch (error) {
-      console.error("failed to create tts buffer inside of tts.js:", ttsBuffer);
-    }
-  } else {
+  let ttsCacheId = null;
+
+  if (ttsCache.found) {
     ttsBuffer = ttsCache.buffer;
-    console.log("########## the tts buffer is:", ttsBuffer);
-    console.log("########## phoneme cache found.");
+    ttsCacheId = ttsCache.id;
+
     //if the phoneme is found we return it instead of running the rest of the code to make a phoneme
     if (ttsCache.phoneme) return ttsCache.phoneme;
+  } else {
+    //retrying once if the first synthesis fails
+    let result = await generateTTS(text, langCode);
+    if (!result.success) {
+      result = await generateTTS(text, langCode);
+    }
+
+    if (!result.success || !result.data?.buffer) {
+      throw new Error(
+        result.error || "Failed to generate TTS audio for phoneme scoring",
+      );
+    }
+
+    ttsBuffer = result.data.buffer;
+    ttsCacheId = result.data.id ?? null;
   }
 
-  //setting audio buffer to the tts buffer
+  if (!ttsBuffer) {
+    throw new Error("No TTS audio available for phoneme scoring");
+  }
+
   //turning the buffer into float 32
   const float32 = bufferToFloat32(ttsBuffer);
   const input = createTensor(float32);
@@ -123,10 +132,12 @@ async function phonemizeTarget(text, langCode) {
 
   const phonemesAudio = decode(result);
 
-  const databaseCache = await database.updateTTSCachePhoneme({
-    phoneme: phonemesAudio,
-    key: ttsCache.id,
-  });
+  if (ttsCacheId != null) {
+    await database.updateTTSCachePhoneme({
+      phoneme: phonemesAudio,
+      key: ttsCacheId,
+    });
+  }
 
   return phonemesAudio;
 }

@@ -1,11 +1,34 @@
 import { CardsAddControls } from "./bottomForm";
 import { Button } from "@/components/ui/button";
-import { MessageCircle } from "lucide-react";
+import { HoldDelete } from "@/components/ui/HoldDelete";
+import { MessageCircle, MessageCircleOff } from "lucide-react";
 
-export function CardsBottomControls({ hasSelection, onAdd, chatVisibility }) {
+export function CardsBottomControls({
+  hasSelection,
+  amountSelected,
+  onAdd,
+  onDelete,
+  onCancel,
+  chatVisibility,
+  chatOpen = false,
+}) {
   //different bottom bar on selection
   if (hasSelection) {
-    return <button>Hello</button>;
+    return (
+      <div className="bg-background-clear rounded-2xl border border-border backdrop-blur-md flex w-full flex-col justify-center gap-4 p-4">
+        <p className="text-center text-sm text-muted-foreground">
+          {amountSelected} {amountSelected === 1 ? "card" : "cards"} selected
+        </p>
+        <div className="flex w-full flex-row justify-center gap-4">
+          <Button className="flex-1" variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
+          <div className="flex-1 [&>button]:w-full">
+            <HoldDelete onDelete={onDelete} />
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -15,8 +38,9 @@ export function CardsBottomControls({ hasSelection, onAdd, chatVisibility }) {
         variant="outline"
         size="icon"
         onClick={chatVisibility}
+        aria-expanded={chatOpen}
       >
-        <MessageCircle></MessageCircle>
+        {chatOpen ? <MessageCircleOff /> : <MessageCircle />}
       </Button>
       <CardsAddControls onAdd={onAdd}></CardsAddControls>
     </div>

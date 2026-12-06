@@ -1,21 +1,43 @@
+import { useEffect, useState } from "react";
 import { LANGUAGES } from "../constants/languages";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./ui/select";
 
-export function LanguageSelect({ selectedLanguage, onChange }) {
+export function LanguageSelect({
+  onChange,
+  invalid = false,
+  required = false,
+}) {
+  const [languages, setLanguages] = useState([]);
+
+  useEffect(() => {
+    setLanguages(LANGUAGES);
+  }, []);
+
   return (
-    <select
-      value={selectedLanguage?.code ?? ""}
-      onChange={(event) => {
-        const changedLang = LANGUAGES.find(
-          (lang) => lang.code === event.target.value,
-        );
-        onChange(changedLang ?? LANGUAGES[0]);
-      }}
+    <Select
+      items={languages}
+      onValueChange={onChange}
+      required={required}
     >
-      {LANGUAGES.map((option) => (
-        <option key={option.code} value={option.code}>
-          {option.name}
-        </option>
-      ))}
-    </select>
+      <SelectTrigger aria-invalid={invalid ? true : undefined}>
+        <SelectValue placeholder="Select a language" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectGroup>
+          {languages.map((lang) => (
+            <SelectItem key={lang.code} value={lang.code}>
+              {lang.name}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
   );
 }

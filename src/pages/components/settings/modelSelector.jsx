@@ -31,7 +31,7 @@ export default function ModelSelect() {
       getOllamaModels();
       const selected = await window.api.getSelectedModel();
 
-      setSelectedModel(selected);
+      setSelectedModel(selected || "");
     };
 
     init();
