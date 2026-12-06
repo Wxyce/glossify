@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
-import { ReadButton } from "./readCard";
+
 import { Sentence } from "./sentence";
+import { Button } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const DIRECTION = Object.freeze({
   NEXT: "next",
@@ -66,24 +68,52 @@ export function Card({ front, back, cardStep, correct, language, sentence }) {
   }
 
   return (
-    <div>
-      <h1
-        style={{
-          opacity: flipped ? 0 : 1,
-        }}
+    <div className="w-full h-full flex flex-row gap-4 justify-center items-center">
+      <Button
+        className="fixed left-4"
+        variant="outline"
+        size="icon"
+        onClick={() => handleStepping(DIRECTION.PREV)}
       >
-        <ReadButton text={front} language={language} />
-        {sentence && (
-          <Sentence base={sentence.base} translated={sentence.translated} />
-        )}
-      </h1>
-      <h1
-        style={{
-          opacity: flipped ? 1 : 0,
-        }}
+        <ChevronLeft />
+      </Button>
+
+      <div
+        className="grid w-full max-w-2xl cursor-pointer place-items-center rounded-3xl text-center select-none"
+        onClick={handleClick}
       >
-        {back}
-      </h1>
+        <div
+          className={`col-start-1 row-start-1 flex flex-col items-center gap-2 ${
+            flipped ? "pointer-events-none" : ""
+          }`}
+          style={{ opacity: flipped ? 0 : 1 }}
+          aria-hidden={flipped}
+        >
+          <h1 className="text-2xl">{front}</h1>
+          {sentence && (
+            <Sentence base={sentence.base} translated={sentence.translated} />
+          )}
+        </div>
+
+        <div
+          className={`col-start-1 row-start-1 flex flex-col items-center gap-2 ${
+            flipped ? "" : "pointer-events-none"
+          }`}
+          style={{ opacity: flipped ? 1 : 0 }}
+          aria-hidden={!flipped}
+        >
+          <h1 className="text-2xl">{back}</h1>
+        </div>
+      </div>
+
+      <Button
+        className="fixed right-4"
+        variant="outline"
+        size="icon"
+        onClick={() => handleStepping(DIRECTION.NEXT)}
+      >
+        <ChevronRight />
+      </Button>
     </div>
   );
 }

@@ -1,3 +1,6 @@
+import { Button } from "@/components/ui/button";
+import { Captions } from "lucide-react";
+
 export function SentenceGenerator({ selectedLang, word, onGenerated }) {
   const createSentence = async () => {
     try {
@@ -15,5 +18,9 @@ export function SentenceGenerator({ selectedLang, word, onGenerated }) {
     }
   };
 
-  return <button onClick={createSentence}>Generate Sentence</button>;
+  return (
+    <Button variant="outline" size="icon" onClick={createSentence}>
+      <Captions />
+    </Button>
+  );
 }

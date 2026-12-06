@@ -80,11 +80,18 @@ function Navigation() {
           </TabsTrigger>
         </TabsList>
       </Tabs>
-      <Button size="icon-lg" variant="ghost" className="rounded-md">
-        <Search className="h-4 w-4" />
+    </div>
+  );
+}
+
+function FilterSearch() {
+  return (
+    <div className="flex items-center gap-2 [-webkit-app-region:no-drag]">
+      <Button size="icon" variant="outline">
+        <Search />
       </Button>
-      <Button size="icon-lg" variant="ghost" className="rounded-md">
-        <Filter className="h-4 w-4" />
+      <Button size="icon" variant="outline">
+        <Filter />
       </Button>
     </div>
   );
@@ -127,6 +134,7 @@ export function TitleBar() {
       >
         <Navigation />
         <CreateDeckModal />
+        <FilterSearch />
         <TitleBarControls />
       </header>
     );

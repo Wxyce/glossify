@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { VoiceBeam } from "voice-glow";
 
 import { Card } from "./components/cards/card";
 import { LANGUAGES } from "../constants/languages";
@@ -37,6 +38,9 @@ export function Flashcards() {
 
   //passing these through the card for score and sentence
   const [sentence, setSentence] = useState(null);
+
+  //live microphone stream from the recording control, used by the card glow
+  const [microphoneStream, setMicrophoneStream] = useState(null);
 
   //session state kept in refs so lazy creation and navigation always see the latest id
   const sessionIdRef = useRef(null);
@@ -229,15 +233,7 @@ export function Flashcards() {
   }
 
   return (
-    <>
-      <button onClick={() => navigate("/")}>Decks</button>
-      <button
-        onClick={() => {
-          loadCards(deckid);
-        }}
-      >
-        print cards
-      </button>
+    <VoiceBeam stream={microphoneStream} className="h-full w-full">
       <Card
         front={activeCard.word}
         back={activeCard.translation}
@@ -252,7 +248,8 @@ export function Flashcards() {
         word={activeCard.word}
         onPronunce={handlePronunciation}
         onSentenceGenerated={setSentence}
+        onMicrophoneStream={setMicrophoneStream}
       />
-    </>
+    </VoiceBeam>
   );
 }

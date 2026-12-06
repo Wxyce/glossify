@@ -1,5 +1,7 @@
 import { useHotkeys } from "react-hotkeys-hook";
 import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Mic, MicOff } from "lucide-react";
 
 const audioConstraints = {
   audio: {
@@ -10,7 +12,12 @@ const audioConstraints = {
   },
 };
 
-export function Recording({ selectedLanguage, onFinished, word }) {
+export function Recording({
+  selectedLanguage,
+  onFinished,
+  word,
+  onMicrophoneStream,
+}) {
   const [isRecording, setRecording] = useState(false);
   const recorderRef = useRef(null);
   const chunksRef = useRef([]);
@@ -22,14 +29,16 @@ export function Recording({ selectedLanguage, onFinished, word }) {
   const HOLD_THRESHOLD = 400;
 
   async function handleRecording() {
-    try {
-      if (isRecording) {
-        recorderRef.current?.stop();
-        return;
-      }
+    if (isRecording) {
+      recorderRef.current?.stop();
+      return;
+    }
 
-      const stream =
-        await navigator.mediaDevices.getUserMedia(audioConstraints);
+    let stream = null;
+
+    try {
+      stream = await navigator.mediaDevices.getUserMedia(audioConstraints);
+      onMicrophoneStream?.(stream);
 
       recorderRef.current = new MediaRecorder(stream);
 
@@ -40,6 +49,10 @@ export function Recording({ selectedLanguage, onFinished, word }) {
       //when the recording is stopped:
       recorderRef.current.onstop = async () => {
         setRecording(false);
+
+        //the blob already holds the audio, so release the mic right away
+        stream.getTracks().forEach((track) => track.stop());
+        onMicrophoneStream?.(null);
 
         try {
           const audioBlob = new Blob(chunksRef.current, {
@@ -89,14 +102,16 @@ export function Recording({ selectedLanguage, onFinished, word }) {
           });
           console.log(result);
           onFinished(result);
-        } finally {
-          stream.getTracks().forEach((track) => track.stop());
+        } catch (error) {
+          console.error("failed to process recording", error);
         }
       };
       recorderRef.current.start();
       setRecording(true);
     } catch (error) {
       console.error("audio stream blocked", error);
+      stream?.getTracks().forEach((track) => track.stop());
+      onMicrophoneStream?.(null);
     }
   }
 
@@ -141,6 +156,8 @@ export function Recording({ selectedLanguage, onFinished, word }) {
   );
 
   return (
-    <button onClick={handleRecording}>{isRecording ? "Stop" : "Start"}</button>
+    <Button variant="outline" size="icon" onClick={handleRecording}>
+      {isRecording ? <MicOff /> : <Mic />}
+    </Button>
   );
 }

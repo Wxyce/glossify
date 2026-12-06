@@ -1,13 +1,20 @@
 import { useState } from "react";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
-let audioCTX = null;
+let audioContext = null;
 
 function getAudioContext() {
-  if (!audioCTX) {
+  if (!audioContext) {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    audioCTX = new AudioContextClass();
+
+    if (!AudioContextClass) {
+      throw new Error("Web Audio API is not supported");
+    }
+
+    audioContext = new AudioContextClass();
   }
-  return audioCTX;
+
+  return audioContext;
 }
 
 async function playAudioBuffer(audioBuffer) {
@@ -19,7 +26,6 @@ async function playAudioBuffer(audioBuffer) {
 
   const source = ctx.createBufferSource();
   source.buffer = audioBuffer;
-
   source.connect(ctx.destination);
   source.start(0);
 
@@ -45,66 +51,50 @@ function toArrayBuffer(rawPayload) {
   return new Uint8Array(rawPayload).buffer;
 }
 
+async function playTtsAudio(rawAudioBuffer) {
+  if (!rawAudioBuffer) {
+    throw new Error("missing audio buffer from backend");
+  }
+
+  const ctx = getAudioContext();
+  const arrayBuffer = toArrayBuffer(rawAudioBuffer);
+  const decodedAudioBuffer = await ctx.decodeAudioData(arrayBuffer);
+
+  return playAudioBuffer(decodedAudioBuffer);
+}
+
 export function ReadButton({ text, language }) {
   const [loading, setLoading] = useState(false);
 
-  const textToSpeech = async (text, language) => {
+  const handleSpeak = async (event) => {
+    event.stopPropagation();
+
+    if (loading) return;
+
     setLoading(true);
+
     try {
       const response = await window.api.generateTTS({
         text,
         langCode: language,
       });
 
-      if (!response.success) {
-        console.error("speech failed", response.error);
-        setLoading(false);
-      }
-      try {
-        const rawAudioBuffer = response.data.buffer;
-        console.log(response.data.buffer);
-
-        if (!rawAudioBuffer) {
-          throw new Error("missing audio buffer from backend");
-        }
-
-        const ctx = getAudioContext();
-
-        //convert raw audio buffer into arraybuffer
-        const arrayBuffer = toArrayBuffer(rawAudioBuffer);
-        const decodedAudioBuffer = await ctx.decodeAudioData(arrayBuffer);
-        const source = await playAudioBuffer(decodedAudioBuffer);
-
-        source.onended = () => {
-          console.log("Audio playback complete");
-        };
-      } catch (error) {
-        console.error("error loading audio", error.name);
-        console.error("error loading audio", error.message);
+      if (!response?.success) {
+        console.error("speech failed", response?.error);
+        return;
       }
 
-      setLoading(false);
-      return;
+      await playTtsAudio(response.data?.buffer);
     } catch (error) {
+      console.error("error playing pronunciation", error);
+    } finally {
       setLoading(false);
-      console.error(error);
-      return;
     }
   };
 
-  //all the stuff above is useless but i will remove it later on just in case i wanna fall back to it.
-
-  const handleSpeak = async (event) => {
-    event.stopPropagation();
-
-    await textToSpeech(text, language);
-
-    //window.api.openweb(`https://forvo.com/search/${text}/`);
-  };
-
   return (
-    <button onClick={handleSpeak} disabled={loading}>
-      {String(text ?? "Read")}
-    </button>
+    <DropdownMenuItem onClick={handleSpeak} disabled={loading}>
+      Hear Pronunciation
+    </DropdownMenuItem>
   );
 }
