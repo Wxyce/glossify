@@ -49,6 +49,8 @@ export default function DeckCard({ id, deck, onUpdate }) {
     transition,
   } = useSortable({
     id,
+    //dont let the card be dragged while its edit/delete modal is open
+    disabled: editOpen || deleteOpen,
   });
 
   const style = {

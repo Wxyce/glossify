@@ -12,6 +12,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
+import CreateDeckModal from "./decks/createDeckModal";
 
 function TitleBarControls() {
   const [isMaximized, setIsMaximized] = useState(false);
@@ -121,6 +122,7 @@ export function TitleBar() {
         {title}
       </Label>
       <Navigation />
+      <CreateDeckModal />
       <TitleBarControls />
     </header>
   );

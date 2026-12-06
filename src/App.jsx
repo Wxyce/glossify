@@ -2,6 +2,7 @@ import "./components/style.css";
 import { Route, Routes } from "react-router-dom";
 
 import { TitleBar } from "./pages/components/titlebar.jsx";
+import { DecksRefreshProvider } from "./pages/components/decks/decksRefreshContext.jsx";
 
 //routes
 import { Decks } from "./pages/decks.jsx";
@@ -16,7 +17,7 @@ import { WrapUp } from "./pages/sessionWrapUp.jsx";
 
 function App() {
   return (
-    <>
+    <DecksRefreshProvider>
       <div id="App">
         <TitleBar />
         <main id="App-content">
@@ -31,7 +32,7 @@ function App() {
           </Routes>
         </main>
       </div>
-    </>
+    </DecksRefreshProvider>
   );
 }
 

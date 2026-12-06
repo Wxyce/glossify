@@ -1,12 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import DeckCard, { DeckCardOverlay } from "./deckCard";
-import CreateDeckModal from "./deckControls/createDeckModal";
+import { useDecksRefresh } from "./decksRefreshContext";
 import {
   DndContext,
   closestCenter,
   MouseSensor,
-  TouchSensor,
   useSensor,
   useSensors,
   DragOverlay,
@@ -15,14 +14,14 @@ import {
   SortableContext,
   arrayMove,
   rectSortingStrategy,
-  useSortable,
 } from "@dnd-kit/sortable";
 
 export default function DecksSelect({}) {
   const [decks, setDecks] = useState([]);
-  const [modalOpen, setModalOpen] = useState(false);
 
   const [activeId, setActiveId] = useState(null); //holds deck id
+
+  const { revision } = useDecksRefresh();
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
@@ -65,48 +64,24 @@ export default function DecksSelect({}) {
     }
   };
 
-  const handleModalCLose = async (name, languageCode) => {
-    if (!name || !languageCode) {
-      setModalOpen(false);
-      return;
-    }
-
+  const updateDecks = useCallback(async () => {
     try {
-      await window.api.createDeck({
-        name,
-        language: languageCode,
-      });
-
-      updateDecks();
-      setModalOpen(false);
+      const updatedDecks = await window.api.getDecks();
+      setDecks(updatedDecks);
     } catch (error) {
-      console.log("error in creating card in the decks sel: ", error);
-      throw error;
+      console.error("failed to load decks:", error);
     }
-  };
-
-  const updateDecks = async () => {
-    const updatedDecks = await window.api.getDecks();
-    setDecks(updatedDecks);
-  };
+  }, []);
 
   useEffect(() => {
     updateDecks();
-  }, []);
+  }, [updateDecks, revision]);
 
   const activeCard = decks.find((deck) => String(deck.id) === String(activeId));
 
   return (
     <>
-      <button
-        onClick={() => {
-          console.log(decks);
-          setModalOpen(true);
-        }}
-      >
-        create deck
-      </button>
-      <button onClick={() => console.log(decks)}>print deck</button>
+      <button onClick={() => console.log(decks)}>print decks</button>
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
@@ -141,8 +116,6 @@ export default function DecksSelect({}) {
           {activeCard ? <DeckCardOverlay deck={activeCard} /> : null}
         </DragOverlay>
       </DndContext>
-
-      <CreateDeckModal isOpen={modalOpen} onClose={handleModalCLose} />
     </>
   );
 }
