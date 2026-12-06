@@ -28,7 +28,8 @@ export function WrapUp() {
   //updating titlebar
   useEffect(() => {
     if (window.api) {
-      window.api.updateTitle("Wrap Up");
+      window.api.updateTitle("Exit wrap-up");
+      window.api.updateTitleType("wrapup");
     }
   }, []);
 

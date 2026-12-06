@@ -65,6 +65,17 @@ ipcMain.on("updateWindowTitle", (event, title) => {
   }
 });
 
+ipcMain.on("titleTypeUpdated", (event, titleType) => {
+  const webContents = event.sender;
+  const win = BrowserWindow.fromWebContents(webContents);
+
+  if (win) {
+    //update native titlebar
+    win.setTitle(titleType);
+    webContents.send("titleTypeUpdated", titleType);
+  }
+});
+
 //window controls
 ipcMain.on("window:minimize", (event) => {
   BrowserWindow.fromWebContents(event.sender)?.minimize();

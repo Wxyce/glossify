@@ -47,6 +47,7 @@ export function Flashcards() {
   useEffect(() => {
     if (window.api) {
       window.api.updateTitle(`Practicing ${deckName}`);
+      window.api.updateTitleType("flashcards");
     }
   }, [deckName]);
 

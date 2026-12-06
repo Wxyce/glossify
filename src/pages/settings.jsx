@@ -9,7 +9,7 @@ export function Settings() {
   //updating titlebar
   useEffect(() => {
     if (window.api) {
-      window.api.updateTitle("Settings");
+      window.api.updateTitleType("settings");
     }
   }, []);
 

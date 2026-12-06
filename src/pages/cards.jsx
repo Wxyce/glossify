@@ -81,7 +81,8 @@ export function Cards() {
   //updating titlebar
   useEffect(() => {
     if (window.api) {
-      window.api.updateTitle("Cards");
+      window.api.updateTitle("Exit card editing");
+      window.api.updateTitleType("cards");
     }
     getCardData(deckid);
     getDeckData(deckid);
@@ -190,9 +191,7 @@ export function Cards() {
       <ResizableHandle
         withHandle
         className={`transition-opacity duration-300 ${
-          chatVisibility
-            ? "opacity-100"
-            : "pointer-events-none opacity-0"
+          chatVisibility ? "opacity-100" : "pointer-events-none opacity-0"
         } ${animatingChat ? "pointer-events-none" : ""}`}
       />
 
@@ -200,9 +199,7 @@ export function Cards() {
         panelRef={chatPanelRef}
         collapsible
         collapsedSize="0%"
-        className={`relative flex flex-col ${
-          chatVisibility ? "p-4" : "p-0"
-        }`}
+        className={`relative flex flex-col ${chatVisibility ? "p-4" : "p-0"}`}
         defaultSize="50%"
         minSize="30%"
         onResize={({ asPercentage }) => {

@@ -6,7 +6,7 @@ export function Decks() {
   //updating titlebar
   useEffect(() => {
     if (window.api) {
-      window.api.updateTitle("Decks");
+      window.api.updateTitleType("decks");
     }
   }, []);
 

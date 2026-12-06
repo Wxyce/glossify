@@ -63,6 +63,7 @@ export function Scene() {
   useEffect(() => {
     if (window.api) {
       window.api.updateTitle(`Practicing Senario ${deckName}`);
+      window.api.updateTitleType("scene");
     }
   }, [deckName]);
 

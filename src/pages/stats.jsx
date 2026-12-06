@@ -24,7 +24,7 @@ export function Stats() {
   //updating titlebar
   useEffect(() => {
     if (window.api) {
-      window.api.updateTitle("Stats");
+      window.api.updateTitleType("stats");
     }
   }, []);
 

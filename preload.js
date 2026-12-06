@@ -13,7 +13,8 @@ contextBridge.exposeInMainWorld("api", {
   updateTitle: (title) => ipcRenderer.send("updateWindowTitle", title),
   onTitleChanged: (callback) =>
     ipcRenderer.on("titleUpdated", (_event, title) => callback(title)),
-  setTitle: (titleType) => ipcRenderer.send("updateTitleType", titleType),
+  updateTitleType: (titleType) =>
+    ipcRenderer.send("titleTypeUpdated", titleType),
   onTitleTypeChanged: (callback) =>
     ipcRenderer.on("titleTypeUpdated", (_event, titleType) =>
       callback(titleType),
