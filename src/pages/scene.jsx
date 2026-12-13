@@ -1,20 +1,32 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
-import DecksSelect from "./components/decks/decksSelector";
 import { SceneGenerator } from "./components/scene/sceneGenerator";
 
 import { LANGUAGES } from "../constants/languages";
 import { SceneUI } from "./components/scene/sceneUI";
 
+function parseJson(content) {
+  if (typeof content === "object" && content !== null) return content;
+  try {
+    return JSON.parse(content);
+  } catch (error) {
+    return null;
+  }
+}
+
 export function Scene() {
   const navigate = useNavigate();
   const { deckid } = useParams();
   const [deckName, setDeckName] = useState("");
-  const [dialogue, setDialogue] = useState([]);
+  //const [prompt, setPrompt] = useState("");
+  const [dialogLength, setDialogLength] = useState(5);
+  const [dialog, setDialog] = useState([]);
+  const [generating, setGenerating] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const [homeLanguage, setHomeLanguage] = useState("English");
   const [selectedLanguage, setSelectedLanguage] = useState({
     code: "en",
     name: "English",
@@ -67,6 +79,85 @@ export function Scene() {
     }
   }, [deckName]);
 
+  const generateScene = async (prompt) => {
+    setGenerating(true);
+
+    try {
+      const cards = await window.api.getCardsFromDeck(deckid);
+      const words = Array.isArray(cards)
+        ? cards.map((card) => card.word).filter(Boolean)
+        : [];
+      console.log("words:", words);
+
+      const response = await window.api.handleSceneGeneration({
+        prompt: prompt,
+        count: dialogLength,
+        targetLang: selectedLanguage,
+        homeLang: homeLanguage,
+        existingWords: words,
+      });
+
+      let content = response.data;
+
+      if (response.success) {
+        const parsed = parseJson(content?.message?.content);
+        content = parsed?.dialogue || [];
+      } else {
+        console.error(response.data);
+        content = [];
+      }
+
+      console.log(content);
+
+      setDialog(content);
+      console.log("from on generate: generated.");
+    } catch (error) {
+      console.log(`Ollama error: ${error.message}`);
+      console.error(error);
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const quickGenerateSenario = async () => {
+    setGenerating(true);
+
+    try {
+      const cards = await window.api.getCardsFromDeck(deckid);
+      const words = Array.isArray(cards)
+        ? cards.map((card) => card.word).filter(Boolean)
+        : [];
+      console.log("words:", words);
+
+      const response = await window.api.handleQuickSceneGeneration({
+        count: dialogLength,
+        targetLang: selectedLanguage,
+        homeLang: homeLanguage,
+        existingWords: words,
+      });
+
+      let content = response.data;
+
+      if (response.success) {
+        const parsed = parseJson(content?.message?.content);
+        content = parsed?.dialogue || [];
+      } else {
+        console.error(response.data);
+        content = [];
+      }
+
+      console.log(content);
+
+      setDialog(content);
+      console.log("from on generate: generated.");
+    } catch (error) {
+      console.log(`Ollama error: ${error.message}`);
+      console.error(error);
+    } finally {
+      setGenerating(false);
+    }
+  };
+
   if (loading) {
     return <p>loading scene...</p>;
   }
@@ -82,15 +173,16 @@ export function Scene() {
 
   return (
     <>
+      <SceneUI dialogue={dialog} />
       <SceneGenerator
         selectedLanguage={selectedLanguage.name}
         deckid={deckid}
-        onGenerate={(data) => {
-          console.log("recieved this dialogue:", data);
-          setDialogue(data);
-        }}
+        onSubmit={generateScene}
+        onQuick={quickGenerateSenario}
+        dialogLength={dialogLength}
+        onDialogLength={setDialogLength}
+        generating={generating}
       />
-      <SceneUI dialogue={dialogue} />
     </>
   );
 }

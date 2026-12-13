@@ -81,7 +81,7 @@ export default function DecksSelect({}) {
 
   return (
     <>
-      <button onClick={() => console.log(decks)}>print decks</button>
+      {/* <button onClick={() => console.log(decks)}>print decks</button> */}
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}

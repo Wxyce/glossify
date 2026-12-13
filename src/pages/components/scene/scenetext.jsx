@@ -1,19 +1,18 @@
+import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 
 export function SceneText({ dialogueLine }) {
   const [isHovered, setHovered] = useState(false);
 
   return (
-    <p
-      onMouseEnter={() => {
-        setHovered(true);
-      }}
-      onMouseLeave={() => {
-        setHovered(false);
+    <div
+      className="flex p-2 gap-2 hover:cursor-pointer"
+      onClick={() => {
+        setHovered(!isHovered);
       }}
     >
-      <strong>{dialogueLine.speaker}:</strong>{" "}
+      <Badge>{dialogueLine.speaker}</Badge>
       {isHovered ? dialogueLine.translation : dialogueLine.text}
-    </p>
+    </div>
   );
 }

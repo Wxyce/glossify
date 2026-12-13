@@ -25,3 +25,6 @@ The dialogue must go back and fourth between the characters.
 
 ## STRICTLY FORBIDDEN
 Do NOT include pronunciation, guides, pinyin or romanization scripts.
+Do NOT write any of the home language, translations, or explanations inside the spoken dialogue text. Every spoken line, including the first one, must be entirely in the target language.
+Do NOT put brackets, "Name:", roles, or labels around the speaker name.
+Do NOT translate a line inside the dialogue text; the translation belongs only in the translation field.

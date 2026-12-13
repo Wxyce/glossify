@@ -1,135 +1,131 @@
-import { InputGroup, InputGroupTextarea } from "@/components/ui/input-group";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupTextarea,
+} from "@/components/ui/input-group";
+import { ArrowUpIcon, Zap, Menu, FilePlusCorner, Check } from "lucide-react";
+import { useState } from "react";
 import BorderBeam from "border-beam";
-import React, { useEffect, useMemo, useState } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Input } from "@/components/ui/input";
 
-function parseJson(content) {
-  if (typeof content === "object" && content !== null) return content;
-  try {
-    return JSON.parse(content);
-  } catch (error) {
-    return null;
-  }
-}
+import ModelSelect from "../editcards/modelSelector";
 
 export function SceneGenerator({
-  selectedLanguage,
-  homeLanguage,
-  deckid,
-  onGenerate,
+  onSubmit,
+  onQuick,
+  dialogLength,
+  onDialogLength,
+  generating,
 }) {
   const [userPrompt, setUserPrompt] = useState("");
-  const [dialogueAmount, setDialogueAmount] = useState(5);
-  const [loading, setLoading] = useState(false);
-  const [existingWords, setExistingWords] = useState([]);
+  const [dialogueAmount, setDialogueAmount] = useState(dialogLength);
+  const canSend = userPrompt.trim().length > 0 && !generating;
 
-  const generateScene = async () => {
-    setLoading(true);
-
-    try {
-      const cards = await window.api.getCardsFromDeck(deckid);
-      setExistingWords(cards);
-      const words = Array.isArray(cards)
-        ? cards.map((card) => card.word).filter(Boolean)
-        : [];
-      console.log("words:", words);
-
-      const response = await window.api.handleSceneGeneration({
-        prompt: userPrompt,
-        count: dialogueAmount,
-        targetLang: selectedLanguage,
-        homeLang: homeLanguage,
-        existingWords: words,
-      });
-
-      let content = response.data;
-
-      if (response.success) {
-        const parsed = parseJson(content?.message?.content);
-        content = parsed?.dialogue || [];
-      } else {
-        console.error(response.data);
-        content = [];
-      }
-
-      console.log(content);
-
-      if (typeof onGenerate === "function") {
-        onGenerate(content);
-        console.log("from on generate: generated.");
-      }
-    } catch (error) {
-      console.log(`Ollama error: ${error.message}`);
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
+  const updateDialogueAmount = (e) => {
+    setDialogueAmount(e.target.value);
   };
 
-  const quickGenerateSenario = async () => {
-    setLoading(true);
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!canSend) return;
 
-    try {
-      const cards = await window.api.getCardsFromDeck(deckid);
-      setExistingWords(cards);
-      const words = Array.isArray(cards)
-        ? cards.map((card) => card.word).filter(Boolean)
-        : [];
-      console.log("words:", words);
-
-      const response = await window.api.handleQuickSceneGeneration({
-        count: dialogueAmount,
-        targetLang: selectedLanguage,
-        homeLang: homeLanguage,
-        existingWords: words,
-      });
-
-      let content = response.data;
-
-      if (response.success) {
-        const parsed = parseJson(content?.message?.content);
-        content = parsed?.dialogue || [];
-      } else {
-        console.error(response.data);
-        content = [];
-      }
-
-      console.log(content);
-
-      if (typeof onGenerate === "function") {
-        onGenerate(content);
-        console.log("from on generate: generated.");
-      }
-    } catch (error) {
-      console.log(`Ollama error: ${error.message}`);
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
+    onSubmit?.(userPrompt);
+    setUserPrompt("");
   };
 
   return (
-    <form>
-      <BorderBeam>
-        <InputGroup className="has-[[data-slot=input-group-control]:focus-visible]:border-transparent has-[[data-slot=input-group-control]:focus-visible]:ring-0">
+    <form
+      onSubmit={handleSubmit}
+      className="fixed bottom-2 left-0 z-40 w-full p-4"
+    >
+      <BorderBeam className="w-full">
+        <InputGroup className="w-full backdrop-blur-md has-[[data-slot=input-group-control]:focus-visible]:border-transparent has-[[data-slot=input-group-control]:focus-visible]:ring-0">
           <InputGroupTextarea
-            className="border-0 shadow-none focus-visible:ring-0 focus-visible:outline-none"
+            className="w-full border-0 shadow-none focus-visible:ring-0 focus-visible:outline-none"
             value={userPrompt}
-            onChange={(e) => setUserPrompt(e.target.value)}
-            placeholder="Ask the agent to create a scene."
-          ></InputGroupTextarea>
-          <input
-            type="number"
-            max={20}
-            min={2}
-            onChange={(e) => setDialogueAmount(e.target.value)}
-            value={dialogueAmount}
-          ></input>
-          <button onClick={generateScene} disabled={loading}>
-            {loading ? "Generating..." : "Senario"}
-          </button>
-          <button onClick={quickGenerateSenario} disabled={loading}>
-            {loading ? "Generating..." : "Quick Senario"}
-          </button>
+            onChange={(value) => setUserPrompt(value.target.value)}
+            placeholder="Ask the agent to create cards."
+          />
+          <InputGroupAddon align="block-end">
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button variant="outline" size="icon">
+                    <Menu />
+                  </Button>
+                }
+              />
+              <DropdownMenuContent>
+                <DropdownMenuGroup>
+                  <DropdownMenuItem onClick={onQuick}>
+                    <Zap />
+                    Quick Generate
+                  </DropdownMenuItem>
+                  <Popover>
+                    <PopoverTrigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          className="h-auto w-full cursor-default justify-start gap-2.5 rounded-2xl px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground dark:hover:bg-accent aria-expanded:text-accent-foreground"
+                        >
+                          <FilePlusCorner />
+                          Dialog Length
+                        </Button>
+                      }
+                    />
+                    <PopoverContent>
+                      <div className="flex flex-col gap-2">
+                        <h1>Dialog Length</h1>
+                        <div className="flex flex-row gap-2">
+                          <Input
+                            type="number"
+                            value={dialogueAmount}
+                            onChange={updateDialogueAmount}
+                            min={0}
+                            max={20}
+                            step={1}
+                            placeholder="0"
+                          ></Input>
+                          <Button
+                            size="icon-sm"
+                            onClick={() => {
+                              onDialogLength(dialogueAmount);
+                            }}
+                          >
+                            <Check />
+                          </Button>
+                        </div>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <ModelSelect></ModelSelect>
+            <InputGroupButton
+              type="submit"
+              variant="default"
+              size="icon-sm"
+              className="ml-auto"
+              disabled={!canSend}
+            >
+              <ArrowUpIcon />
+            </InputGroupButton>
+          </InputGroupAddon>
         </InputGroup>
       </BorderBeam>
     </form>

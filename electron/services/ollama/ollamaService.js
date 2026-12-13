@@ -52,6 +52,74 @@ function parseJson(content) {
   }
 }
 
+//the model likes to echo the "[Name: ...]" format it is given, so clean the speaker field up
+function sanitizeSpeakerName(value) {
+  let name = String(value ?? "").trim();
+
+  //unwrap the whole field if it is wrapped in brackets, e.g. "[Name: Ana, role: barista]"
+  const wrapped = name.match(/^[[({]\s*([\s\S]*?)\s*[\])}]$/);
+  if (wrapped) name = wrapped[1];
+
+  //drop a label anywhere in the field, e.g. "Name: Ana" / "Speaker - Ana"
+  name = name.replace(/\b(?:name|speaker|character)\s*[:：-]\s*/gi, "");
+
+  //drop a role annotation, e.g. "Ana, role: barista"
+  name = name.split(/,\s*(role|roles)\s*[:：]/i)[0];
+
+  return name.replace(/[\[\]{}()]/g, "").replace(/[:：]\s*$/, "").trim();
+}
+
+//themes are only used as a short topic hint, so force them down to one simple phrase
+function sanitizeTheme(value) {
+  if (typeof value !== "string") return "";
+
+  let theme = value
+    .replace(/```[\s\S]*?```/g, " ")
+    .split(/\r?\n/)[0]
+    .replace(/^\s*(?:theme|situation|scenario|setting|topic)\s*[:：-]\s*/i, "")
+    .replace(/^[\s>#*•\-–—\d.)]+/, "")
+    .replace(/["'`“”‘’]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  //keep it to one short clause: cut at the first break and cap the length
+  theme = theme.split(/[.;:!?,]/)[0].trim();
+  if (theme.length > 60) {
+    theme = theme
+      .slice(0, 60)
+      .split(" ")
+      .slice(0, -1)
+      .join(" ")
+      .trim();
+  }
+
+  return theme;
+}
+
+//keep the shape the client expects (ollama response with a JSON string in message.content)
+function normalizeSceneResponse(response) {
+  const parsed = parseJson(response?.message?.content);
+  if (!parsed || !Array.isArray(parsed.dialogue)) return response;
+
+  const dialogue = parsed.dialogue.map((line) => ({
+    ...line,
+    speaker: sanitizeSpeakerName(line?.speaker),
+    text: typeof line?.text === "string" ? line.text.trim() : line?.text,
+    translation:
+      typeof line?.translation === "string"
+        ? line.translation.trim()
+        : line?.translation,
+  }));
+
+  return {
+    ...response,
+    message: {
+      ...response.message,
+      content: JSON.stringify({ ...parsed, dialogue }),
+    },
+  };
+}
+
 //schemas
 const FLASHCARD_SCHEMA = (cardCount, target, home) => ({
   type: "object",
@@ -218,31 +286,35 @@ async function metaUserPrompt(userPrompt) {
 async function themeGeneration(words) {
   await fetchModel();
 
-  console.log("theme generator called:", words);
+  const vocabulary = typeof words === "string" ? words.trim() : "";
+  console.log("theme generator called:", vocabulary);
 
   try {
     const response = await ollama.chat({
       model,
       options: {
-        temperature: 0.8,
+        temperature: 0.3,
+        num_predict: 32,
       },
       messages: [
         {
           role: "system",
+          //the theme only seeds the next prompt, so it must stay small and concrete
           content:
-            "You are to generate a theme based off the words provided by the user, it MUST be specific to the words provided.",
+            "You name ONE simple, everyday situation for a beginner language conversation. Reply with ONLY that situation as a short phrase of 3 to 8 common words (for example: ordering coffee, buying train tickets, meeting a new neighbor). Do NOT explain, do NOT list options, do NOT use quotes, markdown, or a label like 'Theme:'.",
         },
         {
           role: "user",
           content:
-            words?.trim().length > 0
-              ? words
-              : "Generate a broad beginner-friendly vocabulary theme.",
+            vocabulary.length > 0
+              ? `Vocabulary words: ${vocabulary}\nName the simplest everyday situation where these words would come up.`
+              : "Name the simplest everyday situation for a beginner conversation.",
         },
       ],
     });
 
-    return { success: true, data: response.message.content };
+    const theme = sanitizeTheme(response?.message?.content);
+    return { success: theme.length > 0, data: theme || response?.message?.content };
   } catch (error) {
     return { success: false, data: error };
   }
@@ -410,7 +482,7 @@ async function handleSceneGeneration({
     );
 
     //language locking the system prompt
-    const localizedSystemPrompt = `${systemPrompt} \n LANGUAGE LOCK RULES: \n1. Every "speaker" and every "text" field MUST be written entirely in ${targetLang}. Do not use any english, pinyin, romanization, or phonetic guides here. \n2. Every "translation" field MUST be written entirely in ${homeLang} and must directly translate the "text" field. \n3. You must output exactly ${dialogueCount} lines of dialogue.`;
+    const localizedSystemPrompt = `${systemPrompt} \n LANGUAGE LOCK RULES: \n1. Every "text" field MUST be written entirely in ${targetLang}. Do NOT write any ${homeLang} words, translations, glosses, or explanations inside "text" — this includes the very first line. No english, pinyin, romanization, or pronunciation guides. \n2. Every "translation" field MUST be written entirely in ${homeLang} and must directly translate the "text" field. \n3. Every "speaker" field MUST contain ONLY the character's name. Do NOT wrap it in brackets or parentheses, and do NOT add "Name:", a role, a label, or a trailing colon. \n4. You must output exactly ${dialogueCount} lines of dialogue.`;
 
     // if the meta prompt is successful in generation we will use it otherwise we dont
     // adding the language to the prompt to prevent the model guessing language
@@ -454,7 +526,8 @@ async function handleSceneGeneration({
     const person1 = parsedNames?.names?.person1;
     const person2 = parsedNames?.names?.person2;
     if (person1?.name && person2?.name) {
-      userContent += `IMPORTANT: include the names of the speakers, make sure they play their roles: [Name: ${person1.name}, role: ${person1.role || ""}], [Name: ${person2.name}, role: ${person2.role || ""}]`;
+      //plain prose on purpose: the bracketed format was being copied into the "speaker" field
+      userContent += `\nIMPORTANT: the dialogue is spoken only by ${person1.name}${person1.role ? ` (${person1.role})` : ""} and ${person2.name}${person2.role ? ` (${person2.role})` : ""}. Both characters must speak at least once and stay in their roles. In each "speaker" field write only the character's name, exactly as given, with no brackets, labels, or role text.`;
     }
 
     console.log("****** user prompt: ", userContent);
@@ -482,7 +555,7 @@ async function handleSceneGeneration({
 
     console.log(response.done_reason);
 
-    return { success: true, data: response };
+    return { success: true, data: normalizeSceneResponse(response) };
   } catch (error) {
     return { success: false, data: error };
   }
@@ -514,68 +587,32 @@ async function handleQuickSceneGeneration({
     );
 
     //language locking the system prompt
-    const localizedSystemPrompt = `${systemPrompt} \n LANGUAGE LOCK RULES: \n1. Every "speaker" and every "text" field MUST be written entirely in ${targetLang}. Do not use any english, pinyin, romanization, or phonetic guides here. \n2. Every "translation" field MUST be written entirely in ${homeLang} and must directly translate the "text" field. \n3. You must output exactly ${dialogueCount} lines of dialogue.`;
+    const localizedSystemPrompt = `${systemPrompt} \n LANGUAGE LOCK RULES: \n1. Every "text" field MUST be written entirely in ${targetLang}. Do NOT write any ${homeLang} words, translations, glosses, or explanations inside "text" — this includes the very first line. No english, pinyin, romanization, or pronunciation guides. \n2. Every "translation" field MUST be written entirely in ${homeLang} and must directly translate the "text" field. \n3. Every "speaker" field MUST contain ONLY the character's name. Do NOT wrap it in brackets or parentheses, and do NOT add "Name:", a role, a label, or a trailing colon. \n4. You must output exactly ${dialogueCount} lines of dialogue.`;
 
-    // if the meta prompt is successful in generation we will use it otherwise we dont
-    // adding the language to the prompt to prevent the model guessing language
-    // adding a direct reference to scene to prevent any other generation system than scene
+    //quick path: one short theme, then straight to the dialogue.
+    //no meta-prompt rewriting and no separate name pass, both made the scene drift and drag.
     const theme = await themeGeneration(existingWords.join(", "));
-    //if the theme generation was successful use the theme, otherwise fall back to the deck words
-    const themeText = theme.success
-      ? String(theme.data || "")
-      : existingWords.join(", ");
-    const sceneTheme = themeText || "a general everyday conversation";
+    const sceneTheme =
+      (theme.success ? sanitizeTheme(String(theme.data || "")) : "") ||
+      "an everyday conversation";
 
-    const mUserPrompt = await metaUserPrompt(
-      `Generate a scene based off the theme: ${sceneTheme} LANGUAGE LOCK: ${targetLang}`,
-    );
+    const vocabHint = existingWords.slice(0, 12);
 
-    const optimizedPrompt = mUserPrompt.success ? mUserPrompt.data : sceneTheme;
-    let userContent = `Generate an approximately ${dialogueCount}-line dialogue based on this scenario: "${optimizedPrompt}".`;
-
-    if (existingWords.length > 0) {
-      userContent += `\nIMPORTANT: you must use these vocabulary words naturally. Do NOT force vocabulary that would make the conversation unnatural: ${existingWords.join(", ")}.`;
+    let userContent = `Write a short, simple conversation between exactly two people about this situation: ${sceneTheme}.\nKeep it concrete and everyday: short sentences, common words, no narration, no stage directions, and no explanations.`;
+    if (vocabHint.length > 0) {
+      userContent += `\nUse these words naturally where they fit: ${vocabHint.join(", ")}.`;
     }
+    userContent += `\nGive the two speakers short, simple names written in ${targetLang}, and have them alternate turns.`;
 
     console.log("########### TARGET LANGUAGE IS:", targetLang);
-    console.log("****** system prompt: ", systemPrompt);
-
-    //generate the names
-    const names = await ollama.chat({
-      model,
-      options: {
-        temperature: 0.3,
-      },
-      format: NAME_SCHEMA,
-      messages: [
-        {
-          role: "system",
-          content: `Generate ONLY the names and roles of people who will fit for the senario, it must be written in ${targetLang}. Do NOT include any pinyin, romanization, phonetics, or pronounciation guides.`,
-        },
-        {
-          role: "user",
-          content: optimizedPrompt,
-        },
-      ],
-    });
-
-    console.log("########################", names);
-
-    const parsedNames = parseJson(names?.message?.content);
-    console.log(parsedNames);
-    const person1 = parsedNames?.names?.person1;
-    const person2 = parsedNames?.names?.person2;
-    if (person1?.name && person2?.name) {
-      userContent += `IMPORTANT: include the names of the speakers, make sure they play their roles: [Name: ${person1.name}, role: ${person1.role || ""}], [Name: ${person2.name}, role: ${person2.role || ""}]`;
-    }
-
+    console.log("****** quick scene theme: ", sceneTheme);
     console.log("****** user prompt: ", userContent);
 
     //generating the dialogue
     const response = await ollama.chat({
       model,
       options: {
-        temperature: 1.0,
+        temperature: 0.6,
         num_ctx: 4096,
         num_predict: maxPredictionTokens,
       },
@@ -594,7 +631,7 @@ async function handleQuickSceneGeneration({
 
     console.log(response.done_reason);
 
-    return { success: true, data: response };
+    return { success: true, data: normalizeSceneResponse(response) };
   } catch (error) {
     return { success: false, data: error };
   }
