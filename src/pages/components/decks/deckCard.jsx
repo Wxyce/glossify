@@ -37,6 +37,7 @@ export function DeckCardOverlay({ deck }) {
 export default function DeckCard({ id, deck, onUpdate }) {
   const navigate = useNavigate();
 
+  const [practiceOpen, setPracticeOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
@@ -49,8 +50,8 @@ export default function DeckCard({ id, deck, onUpdate }) {
     transition,
   } = useSortable({
     id,
-    //dont let the card be dragged while its edit/delete modal is open
-    disabled: editOpen || deleteOpen,
+    //dont let the card be dragged while any of its modals is open
+    disabled: practiceOpen || editOpen || deleteOpen,
   });
 
   const style = {
@@ -72,8 +73,11 @@ export default function DeckCard({ id, deck, onUpdate }) {
       className="bg-secondary rounded-xl border border-border"
     >
       <div className="flex-col">
-        <Dialog>
-          <DialogTrigger className="no-underline hover:underline">
+        <Dialog open={practiceOpen} onOpenChange={setPracticeOpen}>
+          <DialogTrigger
+            className="no-underline hover:underline"
+            onPointerDown={(event) => event.stopPropagation()}
+          >
             {deck?.name}
           </DialogTrigger>
           <DialogContent>

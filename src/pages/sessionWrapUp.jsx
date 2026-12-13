@@ -1,6 +1,16 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { ConfettiSideCannons } from "./components/confetti";
+import { Spinner } from "@/components/ui/spinner";
+import { Button } from "@/components/ui/button";
+import {
+  CircleQuestionMark,
+  Clock,
+  Goal,
+  Home,
+  RotateCcw,
+  TriangleAlertIcon,
+} from "lucide-react";
 
 export function WrapUp() {
   const navigate = useNavigate();
@@ -51,7 +61,7 @@ export function WrapUp() {
       setCorrect(Number(session.correct) || 0);
       setTotal(Number(session.total) || 0);
       setLanguage(session.language || "");
-      setTime(Number(session.ended_at) || Number(session.started_at) || 0);
+      setTime(Number(session.ended_at) - Number(session.started_at) || 0);
     } catch (err) {
       console.error("failed to load session wrap up", err);
       setError("Could not load this study session.");
@@ -73,12 +83,15 @@ export function WrapUp() {
 
   //parsing the time into a readable format
   const parseTime = (value) => {
-    const seconds = Number(value);
+    if (!Number.isFinite(value) || value <= 0) return "—";
 
-    if (!Number.isFinite(seconds) || seconds <= 0) return "—";
+    const minutes = Math.floor(value / 60);
+    const seconds = Math.floor(value % 60);
 
-    const date = new Date(seconds * 1000);
-    return date.toLocaleDateString();
+    const paddedMinutes = String(minutes).padStart(2, "0");
+    const paddedSeconds = String(seconds).padStart(2, "0");
+
+    return `${paddedMinutes}:${paddedSeconds}`;
   };
 
   //parse accuracy
@@ -91,23 +104,58 @@ export function WrapUp() {
   };
 
   return (
-    <>
-      <button onClick={() => navigate("/")}>Decks</button>
+    <div className="flex flex-col items-center justify-center h-full w-full gap-8">
       {loading ? (
-        <p>loading session...</p>
+        <>
+          <div>
+            <Spinner />
+            <h1 className="shimmer">loading session...</h1>
+          </div>
+        </>
       ) : error ? (
-        <p>{error}</p>
+        <>
+          <div className="flex flex-row items-center justify-center gap-2">
+            <TriangleAlertIcon />
+            <p>{error}</p>
+          </div>
+        </>
       ) : (
         <>
-          <h1>session id: {sessionId}</h1>
-          <h1>deck id: {deckid}</h1>
-          <h1>
-            {correct} / {total} correct · {parseAccuracy(correct, total)} ·{" "}
-            {language} · {parseTime(time)}
-          </h1>
+          <div className="flex flex-col items-center justify-center gap-2">
+            <h1 className="text-lg">Studying session {sessionId} complete!</h1>
+            <h2 className="text-muted-foreground">
+              Amazing job studying {language}! lets review your progress.
+            </h2>
+          </div>
+          <div className="flex flex-col justify-center gap-4">
+            <div className="flex flex-row gap-2">
+              <Goal />
+              {parseAccuracy(correct, total)}
+            </div>
+            <div className="flex flex-row gap-2">
+              <CircleQuestionMark />
+              {total}
+            </div>
+            <div className="flex flex-row gap-2">
+              <Clock />
+              {parseTime(time)}
+            </div>
+          </div>
         </>
       )}
-      <button onClick={() => navigate(`/practice/${deckid}`)}>Redo</button>
-    </>
+      <div className="flex flex-row items-center justify-center gap-4">
+        <Button
+          variant="outline"
+          onClick={() => navigate(`/practice/${deckid}`)}
+        >
+          <RotateCcw />
+          Redo
+        </Button>
+        <Button onClick={() => navigate("/")}>
+          <Home />
+          Home
+        </Button>
+      </div>
+    </div>
   );
 }

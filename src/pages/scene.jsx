@@ -82,7 +82,6 @@ export function Scene() {
 
   return (
     <>
-      <button onClick={() => navigate("/")}>Decks</button>
       <SceneGenerator
         selectedLanguage={selectedLanguage.name}
         deckid={deckid}

@@ -303,16 +303,36 @@ async function handleGenerateFlashcards({
   return response;
 }
 
+async function handleQuickGeneratePrompt({ existingWords = [] } = {}) {
+  const words = existingWords.join(", ");
+  const userContent = `Generate flashcards based on vocabulary related to the existing deck. Vocabulary = ${words}`;
+
+  try {
+    const theme = await themeGeneration(words);
+    //if the theme generation was successful use the theme, otherwise fall back to the deck words
+    const themeText = theme.success ? String(theme.data || "") : words;
+
+    const mUserPrompt = await metaUserPrompt(
+      `Generate flashcards based off the theme: ${themeText || "a general beginner-friendly vocabulary theme"}`,
+    );
+
+    return mUserPrompt.success ? mUserPrompt.data : userContent;
+  } catch (error) {
+    console.error("handleQuickGeneratePrompt failed:", error);
+    return userContent;
+  }
+}
+
 async function handleQuickGenerateFlashcards({
   count,
   targetLang = DEFAULT_TARGET_LANG,
   homeLang = DEFAULT_HOME_LANG,
   existingWords = [],
+  quickPrompt,
 }) {
   await fetchModel();
 
   const cardCount = parseInt(count, 10) || 2;
-  let userContent = `Generate ${cardCount} flashcards based on vocabulary related to the existing deck.`;
 
   const systemPrompt = await loadSystemPrompt(
     "flashcard.txt",
@@ -325,16 +345,14 @@ async function handleQuickGenerateFlashcards({
 
   //language locking the system prompt
 
-  const theme = await themeGeneration(existingWords.join(", "));
-  //if the theme generation was successful just the theme from the theme generation, if not just use the words
-  const mUserPrompt = theme.success
-    ? await metaUserPrompt(
-        `Generate flashcards based off the theme: ${theme.data}`,
-      )
-    : await metaUserPrompt(
-        `Generate flashcards based off the theme in these words: ${existingWords.join(", ")}`,
-      );
-  userContent = mUserPrompt.success ? mUserPrompt.data : userContent;
+  const quickPromptText =
+    typeof quickPrompt === "string"
+      ? quickPrompt
+      : quickPrompt?.data || quickPrompt?.message?.content || "";
+
+  let userContent =
+    quickPromptText ||
+    `Generate flashcards based on vocabulary related to the existing deck. Vocabulary = ${existingWords.join(", ")}`;
 
   if (existingWords.length > 0) {
     userContent += `\nIMPORTANT: do not generate any of the following vocabulary: ${existingWords.join(", ")}.`;
@@ -634,6 +652,7 @@ async function handleSentenceGeneration({
 module.exports = {
   metaUserPrompt,
   handleGenerateFlashcards,
+  handleQuickGeneratePrompt,
   handleQuickGenerateFlashcards,
   handleSceneGeneration,
   handleQuickSceneGeneration,

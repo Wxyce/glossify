@@ -42,6 +42,8 @@ contextBridge.exposeInMainWorld("api", {
   //generating
   generateFlashCards: (flashcard) =>
     ipcRenderer.invoke("generateFlashCards", flashcard),
+  handleQuickGeneratePrompt: (flashcard) =>
+    ipcRenderer.invoke("handleQuickGeneratePrompt", flashcard),
   handleQuickGenerateFlashcards: (flashcard) =>
     ipcRenderer.invoke("handleQuickGenerateFlashcards", flashcard),
   handleSceneGeneration: (scene) =>

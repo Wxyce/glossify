@@ -53,16 +53,22 @@ export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
     }
   };
 
+  const getBlacklist = async () => {
+    const cards = await window.api.getCardsFromDeck(deckId);
+    setExistingWords(cards);
+    const blackListWords = Array.isArray(cards)
+      ? cards.map((card) => card.word).filter(Boolean)
+      : [];
+    console.log("blacklissted words:", blackListWords);
+
+    return blackListWords;
+  };
+
   const generateCards = async (userPrompt) => {
     setGenerating(true);
 
     try {
-      const cards = await window.api.getCardsFromDeck(deckId);
-      setExistingWords(cards);
-      const blackListWords = Array.isArray(cards)
-        ? cards.map((card) => card.word).filter(Boolean)
-        : [];
-      console.log("blacklissted words:", blackListWords);
+      const blackListWords = await getBlacklist();
 
       const response = await window.api.generateFlashCards({
         prompt: userPrompt,
@@ -91,17 +97,29 @@ export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
     }
   };
 
-  const quickGenerate = async () => {
+  const generateQuickPrompt = async () => {
+    const blackListWords = await getBlacklist();
+
+    //create a user message first then pass that through the quick generation of flashcards
+    const quickPrompt = await window.api.handleQuickGeneratePrompt({
+      existingWords: blackListWords,
+    });
+    const quickPromptContent =
+      typeof quickPrompt === "string"
+        ? quickPrompt
+        : quickPrompt?.message?.content;
+
+    if (!quickPromptContent) {
+      throw new Error("Quick prompt generation returned no content");
+    }
+
+    return quickPromptContent;
+  };
+
+  const quickGenerateCards = async (quickPrompt) => {
     setGenerating(true);
     try {
-      const cards = await window.api.getCardsFromDeck(deckId);
-      setExistingWords(cards);
-
-      //blacklisting words
-      const blackListWords = Array.isArray(cards)
-        ? cards.map((card) => card.word).filter(Boolean)
-        : [];
-      console.log("blacklissted words:", blackListWords);
+      const blackListWords = await getBlacklist();
 
       //using existing cards to generate cards based off them
       const response = await window.api.handleQuickGenerateFlashcards({
@@ -109,6 +127,7 @@ export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
         targetLang: selectedLanguage,
         homeLang: homeLanguage,
         existingWords: blackListWords,
+        quickPrompt: quickPrompt,
       });
       const content = response?.message?.content;
 
@@ -125,6 +144,27 @@ export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
     } finally {
       setGenerating(false);
     }
+  };
+
+  const quickGenerate = async () => {
+    const prompt = await generateQuickPrompt();
+
+    if (!prompt) {
+      return "error quick generating prompt";
+    }
+
+    addUserMessage(prompt);
+
+    const cards = await quickGenerateCards(prompt);
+    const cardsMessage = parseCards(cards);
+
+    let outputMessage = {
+      role: "output",
+      message: cards,
+      cards: cardsMessage,
+    };
+
+    addMessage(outputMessage);
   };
 
   const acceptCards = async (index) => {
@@ -171,11 +211,15 @@ export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
     setHandledMessages((prev) => ({ ...prev, [index]: "declined" }));
   };
 
+  const addUserMessage = (message) => {
+    let newMessage = { role: "user", message: message };
+    addMessage(newMessage);
+  };
+
   const submitMessage = async (message) => {
     //adds a message to the messages
     //checks for ai output before allowing user to send another message
-    let newMessage = { role: "user", message: message };
-    addMessage(newMessage);
+    addUserMessage(message);
 
     //call ollama
     const cards = await generateCards(message);
@@ -189,6 +233,8 @@ export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
 
     addMessage(outputMessage);
   };
+
+  //quick generation function
 
   return (
     <>
@@ -303,7 +349,10 @@ export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
         </MessageScroller>
         <PromptInput
           onSubmit={submitMessage}
+          onQuick={quickGenerate}
           generating={generating}
+          cardAmount={numCards}
+          onAmount={setNumCards}
         ></PromptInput>
       </MessageScrollerProvider>
     </>

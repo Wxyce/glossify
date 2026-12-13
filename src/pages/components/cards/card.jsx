@@ -3,14 +3,14 @@ import { useHotkeys } from "react-hotkeys-hook";
 
 import { Sentence } from "./sentence";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, X } from "lucide-react";
 
 const DIRECTION = Object.freeze({
   NEXT: "next",
   PREV: "prev",
 });
 
-export function Card({ front, back, cardStep, correct, language, sentence }) {
+export function Card({ front, back, cardStep, correct, sentence }) {
   const [flipped, setFlipped] = useState(false);
   const gradingRef = useRef(false);
 
@@ -75,7 +75,7 @@ export function Card({ front, back, cardStep, correct, language, sentence }) {
         size="icon"
         onClick={() => handleStepping(DIRECTION.PREV)}
       >
-        <ChevronLeft />
+        {flipped ? <X /> : <ChevronLeft />}
       </Button>
 
       <div
@@ -112,7 +112,7 @@ export function Card({ front, back, cardStep, correct, language, sentence }) {
         size="icon"
         onClick={() => handleStepping(DIRECTION.NEXT)}
       >
-        <ChevronRight />
+        {flipped ? <Check /> : <ChevronRight />}
       </Button>
     </div>
   );

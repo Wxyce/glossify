@@ -171,6 +171,16 @@ ipcMain.handle("generateFlashCards", async (_event, flashcard) => {
   }
 });
 
+ipcMain.handle("handleQuickGeneratePrompt", async (_event, flashcard) => {
+  try {
+    const output = await ollamaService.handleQuickGeneratePrompt(flashcard);
+    return output;
+  } catch (error) {
+    console.error("error quick generating prompt", error);
+    throw error;
+  }
+});
+
 ipcMain.handle("handleQuickGenerateFlashcards", async (_event, flashcard) => {
   try {
     const output = await ollamaService.handleQuickGenerateFlashcards(flashcard);

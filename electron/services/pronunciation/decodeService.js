@@ -12,10 +12,28 @@ function getFile(fileName) {
 }
 
 function loadVocab() {
+  if (vocab) return vocab;
+
   const vocabPath = getFile("vocab.json");
   vocab = JSON.parse(fs.readFileSync(vocabPath, "utf-8"));
   idToToken = Object.fromEntries(
     Object.entries(vocab).map(([token, id]) => [id, token]),
+  );
+
+  return vocab;
+}
+
+function getVocab() {
+  return loadVocab();
+}
+
+function isSpecialToken(token) {
+  return (
+    token === "<pad>" ||
+    token === "<s>" ||
+    token === "</s>" ||
+    token === "<unk>" ||
+    token === "??"
   );
 }
 
@@ -52,7 +70,7 @@ function tensorToFrames(tensor) {
 }
 
 function decodeCTC(frames) {
-  vocab = loadVocab();
+  loadVocab();
 
   const tokens = [];
   let previous = null;
@@ -60,27 +78,38 @@ function decodeCTC(frames) {
   for (const frame of frames) {
     const id = argmax(frame);
 
+    //blank token, keep it as the previous id so repeated phonemes collapse
     if (id === 0) {
       previous = id;
       continue;
     }
 
     if (id !== previous) {
-      tokens.push(idToToken[id]);
+      const token = idToToken[id];
+
+      if (token && !isSpecialToken(token)) {
+        tokens.push(token);
+      }
     }
 
     previous = id;
   }
 
-  return tokens.join(" ");
+  return tokens;
 }
 
 function decode(inference) {
   const frames = tensorToFrames(inference.logits);
-  const phonemes = decodeCTC(frames);
+  const tokens = decodeCTC(frames);
 
-  console.log("detected phonemes:", phonemes);
-  return phonemes;
+  return {
+    tokens,
+    text: tokens.join(" "),
+  };
 }
 
-module.exports = { decode };
+module.exports = {
+  decode,
+  getVocab,
+  loadVocab,
+};

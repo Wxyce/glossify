@@ -1,27 +1,17 @@
 const ort = require("onnxruntime-node");
 const { WaveFile } = require("wavefile");
-const database = require("../database/database.js");
-
-console.log("ORT VALUE:");
-console.log(ort);
-
-console.log("ORT KEYS:");
-console.log(Object.keys(ort));
-
 const fs = require("fs");
-const wav = require("wav-decoder");
-
 const path = require("path");
 const { app } = require("electron");
 
-const { decode } = require("./decodeService");
-const { scorePronunciation } = require("./scoringService");
+const database = require("../database/database.js");
+const { decode, getVocab } = require("./decodeService");
+const alignment = require("./alignmentService");
 const { generateTTS } = require("../tts.js");
-const { buffer } = require("stream/consumers");
+const g2p = require("./g2pService.cjs");
 
 let session = null;
 
-//helpers
 function getFile(fileName) {
   return app.isPackaged
     ? path.join(process.resourcesPath, "model", fileName)
@@ -29,47 +19,20 @@ function getFile(fileName) {
 }
 
 async function getSession() {
-  if (!session) {
-    const modelPath = getFile("model.onnx");
-    console.log("exists:", fs.existsSync(modelPath));
+  if (session) return session;
 
-    try {
-      session = await ort.InferenceSession.create(modelPath);
-      console.log("ONNX loaded successfully");
-    } catch (error) {
-      console.error("ONNX loading failed");
-      console.error("name:", error.name);
-      console.error("message:", error.message);
-      console.error("stack:", error.stack);
+  const modelPath = getFile("model.onnx");
 
-      throw error;
-    }
+  if (!fs.existsSync(modelPath)) {
+    throw new Error(`Pronunciation model not found at ${modelPath}`);
   }
+
+  session = await ort.InferenceSession.create(modelPath);
+  return session;
 }
 
 function createTensor(audio) {
   return new ort.Tensor("float32", audio, [1, audio.length]);
-}
-
-async function processPronunciation(audio, text, langCode) {
-  await getSession();
-
-  //generating user said audio to phoneme
-  const input = createTensor(audio);
-  const result = await session.run({ input_values: input });
-
-  //debug to see inputs and outputs
-  console.log("Inputs for model:", session.inputNames);
-  console.log("Outputs for model:", session.outputNames);
-
-  const phonemesAudio = decode(result);
-  const phonemeTarget = await phonemizeTarget(text, langCode);
-
-  //scoring the phonemized target with the phonemized audio
-  console.log("i am now passing through", phonemeTarget);
-  const score = await scorePronunciation(phonemesAudio, phonemeTarget);
-
-  return score;
 }
 
 function bufferToFloat32(wavBuffer) {
@@ -82,12 +45,24 @@ function bufferToFloat32(wavBuffer) {
   return channelData;
 }
 
-async function phonemizeTarget(text, langCode) {
-  await getSession();
+function tokensFromCachedPhoneme(phoneme) {
+  if (!phoneme) return [];
 
-  //check for if the buffer is inside of the database
+  if (Array.isArray(phoneme)) return phoneme.filter(Boolean);
+
+  return String(phoneme)
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+//last resort: synthesize the target with EdgeTTS and read the phonemes back
+//with the same model. Only used when local g2p is unavailable.
+async function phonemizeTargetFromAudio(text, langCode) {
+  const activeSession = await getSession();
+
   const ttsCache = await database.getTTSCache({
-    text: text,
+    text,
     language: langCode,
   });
 
@@ -98,11 +73,19 @@ async function phonemizeTarget(text, langCode) {
     ttsBuffer = ttsCache.buffer;
     ttsCacheId = ttsCache.id;
 
-    //if the phoneme is found we return it instead of running the rest of the code to make a phoneme
-    if (ttsCache.phoneme) return ttsCache.phoneme;
+    const cachedTokens = tokensFromCachedPhoneme(ttsCache.phoneme);
+
+    if (cachedTokens.length) {
+      return {
+        tokens: cachedTokens,
+        ipa: cachedTokens.join(" "),
+        source: "tts-cache",
+      };
+    }
   } else {
-    //retrying once if the first synthesis fails
+    //retry once because EdgeTTS occasionally returns an empty response
     let result = await generateTTS(text, langCode);
+
     if (!result.success) {
       result = await generateTTS(text, langCode);
     }
@@ -121,28 +104,92 @@ async function phonemizeTarget(text, langCode) {
     throw new Error("No TTS audio available for phoneme scoring");
   }
 
-  //turning the buffer into float 32
   const float32 = bufferToFloat32(ttsBuffer);
-  const input = createTensor(float32);
-  const result = await session.run({ input_values: input });
+  const result = await activeSession.run({
+    input_values: createTensor(float32),
+  });
 
-  //debug to see inputs and outputs
-  console.log("Inputs for model:", session.inputNames);
-  console.log("Outputs for model:", session.outputNames);
-
-  const phonemesAudio = decode(result);
+  const { tokens } = decode(result);
+  const ipa = tokens.join(" ");
 
   if (ttsCacheId != null) {
     await database.updateTTSCachePhoneme({
-      phoneme: phonemesAudio,
+      phoneme: ipa,
       key: ttsCacheId,
     });
   }
 
-  return phonemesAudio;
+  return {
+    tokens,
+    ipa,
+    source: "tts",
+  };
+}
+
+async function getTargetPhonemes(text, langCode) {
+  try {
+    return await g2p.getTargetPhonemes(text, langCode);
+  } catch (error) {
+    console.error(
+      "[pronunciation] local g2p failed, falling back to tts:",
+      error.message,
+    );
+  }
+
+  try {
+    return await phonemizeTargetFromAudio(text, langCode);
+  } catch (error) {
+    console.error(
+      "[pronunciation] tts fallback failed, cannot grade target:",
+      error.message,
+    );
+    return null;
+  }
+}
+
+async function processPronunciation(audio, text, langCode) {
+  const activeSession = await getSession();
+
+  //user audio -> phonemes
+  const input = createTensor(audio);
+  const result = await activeSession.run({ input_values: input });
+  const { tokens: spokenTokens } = decode(result);
+
+  //target text -> phonemes, fully offline unless the local path fails
+  const target = await getTargetPhonemes(text, langCode);
+
+  if (!target || !target.tokens?.length) {
+    return {
+      score: null,
+      graded: false,
+      matched: false,
+      spokenPhonemes: spokenTokens.join(" "),
+      targetPhoneme: "",
+      targetSource: null,
+      message: "could not determine the target pronunciation",
+    };
+  }
+
+  //align the target against the model's posteriors instead of comparing hard
+  //decoded strings, so accent/inventory differences do not fail a good attempt
+  const score = alignment.scorePronunciation(
+    result.logits,
+    target.tokens,
+    langCode,
+    getVocab(),
+  );
+
+  return {
+    ...score,
+    spokenPhonemes: spokenTokens.join(" "),
+    targetPhoneme: target.tokens.join(" "),
+    targetSource: target.source,
+    targetIpa: target.ipa,
+  };
 }
 
 module.exports = {
   getFile,
   processPronunciation,
+  getTargetPhonemes,
 };

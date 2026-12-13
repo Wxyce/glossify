@@ -1,3 +1,5 @@
+import { InputGroup, InputGroupTextarea } from "@/components/ui/input-group";
+import BorderBeam from "border-beam";
 import React, { useEffect, useMemo, useState } from "react";
 
 function parseJson(content) {
@@ -106,25 +108,30 @@ export function SceneGenerator({
   };
 
   return (
-    <div id="sceneGenerator">
-      <textarea
-        id="prompt-area"
-        value={userPrompt}
-        onChange={(e) => setUserPrompt(e.target.value)}
-      ></textarea>
-      <input
-        type="number"
-        max={20}
-        min={2}
-        onChange={(e) => setDialogueAmount(e.target.value)}
-        value={dialogueAmount}
-      ></input>
-      <button onClick={generateScene} disabled={loading}>
-        {loading ? "Generating..." : "Senario"}
-      </button>
-      <button onClick={quickGenerateSenario} disabled={loading}>
-        {loading ? "Generating..." : "Quick Senario"}
-      </button>
-    </div>
+    <form>
+      <BorderBeam>
+        <InputGroup className="has-[[data-slot=input-group-control]:focus-visible]:border-transparent has-[[data-slot=input-group-control]:focus-visible]:ring-0">
+          <InputGroupTextarea
+            className="border-0 shadow-none focus-visible:ring-0 focus-visible:outline-none"
+            value={userPrompt}
+            onChange={(e) => setUserPrompt(e.target.value)}
+            placeholder="Ask the agent to create a scene."
+          ></InputGroupTextarea>
+          <input
+            type="number"
+            max={20}
+            min={2}
+            onChange={(e) => setDialogueAmount(e.target.value)}
+            value={dialogueAmount}
+          ></input>
+          <button onClick={generateScene} disabled={loading}>
+            {loading ? "Generating..." : "Senario"}
+          </button>
+          <button onClick={quickGenerateSenario} disabled={loading}>
+            {loading ? "Generating..." : "Quick Senario"}
+          </button>
+        </InputGroup>
+      </BorderBeam>
+    </form>
   );
 }

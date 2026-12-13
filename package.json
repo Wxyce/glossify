@@ -22,17 +22,18 @@
     "@tanstack/react-table": "^9.3.1",
     "audio-decode": "^3.11.5",
     "better-sqlite3": "^12.11.1",
+    "border-beam": "^1.4.1",
     "canvas-confetti": "^1.9.4",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "edge-tts-universal": "^1.4.0",
     "electron-store": "^11.0.2",
-    "fast-levenshtein": "^3.0.0",
+    "espeak-ng": "^1.0.2",
+    "kuromoji": "^0.1.2",
     "lucide-react": "^1.39.0",
     "motion": "^12.42.0",
     "ollama": "^0.6.3",
     "onnxruntime-node": "^1.24.3",
-    "phonemizer": "^1.2.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hotkeys-hook": "^5.3.3",
@@ -88,6 +89,10 @@
           "**/*"
         ]
       }
+    ],
+    "asarUnpack": [
+      "node_modules/espeak-ng/**",
+      "node_modules/kuromoji/dict/**"
     ],
     "win": {
       "target": [

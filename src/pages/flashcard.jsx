@@ -218,8 +218,13 @@ export function Flashcards() {
   const handlePronunciation = async (pronunciation) => {
     if (!pronunciation?.success) return;
 
-    //see the score, the threshold for being correct is 70%
-    await recordPractice((pronunciation.data?.score ?? 0) >= 0.7);
+    const data = pronunciation.data;
+
+    //if the target phonemes could not be determined, don't punish the card
+    if (!data || data.graded === false || data.score == null) return;
+
+    //the alignment service already applies the calibrated threshold
+    await recordPractice(data.matched ?? data.score >= 0.45);
   };
 
   if (loading) {

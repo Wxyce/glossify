@@ -1,7 +1,13 @@
 import { useHotkeys } from "react-hotkeys-hook";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Mic, MicOff } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+} from "@/components/ui/tooltip";
+import { Check, Mic, MicOff, X } from "lucide-react";
 
 const audioConstraints = {
   audio: {
@@ -12,6 +18,78 @@ const audioConstraints = {
   },
 };
 
+//same pass threshold used by the alignment scorer
+const PASS_SCORE = 0.45;
+
+function PronunciationScore({ result }) {
+  if (!result?.success || !result.data) return null;
+
+  const {
+    score,
+    graded,
+    matched,
+    spokenPhonemes,
+    targetPhoneme,
+    perPhoneme,
+  } = result.data;
+
+  //the target could not be phonemized, so there is no meaningful score
+  if (graded === false || score == null) {
+    return (
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Badge
+              variant="outline"
+              className="absolute -top-7 left-1/2 -translate-x-1/2 text-muted-foreground"
+            >
+              not graded
+            </Badge>
+          }
+        />
+        <TooltipContent side="top">
+          Could not determine the target pronunciation.
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
+
+  const percent = Math.round(score * 100);
+  const passed = matched ?? score >= PASS_SCORE;
+
+  const targetParts = String(targetPhoneme || "")
+    .split(/\s+/)
+    .filter(Boolean);
+  const weakPhonemes = targetParts.filter(
+    (phoneme, index) => (perPhoneme?.[index] ?? 1) < 0.3,
+  );
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Badge
+            variant={passed ? "default" : "destructive"}
+            className="absolute -top-7 left-1/2 -translate-x-1/2"
+          >
+            {passed ? <Check /> : <X />}
+            {percent}%
+          </Badge>
+        }
+      />
+      <TooltipContent side="top" className="flex-col items-start gap-0.5">
+        <span>You: {spokenPhonemes || "—"}</span>
+        <span>Target: {targetPhoneme || "—"}</span>
+        {weakPhonemes.length > 0 && (
+          <span className="text-destructive">
+            Weak: {weakPhonemes.join(" ")}
+          </span>
+        )}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
 export function Recording({
   selectedLanguage,
   onFinished,
@@ -19,8 +97,14 @@ export function Recording({
   onMicrophoneStream,
 }) {
   const [isRecording, setRecording] = useState(false);
+  const [result, setResult] = useState(null);
   const recorderRef = useRef(null);
   const chunksRef = useRef([]);
+
+  //a new word should not keep the previous attempt's score
+  useEffect(() => {
+    setResult(null);
+  }, [word]);
 
   //timer logic for the hold threshold
   const holdTimeoutRef = useRef(null);
@@ -33,6 +117,8 @@ export function Recording({
       recorderRef.current?.stop();
       return;
     }
+
+    setResult(null);
 
     let stream = null;
 
@@ -95,13 +181,13 @@ export function Recording({
 
           const audioData = renderedBuffer.getChannelData(0);
 
-          const result = await window.api.processPronunciation({
+          const pronunciation = await window.api.processPronunciation({
             audioBuffer: audioData,
             text: word,
             langCode: selectedLanguage,
           });
-          console.log(result);
-          onFinished(result);
+          setResult(pronunciation);
+          onFinished(pronunciation);
         } catch (error) {
           console.error("failed to process recording", error);
         }
@@ -156,8 +242,11 @@ export function Recording({
   );
 
   return (
-    <Button variant="outline" size="icon" onClick={handleRecording}>
-      {isRecording ? <MicOff /> : <Mic />}
-    </Button>
+    <div className="relative">
+      <Button variant="outline" size="icon" onClick={handleRecording}>
+        {isRecording ? <MicOff /> : <Mic />}
+      </Button>
+      <PronunciationScore result={result} />
+    </div>
   );
 }

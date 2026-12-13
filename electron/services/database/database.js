@@ -44,6 +44,17 @@ function initDatabase() {
           phoneme TEXT NOT NULL,
           buffer BLOB NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS g2p_cache (
+          text TEXT NOT NULL,
+          lang TEXT NOT NULL,
+          voice TEXT NOT NULL,
+          version INTEGER NOT NULL DEFAULT 1,
+          tokens TEXT NOT NULL,
+          ipa TEXT,
+          created_at INTEGER NOT NULL DEFAULT (unixepoch('now')),
+          PRIMARY KEY (text, lang, voice, version)
+        );
         
         CREATE TABLE IF NOT EXISTS cards (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -313,6 +324,46 @@ async function updateTTSCachePhoneme({ phoneme, key }) {
   return statement.run(phoneme, key);
 }
 
+//g2p_cache
+async function getG2PCache({ text, language, voice, version }) {
+  const statement = db.prepare(
+    "SELECT tokens, ipa FROM g2p_cache WHERE text = ? AND lang = ? AND voice = ? AND version = ? LIMIT 1",
+  );
+  const row = statement.get(text, language, voice, version);
+
+  if (!row) {
+    return { found: false };
+  }
+
+  let tokens = [];
+
+  try {
+    tokens = JSON.parse(row.tokens);
+  } catch {
+    tokens = [];
+  }
+
+  return {
+    found: true,
+    tokens: Array.isArray(tokens) ? tokens : [],
+    ipa: row.ipa,
+  };
+}
+
+async function createG2PCache({ text, language, voice, version, tokens, ipa }) {
+  const statement = db.prepare(
+    "INSERT OR REPLACE INTO g2p_cache (text, lang, voice, version, tokens, ipa) VALUES (?, ?, ?, ?, ?, ?)",
+  );
+  return statement.run(
+    text,
+    language,
+    voice,
+    version,
+    JSON.stringify(tokens),
+    ipa,
+  );
+}
+
 module.exports = {
   getDatabase,
   getDatabaseFilePath,
@@ -341,4 +392,6 @@ module.exports = {
   getTTSCache,
   createTTSCache,
   updateTTSCachePhoneme,
+  getG2PCache,
+  createG2PCache,
 };
