@@ -8,16 +8,34 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  Line,
+  LineChart,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import { TypeTabBar } from "./components/stats/typetabbar";
+
+const chartConfig = {
+  accuracy: {
+    label: "Accuracy",
+  },
+  total: {
+    label: "Total Questions",
+  },
+};
 
 export function Stats() {
   const navigate = useNavigate();
 
   const [timePeriod, setTimePeriod] = useState(0);
   const [selectedLanguage, setSelectedLanguage] = useState(LANGUAGES[0]);
+  const [activeChart, setActiveChart] = useState("accuracy");
   const [selectedStats, setSelectedStats] = useState([]);
   const [displayStats, setDisplayStats] = useState([]);
 
@@ -44,158 +62,94 @@ export function Stats() {
     return jsDate;
   };
 
+  //accuracy is plotted as a percentage rounded to one decimal place
+  const toAccuracyPercent = (correct, total) => {
+    if (!total) return 0;
+    return Math.round((correct / total) * 1000) / 10;
+  };
+
+  //merges sessions that land on the same x axis value, keeping accuracy weighted
+  const addDataPoint = (points, date, total, correct) => {
+    const existing = points.get(date);
+    const nextTotal = (existing?.total ?? 0) + total;
+    const nextCorrect = (existing?.correct ?? 0) + correct;
+
+    points.set(date, {
+      date,
+      total: nextTotal,
+      correct: nextCorrect,
+      accuracy: toAccuracyPercent(nextCorrect, nextTotal),
+    });
+  };
+
   //x axis
   //turning the current stats to something that is able to be displayed by recharts, ie changing the date to a correct format
   const createTodayData = (data) => {
-    let finalDisplay = [];
-    //go through all the data to reformat the date to something for the day (time)
-    for (const d of data) {
-      const date = toDate(d["ended_at"]);
-      const formatted_date = new Date(date).toLocaleTimeString("en-US", {
+    const finalDisplay = data.map((d) => {
+      const formattedDate = toDate(d["ended_at"]).toLocaleTimeString("en-US", {
         hour: "numeric",
         minute: "2-digit",
         hour12: true,
       });
-      console.log(formatted_date);
 
-      //next is formatting the accuracy and also the total
-      const total = d["total"];
-      const correct = d["correct"];
+      return {
+        date: formattedDate,
+        total: d["total"],
+        accuracy: toAccuracyPercent(d["correct"], d["total"]),
+      };
+    });
 
-      //finally append it to the display
-      finalDisplay.push({
-        date: formatted_date,
-        total: total,
-        correct: correct,
-      });
-    }
     setDisplayStats(finalDisplay);
-    console.log(finalDisplay);
   };
 
   const createWeekData = (data) => {
-    let finalDisplay = [];
-    let dateData = new Map();
+    const dateData = new Map();
+
     //go through all of the data to reformat the date to something for the week (by day)
     for (const d of data) {
-      const date = toDate(d["ended_at"]);
-      const formatted_date = new Date(date).toLocaleDateString("en-US", {
+      const formattedDate = toDate(d["ended_at"]).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
       });
-      console.log(formatted_date);
 
-      //next is formatting the accuracy and also the total
-      const total = d["total"];
-      const correct = d["correct"];
-
-      //formatting the accuracy and also total, however if that date already exists add it on
-      if (dateData.has(formatted_date)) {
-        const date_data = dateData.get(formatted_date);
-        const new_data = {
-          date: formatted_date,
-          total: date_data["total"] + total,
-          correct: date_data["correct"] + correct,
-        };
-        dateData.set(formatted_date, new_data);
-      } else {
-        const date_data = {
-          date: formatted_date,
-          total: total,
-          correct: correct,
-        };
-        console.log("set a new date", date_data);
-        dateData.set(formatted_date, date_data);
-      }
+      //if that date already exists the helper adds the session onto it
+      addDataPoint(dateData, formattedDate, d["total"], d["correct"]);
     }
-    //turn map to array setting it as final_display
-    finalDisplay = Array.from(dateData.values());
-    console.log(dateData);
-    console.log("final display from week data: ", finalDisplay);
-    setDisplayStats(finalDisplay);
+
+    setDisplayStats(Array.from(dateData.values()));
   };
 
   const createMonthData = (data) => {
-    let finalDisplay = [];
-    let dateData = new Map();
+    const dateData = new Map();
 
     //go through all of the data to reformat the date to something for the month (by day)
     for (const d of data) {
-      const date = toDate(d["ended_at"]);
-      const formatted_date = new Date(date).toLocaleDateString("en-US", {
+      const formattedDate = toDate(d["ended_at"]).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
       });
-      console.log(formatted_date);
 
-      //next is formatting the accuracy and also the total
-      const total = d["total"];
-      const correct = d["correct"];
-
-      //formatting the accuracy and also total, however if that date already exists add it on
-      if (dateData.has(formatted_date)) {
-        const date_data = dateData.get(formatted_date);
-        const new_data = {
-          date: formatted_date,
-          total: date_data["total"] + total,
-          correct: date_data["correct"] + correct,
-        };
-        dateData.set(formatted_date, new_data);
-      } else {
-        const date_data = {
-          date: formatted_date,
-          total: total,
-          correct: correct,
-        };
-        dateData.set(formatted_date, date_data);
-      }
+      //if that date already exists the helper adds the session onto it
+      addDataPoint(dateData, formattedDate, d["total"], d["correct"]);
     }
-    //turn map to array setting it as final_display
-    finalDisplay = Array.from(dateData.values());
-    console.log(dateData);
-    console.log("final display from month data: ", finalDisplay);
-    setDisplayStats(finalDisplay);
+
+    setDisplayStats(Array.from(dateData.values()));
   };
 
   const createYearData = (data) => {
-    let finalDisplay = [];
-    let dateData = new Map();
+    const dateData = new Map();
 
     //go through all of the data to reformat the date to something for the year (by month)
     for (const d of data) {
-      const date = toDate(d["ended_at"]);
-      const formatted_date = new Date(date).toLocaleDateString("en-US", {
+      const formattedDate = toDate(d["ended_at"]).toLocaleDateString("en-US", {
         month: "short",
       });
-      console.log(formatted_date);
 
-      //next is formatting the accuracy and also the total
-      const total = d["total"];
-      const correct = d["correct"];
-
-      //formatting the accuracy and also total, however if that date already exists add it on
-      if (dateData.has(formatted_date)) {
-        const date_data = dateData.get(formatted_date);
-        const new_data = {
-          date: formatted_date,
-          total: date_data["total"] + total,
-          correct: date_data["correct"] + correct,
-        };
-        dateData.set(formatted_date, new_data);
-      } else {
-        const date_data = {
-          date: formatted_date,
-          total: total,
-          correct: correct,
-        };
-        dateData.set(formatted_date, date_data);
-      }
+      //if that month already exists the helper adds the session onto it
+      addDataPoint(dateData, formattedDate, d["total"], d["correct"]);
     }
-    //turn map to array setting it as final_display
-    finalDisplay = Array.from(dateData.values());
-    console.log(dateData);
-    console.log("final display from year data: ", finalDisplay);
-    setDisplayStats(finalDisplay);
+
+    setDisplayStats(Array.from(dateData.values()));
   };
 
   const createAllTimeData = (data) => {
@@ -214,8 +168,6 @@ export function Stats() {
     //turning the difference to days
     const difference = Math.abs(min_date - max_date) / ONE_DAY_MS;
 
-    console.log(`difference:${difference}, max${max_date} min${min_date}`);
-
     if (difference <= 7) {
       createTodayData(data);
     } else if (difference <= 30) {
@@ -228,13 +180,13 @@ export function Stats() {
   };
 
   const refreshStatsDisplay = async (timeperiod, lang) => {
+    const languageCode = typeof lang === "string" ? lang : lang?.code;
     const stats = await window.api.getStudyStatsByLanguage({
       period: timeperiod,
-      language: lang.code,
+      language: languageCode,
     });
 
     setSelectedStats(stats);
-    console.log(stats);
 
     //using switches to correct set display
     switch (timeperiod) {
@@ -266,42 +218,52 @@ export function Stats() {
     refreshStatsDisplay(timePeriod, selectedLanguage);
   }, [timePeriod, selectedLanguage]);
 
-  //geenrate fake stats
-  const fakeStats = async () => {
-    await window.api.generateFakeData();
-  };
-
   return (
-    <>
-      <TimeTabBar onSelect={handleTimePeriod} />
-      <LanguageSelect
-        selectedLanguage={selectedLanguage}
-        onChange={handleSelectedLanguage}
-      />
-      <AreaChart
-        style={{
-          width: "100%",
-          maxWidth: "700px",
-          maxHeight: "70vh",
-          aspectRatio: 1.618,
-        }}
-        responsive
-        data={displayStats}
-      >
-        <CartesianGrid vertical={false}></CartesianGrid>
-        <XAxis
-          dataKey={"date"}
-          tickLine={false}
-          axisLine={false}
-          tickMargin={0}
-          minTickGap={32}
+    <div className="flex flex-col gap-2 p-4">
+      <div className="flex flex-row gap-2">
+        <TimeTabBar onSelect={handleTimePeriod} />
+        <LanguageSelect
+          selectedLanguage={selectedLanguage}
+          onChange={handleSelectedLanguage}
         />
-        <Tooltip />
-        <Area dataKey="correct" type="natural" fill="#4287f58a" />
-        <Area dataKey="total" type="natural" fill="#8c159070" />
-      </AreaChart>
-      <button onClick={() => navigate("/")}>Decks</button>
-      <button onClick={fakeStats}>Generate fake data</button>
-    </>
+        <TypeTabBar onChange={setActiveChart} />
+      </div>
+      <ChartContainer
+        config={chartConfig}
+        className={"aspect-auto h-[320px] w-full"}
+      >
+        <LineChart responsive data={displayStats}>
+          <CartesianGrid vertical={false}></CartesianGrid>
+          <XAxis
+            dataKey={"date"}
+            tickLine={false}
+            axisLine={false}
+            tickMargin={0}
+            minTickGap={32}
+          />
+          <ChartTooltip
+            cursor={false}
+            content={
+              <ChartTooltipContent
+                indicator="dot"
+                valueFormatter={(value, name) =>
+                  name === "accuracy"
+                    ? `${value}%`
+                    : Number(value).toLocaleString()
+                }
+              />
+            }
+          />
+          <Line
+            dataKey={activeChart}
+            name={activeChart}
+            type="natural"
+            fill="#4287f58a"
+            dot={false}
+            strokeWidth={2}
+          />
+        </LineChart>
+      </ChartContainer>
+    </div>
   );
 }
