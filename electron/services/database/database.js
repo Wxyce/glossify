@@ -65,6 +65,10 @@ function initDatabase() {
             total_study INTEGER NOT NULL DEFAULT 0,
             total_correct INTEGER NOT NULL DEFAULT 0,
             last_studied INTEGER NOT NULL DEFAULT (unixepoch('now')),
+            interval_days INTEGER NOT NULL DEFAULT 0,
+            ease_factor REAL NOT NULL DEFAULT 2.5,
+            repetitions INTEGER NOT NULL DEFAULT 0,
+            due_at INTEGER NOT NULL DEFAULT 0,
             FOREIGN KEY (deck_id) REFERENCES decks(id)
         );
 
@@ -101,10 +105,48 @@ function initDatabase() {
         CREATE INDEX IF NOT EXISTS idx_tts_cache_text_lang ON tts_cache(text, lang);
     `);
 
+  //older databases predate the scheduling columns, so add them in place
+  const addedDueAt = ensureCardScheduleColumns();
+  if (addedDueAt) {
+    //treat every existing card as due from the moment it was last studied
+    db.exec("UPDATE cards SET due_at = last_studied WHERE due_at = 0;");
+  }
+
+  //must run after the column exists, or this fails on old databases
+  db.exec("CREATE INDEX IF NOT EXISTS idx_cards_due_at ON cards(due_at);");
+
   console.log(`[database] opened ${dbPath}`);
   console.log(`[database] storage root ${path.dirname(dbPath)}`);
 
   return db;
+}
+
+//sqlite has no "ADD COLUMN IF NOT EXISTS", so check the table first
+function ensureCardScheduleColumns() {
+  const existing = new Set(
+    db
+      .prepare("PRAGMA table_info(cards)")
+      .all()
+      .map((column) => column.name),
+  );
+
+  const columns = [
+    ["interval_days", "INTEGER NOT NULL DEFAULT 0"],
+    ["ease_factor", "REAL NOT NULL DEFAULT 2.5"],
+    ["repetitions", "INTEGER NOT NULL DEFAULT 0"],
+    ["due_at", "INTEGER NOT NULL DEFAULT 0"],
+  ];
+
+  let addedDueAt = false;
+
+  for (const [name, definition] of columns) {
+    if (!existing.has(name)) {
+      db.exec(`ALTER TABLE cards ADD COLUMN ${name} ${definition};`);
+      if (name === "due_at") addedDueAt = true;
+    }
+  }
+
+  return addedDueAt;
 }
 
 async function getDatabase() {
@@ -130,12 +172,51 @@ function isDatabaseInitialized() {
 
 //decks database
 
+async function getDeckDueCounts() {
+  const rows = db
+    .prepare(
+      `SELECT deck_id, COUNT(*) AS due
+       FROM cards
+       WHERE due_at <= unixepoch('now')
+       GROUP BY deck_id`,
+    )
+    .all();
+
+  const perDeck = new Map(rows.map((row) => [row.deck_id, row.due]));
+  const decks = db.prepare("SELECT id, language, type FROM decks").all();
+
+  //universal decks own no cards; they cover every deck of the same language
+  const perLanguage = new Map();
+  for (const deck of decks) {
+    if (deck.type === "universal") continue;
+    perLanguage.set(
+      deck.language,
+      (perLanguage.get(deck.language) ?? 0) + (perDeck.get(deck.id) ?? 0),
+    );
+  }
+
+  const counts = {};
+  for (const deck of decks) {
+    counts[deck.id] =
+      deck.type === "universal"
+        ? (perLanguage.get(deck.language) ?? 0)
+        : (perDeck.get(deck.id) ?? 0);
+  }
+
+  return counts;
+}
+
 async function getDecks() {
   const decks = db
     .prepare("SELECT * FROM decks ORDER BY favorited DESC, position_id ASC;")
     .all();
 
-  return decks;
+  const dueCounts = await getDeckDueCounts();
+
+  return decks.map((deck) => ({
+    ...deck,
+    due_count: dueCounts[deck.id] ?? 0,
+  }));
 }
 
 async function updateDeckPosition(updatedPositions) {
@@ -200,7 +281,7 @@ async function updateDeckStudyDates({ dates, deckId }) {
 
 async function createCard({ deck_id, front, back, difficulty }) {
   const statement = db.prepare(
-    "INSERT INTO cards (deck_id, word, translation, difficulty) VALUES (?, ?, ?, ?)",
+    "INSERT INTO cards (deck_id, word, translation, difficulty, due_at) VALUES (?, ?, ?, ?, unixepoch('now'))",
   );
   return statement.run(deck_id, front, back, difficulty);
 }
@@ -211,13 +292,61 @@ async function deleteCard(id) {
 }
 
 async function updateCardStudy({ id, correct }) {
-  const amount = correct ? 1 : 0;
+  const card = db
+    .prepare(
+      "SELECT interval_days, ease_factor, repetitions FROM cards WHERE id = ?",
+    )
+    .get(id);
 
-  const statement = db.prepare(
-    "UPDATE cards SET total_correct = total_correct + ?, total_study = total_study + 1, last_studied = (unixepoch('now')) WHERE id = ?",
+  //the card may have been deleted while it was being studied
+  if (!card) return;
+
+  //the app only records right/wrong, so map to an SM-2 quality score
+  const quality = correct ? 4 : 2;
+
+  let { interval_days, ease_factor, repetitions } = card;
+
+  if (quality >= 3) {
+    if (repetitions === 0) {
+      interval_days = 1;
+    } else if (repetitions === 1) {
+      interval_days = 6;
+    } else {
+      interval_days = Math.max(1, Math.round(interval_days * ease_factor));
+    }
+    repetitions += 1;
+  } else {
+    //a lapse restarts the card on the one day step
+    repetitions = 0;
+    interval_days = 1;
+  }
+
+  //SM-2 ease adjustment, never below 1.3
+  ease_factor = Math.max(
+    1.3,
+    ease_factor + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)),
   );
 
-  return statement.run(amount, id);
+  const statement = db.prepare(
+    `UPDATE cards
+     SET total_correct = total_correct + ?,
+         total_study = total_study + 1,
+         last_studied = unixepoch('now'),
+         interval_days = ?,
+         ease_factor = ?,
+         repetitions = ?,
+         due_at = unixepoch('now') + (? * 86400)
+     WHERE id = ?`,
+  );
+
+  return statement.run(
+    correct ? 1 : 0,
+    interval_days,
+    ease_factor,
+    repetitions,
+    interval_days,
+    id,
+  );
 }
 
 async function getDeckCards(deckId) {
@@ -262,7 +391,9 @@ async function getPersonalizedCards({ id, amount }) {
       FROM cards
       INNER JOIN decks AS source_deck ON source_deck.id = cards.deck_id
       WHERE source_deck.language = ?
+        AND cards.due_at <= unixepoch('now')
       ORDER BY 
+        cards.due_at ASC,
         cards.total_study ASC,
         cards.last_studied ASC,
         (CAST(cards.total_correct AS REAL) / NULLIF(cards.total_study, 0)) ASC,
@@ -275,12 +406,16 @@ async function getPersonalizedCards({ id, amount }) {
 
   //if not universal
   const statement = db.prepare(
-    `SELECT * FROM cards WHERE deck_id = ? ORDER BY 
-      total_study ASC,
-      last_studied ASC,
-      (CAST(total_correct AS REAL) / NULLIF(total_study, 0)) ASC,
-      difficulty DESC
-    LIMIT ?;`,
+    `SELECT * FROM cards
+     WHERE deck_id = ?
+       AND due_at <= unixepoch('now')
+     ORDER BY 
+       due_at ASC,
+       total_study ASC,
+       last_studied ASC,
+       (CAST(total_correct AS REAL) / NULLIF(total_study, 0)) ASC,
+       difficulty DESC
+     LIMIT ?;`,
   );
   return statement.all(id, amount);
 }
@@ -371,6 +506,7 @@ module.exports = {
   initDatabase,
   //decks
   getDecks,
+  getDeckDueCounts,
   updateDeckPosition,
   renameDeck,
   updateDeckStudyAmount,

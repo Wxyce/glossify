@@ -11,8 +11,18 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import CreateDeckModal from "./decks/createDeckModal";
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+  PopoverHeader,
+  PopoverTitle,
+} from "@/components/ui/popover";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { LANGUAGES } from "@/constants/languages";
 
 function TitleBarControls() {
   const [isMaximized, setIsMaximized] = useState(false);
@@ -87,12 +97,28 @@ function Navigation() {
 function FilterSearch() {
   return (
     <div className="flex items-center gap-2 [-webkit-app-region:no-drag]">
-      <Button size="icon" variant="outline">
-        <Search />
-      </Button>
-      <Button size="icon" variant="outline">
-        <Filter />
-      </Button>
+      <Field orientation="horizontal">
+        <Input type="search" placeholder="Search..." />
+      </Field>
+      <Popover>
+        <PopoverTrigger
+          render={
+            <Button size="icon" variant="outline">
+              <Filter />
+            </Button>
+          }
+        />
+        <PopoverContent>
+          <PopoverHeader>
+            <PopoverTitle>Filter</PopoverTitle>
+            <ToggleGroup multiple orientation="vertical">
+              {LANGUAGES.map((lang) => (
+                <ToggleGroupItem value={lang.code}>{lang.name}</ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </PopoverHeader>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }
@@ -133,8 +159,8 @@ export function TitleBar() {
         className="fixed top-0 right-0 left-0 z-50 flex h-[var(--titlebar-height)] items-center gap-2 border-b border-border bg-secondary pl-2 pr-2 select-none [-webkit-app-region:drag]"
       >
         <Navigation />
-        <CreateDeckModal />
         <FilterSearch />
+        <CreateDeckModal />
         <TitleBarControls />
       </header>
     );

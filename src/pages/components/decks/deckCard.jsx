@@ -1,10 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { motion } from "framer-motion";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import DeckPracticeModal from "./deckControls/deckPracticeModal";
 import DeckControlsModal from "./deckControls/deckControlsModal";
 import {
@@ -18,19 +17,67 @@ import { EditButton } from "./deckControls/editButton";
 import DeckDeleteModal from "./deckControls/deckDeleteModal";
 import { useNavigate } from "react-router-dom";
 import { EllipsisVertical } from "lucide-react";
+import { useDndMonitor } from "@dnd-kit/core";
+import { Badge } from "@/components/ui/badge";
 
 export function DeckCardOverlay({ deck }) {
-  const style = {
-    padding: "16px",
-    cursor: "grabbing",
-    height: "100px",
+  const dragVelocity = useMotionValue(0);
+  const lastMove = useRef({ x: 0, time: 0 });
+  const stopTimer = useRef(null);
+
+  //drop the tilt back to zero when the card is not being moved
+  const stopTilt = () => {
+    if (stopTimer.current) {
+      clearTimeout(stopTimer.current);
+      stopTimer.current = null;
+    }
+    dragVelocity.set(0);
   };
 
+  useDndMonitor({
+    onDragMove(event) {
+      const now = performance.now();
+      const previous = lastMove.current;
+
+      //only measure once we have a previous point to compare against
+      if (previous.time > 0) {
+        const elapsed = Math.max(now - previous.time, 1);
+        const pixelsPerSecond = ((event.delta.x - previous.x) / elapsed) * 1000;
+        dragVelocity.set(pixelsPerSecond);
+      }
+
+      lastMove.current = { x: event.delta.x, time: now };
+
+      //no movement for a moment means the card should swing back upright
+      if (stopTimer.current) clearTimeout(stopTimer.current);
+      stopTimer.current = setTimeout(() => {
+        stopTimer.current = null;
+        dragVelocity.set(0);
+      }, 80);
+    },
+    onDragEnd: stopTilt,
+    onDragCancel: stopTilt,
+  });
+
+  useEffect(() => stopTilt, []);
+
+  //tilt reacts to how fast the card is being dragged, then springs back upright
+  const rawRotate = useTransform(dragVelocity, [-1500, 0, 1500], [-15, 0, 15], {
+    clamp: true,
+  });
+  const rotate = useSpring(rawRotate, { stiffness: 300, damping: 20 });
+
   return (
-    <div style={style} className="bg-secondary rounded-lg border border-border">
+    <motion.div
+      style={{ rotate }}
+      initial={{ scale: 1 }}
+      animate={{ scale: 1.1 }}
+      transition={{ type: "spring", stiffness: 300, damping: 20 }}
+      className="bg-secondary-foreground rounded-lg border border-border p-4 h-[100px] cursor-grabbing  active:cursor-grabbing select-none "
+    >
       <h3>{deck?.name}</h3>
       <p>{deck?.language}</p>
-    </div>
+    </motion.div>
   );
 }
 
@@ -74,14 +121,21 @@ export default function DeckCard({ id, deck, onUpdate }) {
     >
       <div className="flex-col">
         <Dialog open={practiceOpen} onOpenChange={setPracticeOpen}>
-          <DialogTrigger
-            className="no-underline hover:underline"
-            onPointerDown={(event) => event.stopPropagation()}
-          >
-            {deck?.name}
-          </DialogTrigger>
+          <div className="flex flex-row justify-between items-center w-full">
+            <DialogTrigger
+              className="no-underline hover:underline"
+              onPointerDown={(event) => event.stopPropagation()}
+            >
+              {deck?.name}
+            </DialogTrigger>
+            <Badge variant="secondary">{deck?.due_count} due</Badge>
+          </div>
           <DialogContent>
-            <DeckPracticeModal deckId={id} deckName={deck?.name} />
+            <DeckPracticeModal
+              deckId={id}
+              deckName={deck?.name}
+              dueAmount={deck?.due_count}
+            />
           </DialogContent>
         </Dialog>
         <h1>{deck?.language}</h1>

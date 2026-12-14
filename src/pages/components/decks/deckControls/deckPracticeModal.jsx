@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
-export default function DeckPracticeModal({ deckId, deckName }) {
+export default function DeckPracticeModal({ deckId, deckName, dueAmount }) {
   const navigate = useNavigate();
 
   const [selectedLanguage, setSelectedLanguage] = useState({
@@ -41,7 +41,7 @@ export default function DeckPracticeModal({ deckId, deckName }) {
     <>
       <DialogHeader>
         <DialogTitle>Selected-{deckName}</DialogTitle>
-        <DialogDescription>You have x cards due.</DialogDescription>
+        <DialogDescription>You have {dueAmount} cards due.</DialogDescription>
         <DialogFooter className="flex justify-start">
           <Button
             variant="outline"
