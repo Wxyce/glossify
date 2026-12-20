@@ -8,7 +8,7 @@
 
   --background: #fafafa;
   --background-clear: #fafafa70;
-  --titlebar: rgb(250 250 250 / 96%);
+  --titlebar: rgba(250, 250, 250, 0.4);
   --foreground: #1e1e1e;
   --card: #fafafa;
   --card-foreground: #1e1e1e;
@@ -50,7 +50,7 @@
 
   --background: #1e1e1e;
   --background-clear: #1e1e1e70;
-  --titlebar: rgba(30, 30, 30, 0);
+  --titlebar: rgba(30, 30, 30, 0.4);
   --foreground: #fafafa;
   --card: #282828;
   --card-foreground: #fafafa;
@@ -182,13 +182,45 @@
   color: var(--secondary-foreground);
 }
 
-:root:not(.dark) #titlebar [data-slot="tabs-trigger"]:is([data-active], :hover) {
+:root:not(.dark)
+  #titlebar
+  [data-slot="tabs-trigger"]:is([data-active], :hover) {
   color: var(--foreground);
 }
 
 :root:not(.dark) #titlebar input::placeholder {
   color: var(--secondary-foreground);
   opacity: 1;
+}
+
+/* The tabs and search sit on the glass titlebar. Give them near-opaque fills
+   (95%) so they read as solid controls without becoming perfectly flat. */
+#titlebar [data-slot="tabs-list"] {
+  background-color: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--foreground) 6%, var(--background)) 95%,
+    transparent
+  );
+}
+
+#titlebar [data-slot="tabs-trigger"][data-active] {
+  background-color: color-mix(in srgb, var(--background) 95%, transparent);
+}
+
+.dark #titlebar [data-slot="tabs-trigger"][data-active] {
+  background-color: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--foreground) 12%, var(--background)) 95%,
+    transparent
+  );
+}
+
+#titlebar [data-slot="input"] {
+  background-color: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--foreground) 8%, var(--background)) 95%,
+    transparent
+  );
 }
 
 .bg-secondary-foreground {

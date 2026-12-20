@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,6 +9,8 @@ import {
 import { InputGroupButton } from "@/components/ui/input-group";
 import { ChevronDownIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+
+import { toast } from "@/components/ui/toast";
 
 export default function ModelSelect() {
   const [models, setModels] = useState([]);
@@ -20,6 +23,11 @@ export default function ModelSelect() {
       const ollamaModels = await window.api.getModels();
 
       if (!ollamaModels.success) {
+        toast.add({
+          type: "warning",
+          description:
+            "Could not load Ollama models. Make sure Ollama is open.",
+        });
         throw new Error("failure to fetch models");
       }
 
@@ -54,6 +62,10 @@ export default function ModelSelect() {
     <>
       {isLoading ? (
         <p className="shimmer">Loading models...</p>
+      ) : models.length === 0 ? (
+        <Button variant="ghost" onClick={getOllamaModels}>
+          Reload
+        </Button>
       ) : (
         <DropdownMenu>
           <DropdownMenuTrigger render={<InputGroupButton size="sm" />}>
@@ -65,7 +77,7 @@ export default function ModelSelect() {
               value={selectedModel}
               onValueChange={handleModelSelect}
             >
-              {models?.map((item) => (
+              {models.map((item) => (
                 <DropdownMenuRadioItem
                   key={item.name}
                   value={item.name}

@@ -22,6 +22,8 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 
+import { toast } from "@/components/ui/toast";
+
 export default function CreateDeckModal() {
   const [open, setOpen] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState();
@@ -85,11 +87,19 @@ export default function CreateDeckModal() {
       setFormKey((key) => key + 1);
       setOpen(false);
     } catch (error) {
+      toast.add({
+        type: "error",
+        description: "Error creating deck. Please try again.",
+      });
       console.error("error creating deck", error);
       setErrors({
         save: "Could not create the deck. Please try again.",
       });
     } finally {
+      toast.add({
+        type: "success",
+        description: `Successfully created ${nameFill.trim()}.`,
+      });
       setSaving(false);
     }
   };

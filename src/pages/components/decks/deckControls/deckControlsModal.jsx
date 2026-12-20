@@ -20,6 +20,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
+import { toast } from "@/components/ui/toast";
+
 export default function DeckControlsModal({
   open,
   onOpenChange,
@@ -190,9 +192,17 @@ export default function DeckControlsModal({
       onOpenChange(false);
       onUpdate?.();
     } catch (error) {
-      console.error("error saving deck", error);
+      toast.add({
+        type: "error",
+        description: "Could not save changes. Please try again.",
+      });
       setErrors({ save: "Could not save changes. Please try again." });
+      throw new Error("error saving deck", error);
     }
+    toast.add({
+      type: "success",
+      description: "Saved changes to deck.",
+    });
   };
 
   useEffect(() => {

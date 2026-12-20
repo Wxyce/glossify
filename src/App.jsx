@@ -16,6 +16,7 @@ import "./pages/styles/global.css";
 import { WrapUp } from "./pages/sessionWrapUp.jsx";
 import { TooltipProvider } from "./components/ui/tooltip";
 import { DeckFilterProvider } from "./pages/components/decks/deckfilterContext";
+import { Toaster } from "./components/ui/toast";
 
 function App() {
   return (
@@ -34,6 +35,7 @@ function App() {
                 <Route path="/stats" element={<Stats />} />
                 <Route path="/cards/:deckid" element={<Cards />} />
               </Routes>
+              <Toaster />
             </TooltipProvider>
           </main>
         </div>

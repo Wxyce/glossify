@@ -22,6 +22,10 @@ import { Badge } from "@/components/ui/badge";
 
 import { LANGUAGES } from "@/constants/languages";
 
+function getLanguageName(langCode) {
+  return LANGUAGES.find((lang) => lang.code === langCode)?.name;
+}
+
 export function DeckCardOverlay({ deck }) {
   const dragVelocity = useMotionValue(0);
   const lastMove = useRef({ x: 0, time: 0 });
@@ -78,7 +82,9 @@ export function DeckCardOverlay({ deck }) {
       className="bg-secondary-foreground rounded-lg border border-border p-4 h-[100px] cursor-grabbing  active:cursor-grabbing select-none"
     >
       <h3>{deck?.name}</h3>
-      <p>{deck?.language}</p>
+      <p className="text-secondary-foreground text-sm">
+        {getLanguageName(deck?.language)}
+      </p>
     </motion.div>
   );
 }
@@ -89,10 +95,6 @@ export default function DeckCard({ id, deck, onUpdate }) {
   const [practiceOpen, setPracticeOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-
-  const getLanguageName = (langCode) => {
-    return LANGUAGES.find((lang) => lang.code === langCode)?.name;
-  };
 
   const {
     setNodeRef,
@@ -148,9 +150,9 @@ export default function DeckCard({ id, deck, onUpdate }) {
             />
           </DialogContent>
         </Dialog>
-        <h1 className="text-secondary-foreground">
+        <p className="text-secondary-foreground text-sm">
           {getLanguageName(deck?.language)}
-        </h1>
+        </p>
         <div className="flex justify-end">
           <DropdownMenu>
             <DropdownMenuTrigger
