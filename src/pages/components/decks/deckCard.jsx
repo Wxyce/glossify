@@ -20,6 +20,8 @@ import { EllipsisVertical } from "lucide-react";
 import { useDndMonitor } from "@dnd-kit/core";
 import { Badge } from "@/components/ui/badge";
 
+import { LANGUAGES } from "@/constants/languages";
+
 export function DeckCardOverlay({ deck }) {
   const dragVelocity = useMotionValue(0);
   const lastMove = useRef({ x: 0, time: 0 });
@@ -73,7 +75,7 @@ export function DeckCardOverlay({ deck }) {
       initial={{ scale: 1 }}
       animate={{ scale: 1.1 }}
       transition={{ type: "spring", stiffness: 300, damping: 20 }}
-      className="bg-secondary-foreground rounded-lg border border-border p-4 h-[100px] cursor-grabbing  active:cursor-grabbing select-none "
+      className="bg-secondary-foreground rounded-lg border border-border p-4 h-[100px] cursor-grabbing  active:cursor-grabbing select-none"
     >
       <h3>{deck?.name}</h3>
       <p>{deck?.language}</p>
@@ -87,6 +89,10 @@ export default function DeckCard({ id, deck, onUpdate }) {
   const [practiceOpen, setPracticeOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+
+  const getLanguageName = (langCode) => {
+    return LANGUAGES.find((lang) => lang.code === langCode)?.name;
+  };
 
   const {
     setNodeRef,
@@ -121,14 +127,18 @@ export default function DeckCard({ id, deck, onUpdate }) {
     >
       <div className="flex-col">
         <Dialog open={practiceOpen} onOpenChange={setPracticeOpen}>
-          <div className="flex flex-row justify-between items-center w-full">
+          <div className="flex flex-row justify-between items-center w-full gap-2">
             <DialogTrigger
-              className="no-underline hover:underline"
+              className="no-underline hover:underline truncate min-w-0"
               onPointerDown={(event) => event.stopPropagation()}
+              aria-label={`${deck?.name}`}
+              title={`${deck?.name}`}
             >
               {deck?.name}
             </DialogTrigger>
-            <Badge variant="secondary">{deck?.due_count} due</Badge>
+            <Badge variant="secondary" className="shrink-0">
+              {deck?.due_count} due
+            </Badge>
           </div>
           <DialogContent>
             <DeckPracticeModal
@@ -138,7 +148,9 @@ export default function DeckCard({ id, deck, onUpdate }) {
             />
           </DialogContent>
         </Dialog>
-        <h1>{deck?.language}</h1>
+        <h1 className="text-secondary-foreground">
+          {getLanguageName(deck?.language)}
+        </h1>
         <div className="flex justify-end">
           <DropdownMenu>
             <DropdownMenuTrigger

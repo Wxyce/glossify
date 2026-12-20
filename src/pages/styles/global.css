@@ -8,6 +8,7 @@
 
   --background: #fafafa;
   --background-clear: #fafafa70;
+  --titlebar: rgb(250 250 250 / 96%);
   --foreground: #1e1e1e;
   --card: #fafafa;
   --card-foreground: #1e1e1e;
@@ -16,9 +17,9 @@
   --primary: #1e1e1e;
   --primary-foreground: #fafafa;
   --secondary: rgb(30 30 30 / 6%);
-  --secondary-foreground: #1e1e1e;
+  --secondary-foreground: #4b4b4b;
   --muted: rgb(30 30 30 / 4%);
-  --muted-foreground: #8c8c8c;
+  --muted-foreground: #737373;
   --accent: rgb(30 30 30 / 8%);
   --accent-foreground: #1e1e1e;
   --destructive: oklch(0.577 0.245 27.325);
@@ -49,6 +50,7 @@
 
   --background: #1e1e1e;
   --background-clear: #1e1e1e70;
+  --titlebar: rgba(30, 30, 30, 0);
   --foreground: #fafafa;
   --card: #282828;
   --card-foreground: #fafafa;
@@ -57,7 +59,7 @@
   --primary: #fafafa;
   --primary-foreground: #1e1e1e;
   --secondary: rgb(250 250 250 / 8%);
-  --secondary-foreground: #303030;
+  --secondary-foreground: #cecece;
   --muted: rgb(250 250 250 / 5%);
   --muted-foreground: #a0a0a0;
   --accent: rgb(250 250 250 / 9%);
@@ -116,6 +118,7 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
   --color-background-clear: var(--background-clear);
+  --color-titlebar: var(--titlebar);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -165,4 +168,30 @@
     scrollbar-width: thin;
     scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
   }
+}
+
+#titlebar {
+  background-color: var(--titlebar);
+  color: var(--foreground);
+}
+
+/* In light mode the titlebar sits over the acrylic, so its low-opacity text
+   (inactive tabs, placeholder) loses contrast. Use opaque tokens instead and
+   lift the active/hover tab back to full foreground. */
+:root:not(.dark) #titlebar [data-slot="tabs-trigger"] {
+  color: var(--secondary-foreground);
+}
+
+:root:not(.dark) #titlebar [data-slot="tabs-trigger"]:is([data-active], :hover) {
+  color: var(--foreground);
+}
+
+:root:not(.dark) #titlebar input::placeholder {
+  color: var(--secondary-foreground);
+  opacity: 1;
+}
+
+.bg-secondary-foreground {
+  background-color: var(--secondary);
+  color: var(--foreground);
 }

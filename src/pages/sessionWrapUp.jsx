@@ -12,6 +12,8 @@ import {
   TriangleAlertIcon,
 } from "lucide-react";
 
+import { LANGUAGES } from "@/constants/languages";
+
 export function WrapUp() {
   const navigate = useNavigate();
   const { deckid } = useParams();
@@ -27,6 +29,10 @@ export function WrapUp() {
   const [time, setTime] = useState(0);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(Boolean(sessionId));
+
+  const getLanguageName = (langCode) => {
+    return LANGUAGES.find((lang) => lang.code === langCode)?.name;
+  };
 
   //automatically starting the confetti once the session is loaded
   useEffect(() => {
@@ -124,7 +130,8 @@ export function WrapUp() {
           <div className="flex flex-col items-center justify-center gap-2">
             <h1 className="text-lg">Studying session {sessionId} complete!</h1>
             <h2 className="text-muted-foreground">
-              Amazing job studying {language}! lets review your progress.
+              Amazing job studying {getLanguageName(language)}! lets review your
+              progress.
             </h2>
           </div>
           <div className="flex flex-col justify-center gap-4">

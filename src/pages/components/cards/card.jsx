@@ -4,13 +4,24 @@ import { useHotkeys } from "react-hotkeys-hook";
 import { Sentence } from "./sentence";
 import { Button } from "@/components/ui/button";
 import { Check, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { transliterate as tr } from "transliteration";
 
 const DIRECTION = Object.freeze({
   NEXT: "next",
   PREV: "prev",
 });
 
-export function Card({ front, back, cardStep, correct, sentence }) {
+function TransliteratedFront(front) {
+  return (
+    <ruby>
+      {front} <rp>(</rp>
+      <rt>{tr(front)}</rt>
+      <rp>)</rp>
+    </ruby>
+  );
+}
+
+export function Card({ front, back, cardStep, correct, sentence, language }) {
   const [flipped, setFlipped] = useState(false);
   const gradingRef = useRef(false);
 
@@ -89,7 +100,11 @@ export function Card({ front, back, cardStep, correct, sentence }) {
           style={{ opacity: flipped ? 0 : 1 }}
           aria-hidden={flipped}
         >
-          <h1 className="text-2xl">{front}</h1>
+          <h1 className="text-2xl">
+            {["zh", "ja", "ko"].includes(language)
+              ? TransliteratedFront(front)
+              : front}
+          </h1>
           {sentence && (
             <Sentence base={sentence.base} translated={sentence.translated} />
           )}

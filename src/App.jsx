@@ -15,26 +15,29 @@ import { Cards } from "./pages/cards.jsx";
 import "./pages/styles/global.css";
 import { WrapUp } from "./pages/sessionWrapUp.jsx";
 import { TooltipProvider } from "./components/ui/tooltip";
+import { DeckFilterProvider } from "./pages/components/decks/deckfilterContext";
 
 function App() {
   return (
     <DecksRefreshProvider>
-      <div id="App">
-        <TitleBar />
-        <main id="App-content">
-          <TooltipProvider>
-            <Routes>
-              <Route path="/" element={<Decks />} />
-              <Route path="/practice/:deckid" element={<Flashcards />} />
-              <Route path="/scenario/:deckid" element={<Scene />} />
-              <Route path="/wrapup/:deckid" element={<WrapUp />} />
-              <Route path="/settings" element={<Settings />} />
-              <Route path="/stats" element={<Stats />} />
-              <Route path="/cards/:deckid" element={<Cards />} />
-            </Routes>
-          </TooltipProvider>
-        </main>
-      </div>
+      <DeckFilterProvider>
+        <div id="App">
+          <TitleBar />
+          <main id="App-content">
+            <TooltipProvider>
+              <Routes>
+                <Route path="/" element={<Decks />} />
+                <Route path="/practice/:deckid" element={<Flashcards />} />
+                <Route path="/scenario/:deckid" element={<Scene />} />
+                <Route path="/wrapup/:deckid" element={<WrapUp />} />
+                <Route path="/settings" element={<Settings />} />
+                <Route path="/stats" element={<Stats />} />
+                <Route path="/cards/:deckid" element={<Cards />} />
+              </Routes>
+            </TooltipProvider>
+          </main>
+        </div>
+      </DeckFilterProvider>
     </DecksRefreshProvider>
   );
 }

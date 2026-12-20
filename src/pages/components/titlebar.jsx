@@ -20,9 +20,11 @@ import {
   PopoverContent,
   PopoverHeader,
   PopoverTitle,
+  PopoverDescription,
 } from "@/components/ui/popover";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { LANGUAGES } from "@/constants/languages";
+import { useDeckFilter } from "./decks/deckfilterContext";
 
 function TitleBarControls() {
   const [isMaximized, setIsMaximized] = useState(false);
@@ -95,10 +97,18 @@ function Navigation() {
 }
 
 function FilterSearch() {
+  const { searchText, setSearchText, languages, setLanguages } =
+    useDeckFilter();
+
   return (
-    <div className="flex items-center gap-2 [-webkit-app-region:no-drag]">
+    <div className="flex items-center gap-2 [-webkit-app-region:no-drag] ">
       <Field orientation="horizontal">
-        <Input type="search" placeholder="Search..." />
+        <Input
+          type="search"
+          placeholder="Search..."
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+        />
       </Field>
       <Popover>
         <PopoverTrigger
@@ -108,12 +118,25 @@ function FilterSearch() {
             </Button>
           }
         />
-        <PopoverContent>
+        <PopoverContent className="flex w-50 flex-col">
           <PopoverHeader>
             <PopoverTitle>Filter</PopoverTitle>
-            <ToggleGroup multiple orientation="vertical">
+            <PopoverDescription>Filter by language</PopoverDescription>
+            <ToggleGroup
+              multiple
+              orientation="vertical"
+              value={languages}
+              onValueChange={setLanguages}
+              className="w-full"
+            >
               {LANGUAGES.map((lang) => (
-                <ToggleGroupItem value={lang.code}>{lang.name}</ToggleGroupItem>
+                <ToggleGroupItem
+                  value={lang.code}
+                  key={lang.code}
+                  className="justify-start"
+                >
+                  {lang.name}
+                </ToggleGroupItem>
               ))}
             </ToggleGroup>
           </PopoverHeader>

@@ -15,9 +15,22 @@ import {
   arrayMove,
   rectSortingStrategy,
 } from "@dnd-kit/sortable";
+import { useDeckFilter } from "./deckfilterContext";
 
 export default function DecksSelect({}) {
   const [decks, setDecks] = useState([]);
+
+  const { searchText, languages } = useDeckFilter();
+
+  const filteredDecks = decks.filter((deck) => {
+    const matchesSearch = deck?.name
+      .toLowerCase()
+      .includes(searchText.toLowerCase());
+    const matchesLanguage =
+      languages.length === 0 || languages.includes(deck.language);
+
+    return matchesSearch && matchesLanguage;
+  });
 
   const [activeId, setActiveId] = useState(null); //holds deck id
 
@@ -101,7 +114,7 @@ export default function DecksSelect({}) {
               padding: "20px",
             }}
           >
-            {decks.map((deck) => (
+            {filteredDecks.map((deck) => (
               <DeckCard
                 key={deck.id}
                 id={String(deck.id)}

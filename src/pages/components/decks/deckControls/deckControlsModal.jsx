@@ -237,6 +237,7 @@ export default function DeckControlsModal({
                 value={studyDays}
                 multiple
                 onValueChange={updateDatesText}
+                className="flex justify-between"
               >
                 <ToggleGroupItem value="Sunday">S</ToggleGroupItem>
                 <ToggleGroupItem value="Monday">M</ToggleGroupItem>

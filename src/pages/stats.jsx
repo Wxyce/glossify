@@ -230,7 +230,7 @@ export function Stats() {
       </div>
       <ChartContainer
         config={chartConfig}
-        className={"aspect-auto h-[320px] w-full"}
+        className={"aspect-auto h-[420px] w-full"}
       >
         <LineChart responsive data={displayStats}>
           <CartesianGrid vertical={false}></CartesianGrid>
