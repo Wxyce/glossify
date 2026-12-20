@@ -6,13 +6,63 @@ import { Card } from "./components/cards/card";
 import { LANGUAGES } from "../constants/languages";
 
 import { CardControls } from "./components/cards/cardControls";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { FileX, PartyPopper } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
-function EmptyFlashcards() {
+function EmptyFlashcards(id) {
   const navigate = useNavigate();
   return (
     <>
-      <button onClick={() => navigate("/")}>Decks</button>
-      <p>No cards in the deck...</p>
+      <Empty className="h-full w-full">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <FileX />
+          </EmptyMedia>
+          <EmptyTitle>No Cards Yet</EmptyTitle>
+          <EmptyDescription>
+            You haven't created any cards yet. Create some to begin studying.
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent className="flex flex-row justify-center">
+          <Button onClick={() => navigate(`/cards/${id}`)}>Add Cards</Button>
+          <Button variant="outline" onClick={() => navigate("/")}>
+            Home
+          </Button>
+        </EmptyContent>
+      </Empty>
+    </>
+  );
+}
+
+function FinishedStudying() {
+  const navigate = useNavigate();
+  return (
+    <>
+      <Empty className="h-full w-full">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <PartyPopper />
+          </EmptyMedia>
+          <EmptyTitle>Congratulations</EmptyTitle>
+          <EmptyDescription>
+            You have finished studying for today! Come back tomorrow for more
+            cards.
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button variant="outline" onClick={() => navigate("/")}>
+            Home
+          </Button>
+        </EmptyContent>
+      </Empty>
     </>
   );
 }
@@ -35,6 +85,8 @@ export function Flashcards() {
 
   const [cards, setCards] = useState([]);
   const [deckName, setDeckName] = useState("");
+  //whether the deck has any cards at all, so "no cards due" and "empty deck" can be told apart
+  const [hasDeckCards, setHasDeckCards] = useState(false);
 
   //passing these through the card for score and sentence
   const [sentence, setSentence] = useState(null);
@@ -99,6 +151,7 @@ export function Flashcards() {
       if (!deck) {
         setCards([]);
         setDeckName("");
+        setHasDeckCards(false);
         return;
       }
 
@@ -126,12 +179,23 @@ export function Flashcards() {
         amount: studyAmount,
       });
 
-      setCards(Array.isArray(loadedCards) ? loadedCards : []);
+      const studyCards = Array.isArray(loadedCards) ? loadedCards : [];
+      setCards(studyCards);
+
+      //no due cards can mean "all done for today" or "this deck is empty"
+      let deckHasCards = studyCards.length > 0;
+      if (!deckHasCards) {
+        const allDeckCards = await window.api.getCardsFromDeck(deck_id);
+        deckHasCards = Array.isArray(allDeckCards) && allDeckCards.length > 0;
+      }
+      setHasDeckCards(deckHasCards);
+
       setCurrentCard(0);
       setDeckName(deck.name || "");
     } catch (error) {
       console.error("failed to load flashcards", error);
       setCards([]);
+      setHasDeckCards(false);
     } finally {
       setLoading(false);
     }
@@ -233,7 +297,15 @@ export function Flashcards() {
 
   const activeCard = cards[currentCard];
 
-  if (cards.length === 0 || !activeCard) {
+  if (cards.length === 0) {
+    return hasDeckCards ? (
+      <FinishedStudying />
+    ) : (
+      <EmptyFlashcards id={deckid} />
+    );
+  }
+
+  if (!activeCard) {
     return <EmptyFlashcards></EmptyFlashcards>;
   }
 
