@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, shell, nativeTheme } = require("electron");
 const fs = require("fs").promises;
 const path = require("path");
 const ollama = require("ollama").default;
@@ -46,6 +46,20 @@ async function createWindow() {
   } else {
     await win.loadFile(path.join(__dirname, "dist", "index.html"));
   }
+}
+
+//themes
+ipcMain.handle("theme:set", (_event, theme) => {
+  if (["light", "dark", "system"].includes(theme)) {
+    nativeTheme.themeSource = theme;
+  }
+  return nativeTheme.shouldUseDarkColors;
+});
+
+function setGlobalZoom(zoom) {
+  BrowserWindow.getAllWindows().forEach((win) => {
+    win.webContents.setZoomFactor(zoom);
+  });
 }
 
 //opening websites
@@ -237,6 +251,43 @@ ipcMain.handle("saveSelectedModel", async (_event, selectedModel) => {
     return await settings.saveSelectedModel(selectedModel);
   } catch (error) {
     console.log("saving selected model error: ", error);
+    throw error;
+  }
+});
+
+ipcMain.handle("getTheme", async () => {
+  try {
+    return await settings.getTheme();
+  } catch (error) {
+    console.log("getting theme error:", error);
+    throw error;
+  }
+});
+
+ipcMain.handle("saveTheme", async (_event, theme) => {
+  try {
+    return await settings.saveTheme(theme);
+  } catch (error) {
+    console.log("saving theme error:", error);
+    throw error;
+  }
+});
+
+ipcMain.handle("getInterfaceSize", async () => {
+  try {
+    return await settings.getInterfaceSize();
+  } catch (error) {
+    console.log("getting interface size error", error);
+    throw error;
+  }
+});
+
+ipcMain.handle("saveInterfaceSize", async (_event, newSize) => {
+  try {
+    setGlobalZoom(newSize);
+    return await settings.saveInterfaceSize(newSize);
+  } catch (error) {
+    console.log("saving interface size", error);
     throw error;
   }
 });
@@ -472,8 +523,17 @@ ipcMain.handle("generateFakeData", async () => {
 });
 
 //other app stuff
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   try {
+    //apply the saved theme before the window is created so it opens with the right colors
+    const savedTheme = await settings.getTheme();
+    if (["light", "dark", "system"].includes(savedTheme)) {
+      nativeTheme.themeSource = savedTheme;
+    }
+
+    const savedInterfaceSize = await settings.getInterfaceSize();
+    setGlobalZoom(savedInterfaceSize);
+
     console.log(`[startup] initializing database...`);
     db.initDatabase();
     console.log(

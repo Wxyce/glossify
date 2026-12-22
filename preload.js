@@ -9,6 +9,9 @@ contextBridge.exposeInMainWorld("api", {
   checkPronounciation: (audioBuffer, targetWord, lang) =>
     ipcRenderer.invoke("checkPronounciation", audioBuffer, targetWord, lang),
 
+  //global theme
+  setTheme: (theme) => ipcRenderer.invoke("theme:set", theme),
+
   //titlebar
   updateTitle: (title) => ipcRenderer.send("updateWindowTitle", title),
   onTitleChanged: (callback) =>
@@ -57,6 +60,11 @@ contextBridge.exposeInMainWorld("api", {
   getSelectedModel: () => ipcRenderer.invoke("getSelectedModel"),
   saveSelectedModel: (selectedModel) =>
     ipcRenderer.invoke("saveSelectedModel", selectedModel),
+  getTheme: () => ipcRenderer.invoke("getTheme"),
+  saveTheme: (theme) => ipcRenderer.invoke("saveTheme", theme),
+  getInterfaceSize: () => ipcRenderer.invoke("getInterfaceSize"),
+  saveInterfaceSize: (newSize) =>
+    ipcRenderer.invoke("saveInterfaceSize", newSize),
 
   //database
   getDecks: () => ipcRenderer.invoke("getDecks"),
