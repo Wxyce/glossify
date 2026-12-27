@@ -411,6 +411,15 @@ ipcMain.handle("createCard", async (_event, card) => {
   }
 });
 
+ipcMain.handle("createCards", async (_event, cards) => {
+  try {
+    return await db.createCards({ cards: cards.cards, deckId: cards.deckId });
+  } catch (error) {
+    console.warn("error creating multiple cards:", error);
+    throw error;
+  }
+});
+
 ipcMain.handle("deleteCard", async (_event, id) => {
   try {
     return await db.deleteCard(id);

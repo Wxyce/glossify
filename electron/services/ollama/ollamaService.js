@@ -265,7 +265,7 @@ async function metaUserPrompt(userPrompt) {
         {
           role: "system",
           content:
-            "You are a prompt rewriter. Your task is to rewrite the user's request into an optimized prompt for a language learning AI Assistance. ##Rules - Preserve the user's core intent. - Clarify ambiguous phrasing and add necessary structural context. - Do NOT invent details, add specific named entities (e.g., specific places, people, or proper nouns), or inject arbitrary content examples. - Keep the final prompt concise, generalized, and focused purely on the requested task. -Output ONLY the rewritten prompt. - Do NOT include explanations, headings, markdown formatting, XML, JSON, or code blocks in your output.",
+            "Rewrite the user's request as a short, clear instruction. Preserve the original theme and its specificity. Do not generalize the theme or add unrelated details. Output only the rewritten instruction.",
         },
         {
           role: "user",
@@ -299,7 +299,7 @@ async function themeGeneration(words) {
           role: "system",
           //the theme only seeds the next prompt, so it must stay small and concrete
           content:
-            "You name ONE simple, everyday situation for a beginner language conversation. Reply with ONLY that situation as a short phrase of 3 to 8 common words (for example: ordering coffee, buying train tickets, meeting a new neighbor). Do NOT explain, do NOT list options, do NOT use quotes, markdown, or a label like 'Theme:'.",
+            "Generate one specific theme based on the provided flashcards. Rules:- Identify what the cards have in common.- Use 2–6 common words.- Be specific rather than general.- Do not invent details unrelated to the cards.- Output only the theme.",
         },
         {
           role: "user",
@@ -386,7 +386,7 @@ async function handleQuickGeneratePrompt({ existingWords = [] } = {}) {
     const themeText = theme.success ? String(theme.data || "") : words;
 
     const mUserPrompt = await metaUserPrompt(
-      `Generate flashcards based off the theme: ${themeText || "a general beginner-friendly vocabulary theme"}`,
+      `Generate vocabulary flashcards for this theme: ${themeText || "everyday vocabulary"}. Each card must be a specific example of the theme, not a related category.`,
     );
 
     return mUserPrompt.success ? mUserPrompt.data : userContent;

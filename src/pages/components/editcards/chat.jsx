@@ -18,6 +18,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Check, X } from "lucide-react";
+import { toast } from "@/components/ui/toast";
 
 export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
   //messages in format of array,
@@ -147,24 +148,46 @@ export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
   };
 
   const quickGenerate = async () => {
-    const prompt = await generateQuickPrompt();
+    setGenerating(true);
+    try {
+      const prompt = await generateQuickPrompt();
 
-    if (!prompt) {
-      return "error quick generating prompt";
+      if (!prompt) {
+        toast.add({
+          title: "Could not create generation prompt.",
+          type: "error",
+        });
+        return "error quick generating prompt";
+      }
+
+      addUserMessage(prompt);
+
+      const cards = await quickGenerateCards(prompt);
+      const cardsMessage = parseCards(cards);
+
+      let outputMessage = {
+        role: "output",
+        message: cards,
+        cards: cardsMessage,
+      };
+
+      if (!cards) {
+        outputMessage = {
+          role: "output",
+          message: "Error quick generating.",
+        };
+      }
+
+      addMessage(outputMessage);
+    } catch (error) {
+      toast.add({
+        title: "Error quick generating cards, try again.",
+        description: `(${error?.message ?? String(error)})`,
+        type: "error",
+      });
+    } finally {
+      setGenerating(false);
     }
-
-    addUserMessage(prompt);
-
-    const cards = await quickGenerateCards(prompt);
-    const cardsMessage = parseCards(cards);
-
-    let outputMessage = {
-      role: "output",
-      message: cards,
-      cards: cardsMessage,
-    };
-
-    addMessage(outputMessage);
   };
 
   const acceptCards = async (index) => {
@@ -185,14 +208,10 @@ export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
     setSavingIndex(index);
 
     try {
-      for (const card of generatedCards) {
-        await window.api.createCard({
-          deck_id: deckId,
-          front: card.front,
-          back: card.back,
-          difficulty: card.difficulty ?? 1,
-        });
-      }
+      await window.api.createCards({
+        deckId: deckId,
+        cards: generatedCards,
+      });
 
       setHandledMessages((prev) => ({ ...prev, [index]: "accepted" }));
 
@@ -201,6 +220,11 @@ export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
       }
     } catch (error) {
       console.error("failed to save generated cards", error);
+      toast.add({
+        title: "Could not save cards. Please try again.",
+        description: error?.message ?? String(error),
+        type: "error",
+      });
     } finally {
       savingRef.current = false;
       setSavingIndex(null);

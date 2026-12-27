@@ -294,6 +294,26 @@ async function createCard({ deck_id, front, back, difficulty }) {
   return statement.run(deck_id, front, back, difficulty);
 }
 
+async function createCards({ cards, deckId }) {
+  if (!Array.isArray(cards) || cards.length === 0) {
+    throw new Error("No cards to save");
+  }
+
+  const statement = db.prepare(
+    "INSERT INTO cards (deck_id, word, translation, difficulty, due_at) VALUES (?, ?, ?, ?, unixepoch('now'))",
+  );
+
+  const insertCards = db.transaction((cards) => {
+    for (const card of cards) {
+      statement.run(deckId, card.front, card.back, card.difficulty ?? 1);
+    }
+  });
+
+  //errors roll back
+  insertCards(cards);
+  return { success: true, count: cards.length };
+}
+
 async function deleteCard(id) {
   const statement = db.prepare("DELETE FROM cards WHERE id = ?");
   statement.run(id);
@@ -526,6 +546,7 @@ module.exports = {
 
   //cards
   createCard,
+  createCards,
   deleteCard,
   updateCardStudy,
   getDeckCards,
