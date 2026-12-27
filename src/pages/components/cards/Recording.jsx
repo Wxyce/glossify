@@ -92,8 +92,17 @@ export function Recording({
 }) {
   const [isRecording, setRecording] = useState(false);
   const [result, setResult] = useState(null);
+
   const recorderRef = useRef(null);
+  const streamRef = useRef(null);
+  const statusRef = useRef("idle"); // idle, requesting, recording
+  const requestIdRef = useRef(0);
   const chunksRef = useRef([]);
+  const unmountedRef = useRef(false);
+
+  //use latest microphone stream
+  const onMicrophoneStreamRef = useRef(onMicrophoneStream);
+  onMicrophoneStreamRef.current = onMicrophoneStream;
 
   //a new word should not keep the previous attempt's score
   useEffect(() => {
@@ -106,11 +115,12 @@ export function Recording({
 
   const HOLD_THRESHOLD = 400;
 
-  async function handleRecording() {
-    if (isRecording) {
-      recorderRef.current?.stop();
-      return;
-    }
+  async function startRecording() {
+    if (statusRef.current !== "idle") return;
+
+    statusRef.current = "requesting";
+    const requestedId = ++requestIdRef.current;
+    chunksRef.current = [];
 
     setResult(null);
 
@@ -118,21 +128,37 @@ export function Recording({
 
     try {
       stream = await navigator.mediaDevices.getUserMedia(audioConstraints);
-      onMicrophoneStream?.(stream);
 
-      recorderRef.current = new MediaRecorder(stream);
+      //cancelled by key release or unmount while waiting for the mic
+      if (requestedId !== requestIdRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
 
-      recorderRef.current.ondataavailable = (event) => {
+      streamRef.current = stream;
+      onMicrophoneStreamRef.current?.(stream);
+
+      const recorder = new MediaRecorder(stream);
+      recorderRef.current = recorder;
+
+      recorder.ondataavailable = (event) => {
         chunksRef.current.push(event.data);
       };
 
       //when the recording is stopped:
-      recorderRef.current.onstop = async () => {
+      recorder.onstop = async () => {
+        statusRef.current = "idle";
+        recorderRef.current = null;
+        streamRef.current = null;
         setRecording(false);
 
-        //the blob already holds the audio, so release the mic right away
+        //release the mic
         stream.getTracks().forEach((track) => track.stop());
-        onMicrophoneStream?.(null);
+        onMicrophoneStreamRef.current?.(null);
+
+        if (unmountedRef.current) return;
+
+        let audioContext = null;
 
         try {
           const audioBlob = new Blob(chunksRef.current, {
@@ -143,7 +169,7 @@ export function Recording({
 
           //setting format for whisper
           const arrayBuffer = await audioBlob.arrayBuffer();
-          const audioContext = new AudioContext({ sampleRate: 16000 });
+          audioContext = new AudioContext({ sampleRate: 16000 });
           const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
 
           //removing background noise
@@ -158,20 +184,13 @@ export function Recording({
           //filter for human frequence
           const highPassFilter = offlineContext.createBiquadFilter();
           highPassFilter.type = "highpass";
-          highPassFilter.frequency.value = 300;
-
-          const lowPassFilter = offlineContext.createBiquadFilter();
-          lowPassFilter.type = "lowpass";
-          lowPassFilter.frequency.value = 3400;
+          highPassFilter.frequency.value = 80;
 
           source.connect(highPassFilter);
-          highPassFilter.connect(lowPassFilter);
-          lowPassFilter.connect(offlineContext.destination);
+          highPassFilter.connect(offlineContext.destination);
 
           source.start(0);
           const renderedBuffer = await offlineContext.startRendering();
-
-          await audioContext.close();
 
           const audioData = renderedBuffer.getChannelData(0);
 
@@ -180,20 +199,82 @@ export function Recording({
             text: word,
             langCode: selectedLanguage,
           });
+
+          if (unmountedRef.current) return;
+
           setResult(pronunciation);
           onFinished(pronunciation);
         } catch (error) {
           console.error("failed to process recording", error);
+        } finally {
+          await audioContext?.close().catch(() => {});
         }
       };
-      recorderRef.current.start();
+
+      recorder.start();
+      statusRef.current = "recording";
       setRecording(true);
     } catch (error) {
-      console.error("audio stream blocked", error);
+      if (requestedId !== requestIdRef.current) return;
+
+      statusRef.current = "idle";
+      streamRef.current = null;
       stream?.getTracks().forEach((track) => track.stop());
-      onMicrophoneStream?.(null);
+      onMicrophoneStreamRef.current?.(null);
+
+      console.error("audio stream blocked", error);
     }
   }
+
+  function stopRecording() {
+    if (statusRef.current === "requesting") {
+      requestIdRef.current++;
+      statusRef.current = "idle";
+      return;
+    }
+
+    if (statusRef.current !== "recording") return;
+
+    const recorder = recorderRef.current;
+    if (recorder && recorder.state !== "inactive") {
+      recorder.stop();
+    }
+  }
+
+  useEffect(() => {
+    unmountedRef.current = false;
+
+    return () => {
+      unmountedRef.current = true;
+
+      if (holdTimeoutRef.current) {
+        clearTimeout(holdTimeoutRef.current);
+        holdTimeoutRef.current = null;
+      }
+
+      requestIdRef.current++;
+      statusRef.current = "idle";
+
+      const recorder = recorderRef.current;
+      recorderRef.current = null;
+      if (recorder) {
+        recorder.onstop = null;
+        if (recorder.state !== "inactive") {
+          try {
+            recorder.stop();
+          } catch {
+            //already stopping
+          }
+        }
+      }
+
+      const stream = streamRef.current;
+      streamRef.current = null;
+      stream?.getTracks().forEach((track) => track.stop());
+
+      onMicrophoneStreamRef.current?.(null);
+    };
+  }, []);
 
   //recording hotkeys
 
@@ -205,13 +286,14 @@ export function Recording({
     (event) => {
       if (event.repeat) return;
 
+      if (holdTimeoutRef.current) clearTimeout(holdTimeoutRef.current);
       isHolding.current = false;
 
       holdTimeoutRef.current = setTimeout(() => {
+        holdTimeoutRef.current = null;
         isHolding.current = true;
 
-        //start the recording when held
-        handleRecording();
+        startRecording();
       }, HOLD_THRESHOLD);
     },
     { keydown: true },
@@ -222,22 +304,30 @@ export function Recording({
     () => {
       if (holdTimeoutRef.current) {
         clearTimeout(holdTimeoutRef.current);
+        holdTimeoutRef.current = null;
       }
 
       if (!isHolding.current) {
-        //do nothing if it isn't a hold
         return;
-      } else {
-        //stops recording when no held
-        handleRecording();
       }
+
+      isHolding.current = false;
+      stopRecording();
     },
     { keyup: true },
   );
 
+  const handleButtonClick = () => {
+    if (statusRef.current === "idle") {
+      startRecording();
+    } else {
+      stopRecording();
+    }
+  };
+
   return (
     <div className="relative">
-      <Button variant="outline" size="icon" onClick={handleRecording}>
+      <Button variant="outline" size="icon" onClick={handleButtonClick}>
         {isRecording ? <MicOff /> : <Mic />}
       </Button>
       <PronunciationScore result={result} />
