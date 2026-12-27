@@ -1,5 +1,6 @@
 const fs = require("fs");
 const path = require("path");
+const { app } = require("electron");
 
 //bump this whenever the normalization below changes so cached tokens are rebuilt
 const G2P_VERSION = 1;
@@ -30,10 +31,16 @@ let vocabByLength = null;
 let espeakModulePromise = null;
 let kuromojiPromise = null;
 
+function getModelPath(fileName) {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, "model", fileName)
+    : path.join(__dirname, "model", fileName);
+}
+
 function loadVocab() {
   if (vocabSet) return vocabSet;
 
-  const vocabPath = path.join(__dirname, "model", "vocab.json");
+  const vocabPath = getModelPath("vocab.json");
   const vocab = JSON.parse(fs.readFileSync(vocabPath, "utf8"));
 
   vocabSet = new Set(
@@ -157,7 +164,15 @@ function getKuromojiDictPath() {
     const packagePath = require.resolve("kuromoji/package.json");
     return path.join(path.dirname(packagePath), "dict");
   } catch {
-    return path.join(__dirname, "..", "..", "..", "node_modules", "kuromoji", "dict");
+    return path.join(
+      __dirname,
+      "..",
+      "..",
+      "..",
+      "node_modules",
+      "kuromoji",
+      "dict",
+    );
   }
 }
 
@@ -189,7 +204,10 @@ async function japaneseReading(text) {
     const tokens = tokenizer.tokenize(text);
 
     return tokens
-      .map((token) => token.pronunciation || token.reading || token.surface_form || "")
+      .map(
+        (token) =>
+          token.pronunciation || token.reading || token.surface_form || "",
+      )
       .join("");
   } catch (error) {
     console.error("[g2p] kuromoji unavailable, using raw text:", error.message);
