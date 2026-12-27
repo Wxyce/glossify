@@ -86,6 +86,12 @@ export default function CreateDeckModal() {
       setErrors({});
       setFormKey((key) => key + 1);
       setOpen(false);
+
+      //success toast
+      toast.add({
+        type: "success",
+        description: `Successfully created ${nameFill.trim()}.`,
+      });
     } catch (error) {
       toast.add({
         type: "error",
@@ -96,10 +102,6 @@ export default function CreateDeckModal() {
         save: "Could not create the deck. Please try again.",
       });
     } finally {
-      toast.add({
-        type: "success",
-        description: `Successfully created ${nameFill.trim()}.`,
-      });
       setSaving(false);
     }
   };

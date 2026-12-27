@@ -19,16 +19,16 @@ export function Theme() {
   const [theme, setTheme] = useState("");
 
   const handleSelectChange = async (value) => {
-    setTheme(value);
-
     try {
       await window.api.saveTheme(value);
       await window.api.setTheme(value);
+
+      setTheme(value);
+      applyTheme(value);
     } catch (error) {
       console.error("failed to save theme", error);
+      return error;
     }
-
-    applyTheme(value);
   };
 
   const getTheme = async () => {

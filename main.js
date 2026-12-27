@@ -46,6 +46,9 @@ async function createWindow() {
   } else {
     await win.loadFile(path.join(__dirname, "dist", "index.html"));
   }
+  //zoom on start
+  const savedInterfaceSize = await settings.getInterfaceSize();
+  setGlobalZoom(savedInterfaceSize);
 }
 
 //themes
@@ -530,9 +533,6 @@ app.whenReady().then(async () => {
     if (["light", "dark", "system"].includes(savedTheme)) {
       nativeTheme.themeSource = savedTheme;
     }
-
-    const savedInterfaceSize = await settings.getInterfaceSize();
-    setGlobalZoom(savedInterfaceSize);
 
     console.log(`[startup] initializing database...`);
     db.initDatabase();

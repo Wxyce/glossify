@@ -24,14 +24,8 @@ const PASS_SCORE = 0.45;
 function PronunciationScore({ result }) {
   if (!result?.success || !result.data) return null;
 
-  const {
-    score,
-    graded,
-    matched,
-    spokenPhonemes,
-    targetPhoneme,
-    perPhoneme,
-  } = result.data;
+  const { score, graded, matched, spokenPhonemes, targetPhoneme, perPhoneme } =
+    result.data;
 
   //the target could not be phonemized, so there is no meaningful score
   if (graded === false || score == null) {

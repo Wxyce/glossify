@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { motion } from "motion/react";
 import { DataTable } from "./components/editcards/table";
 import { columns } from "./components/editcards/columns";
@@ -14,7 +14,6 @@ import { Chat } from "./components/editcards/chat";
 import { LANGUAGES } from "@/constants/languages";
 
 export function Cards() {
-  const navigate = useNavigate();
   const { deckid } = useParams();
 
   const [data, setData] = useState([]);
@@ -86,7 +85,7 @@ export function Cards() {
     }
     getCardData(deckid);
     getDeckData(deckid);
-  }, []);
+  }, [deckid]);
 
   //keep the resizable chat panel in sync with the toggle state.
   //useLayoutEffect avoids a flash of the open chat on the first render.

@@ -171,8 +171,8 @@ export function Flashcards() {
       const configuredAmount = Number(deck.study_amount);
       const studyAmount =
         Number.isFinite(configuredAmount) && configuredAmount > 0
-          ? Math.max(1, Math.min(Math.floor(configuredAmount * 0.2), 20))
-          : 20;
+          ? configuredAmount
+          : 5;
 
       const loadedCards = await window.api.getPersonalizedCards({
         id: deck_id,

@@ -92,7 +92,7 @@ export function Scene() {
       const response = await window.api.handleSceneGeneration({
         prompt: prompt,
         count: dialogLength,
-        targetLang: selectedLanguage,
+        targetLang: selectedLanguage.name,
         homeLang: homeLanguage,
         existingWords: words,
       });
@@ -131,7 +131,7 @@ export function Scene() {
 
       const response = await window.api.handleQuickSceneGeneration({
         count: dialogLength,
-        targetLang: selectedLanguage,
+        targetLang: selectedLanguage.name,
         homeLang: homeLanguage,
         existingWords: words,
       });

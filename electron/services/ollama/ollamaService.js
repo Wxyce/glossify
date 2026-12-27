@@ -66,7 +66,10 @@ function sanitizeSpeakerName(value) {
   //drop a role annotation, e.g. "Ana, role: barista"
   name = name.split(/,\s*(role|roles)\s*[:：]/i)[0];
 
-  return name.replace(/[\[\]{}()]/g, "").replace(/[:：]\s*$/, "").trim();
+  return name
+    .replace(/[\[\]{}()]/g, "")
+    .replace(/[:：]\s*$/, "")
+    .trim();
 }
 
 //themes are only used as a short topic hint, so force them down to one simple phrase
@@ -85,12 +88,7 @@ function sanitizeTheme(value) {
   //keep it to one short clause: cut at the first break and cap the length
   theme = theme.split(/[.;:!?,]/)[0].trim();
   if (theme.length > 60) {
-    theme = theme
-      .slice(0, 60)
-      .split(" ")
-      .slice(0, -1)
-      .join(" ")
-      .trim();
+    theme = theme.slice(0, 60).split(" ").slice(0, -1).join(" ").trim();
   }
 
   return theme;
@@ -314,7 +312,10 @@ async function themeGeneration(words) {
     });
 
     const theme = sanitizeTheme(response?.message?.content);
-    return { success: theme.length > 0, data: theme || response?.message?.content };
+    return {
+      success: theme.length > 0,
+      data: theme || response?.message?.content,
+    };
   } catch (error) {
     return { success: false, data: error };
   }
@@ -329,7 +330,7 @@ async function handleGenerateFlashcards({
 }) {
   await fetchModel();
 
-  const cardCount = parseInt(count, 10) || 2;
+  const cardCount = clampNumber(parseInt(count, 10), 1, 20, 2);
 
   const systemPrompt = await loadSystemPrompt(
     "flashcard.txt",
@@ -404,7 +405,7 @@ async function handleQuickGenerateFlashcards({
 }) {
   await fetchModel();
 
-  const cardCount = parseInt(count, 10) || 2;
+  const cardCount = clampNumber(parseInt(count, 10), 1, 20, 2);
 
   const systemPrompt = await loadSystemPrompt(
     "flashcard.txt",
@@ -500,24 +501,29 @@ async function handleSceneGeneration({
     console.log("########### TARGET LANGUAGE IS:", targetLang);
     console.log("****** system prompt: ", systemPrompt);
 
+    let names = null;
     //generate the names
-    const names = await ollama.chat({
-      model,
-      options: {
-        temperature: 0.3,
-      },
-      format: NAME_SCHEMA,
-      messages: [
-        {
-          role: "system",
-          content: `Generate ONLY the names and roles of people who will fit for the senario, it must be written in ${targetLang}. Do NOT include any pinyin, romanization, phonetics, or pronounciation guides.`,
+    try {
+      names = await ollama.chat({
+        model,
+        options: {
+          temperature: 0.3,
         },
-        {
-          role: "user",
-          content: optimizedPrompt,
-        },
-      ],
-    });
+        format: NAME_SCHEMA,
+        messages: [
+          {
+            role: "system",
+            content: `Generate ONLY the names and roles of people who will fit for the senario, it must be written in ${targetLang}. Do NOT include any pinyin, romanization, phonetics, or pronounciation guides.`,
+          },
+          {
+            role: "user",
+            content: optimizedPrompt,
+          },
+        ],
+      });
+    } catch (error) {
+      console.warn("scene name generation failed", error);
+    }
 
     console.log("########################", names);
 
@@ -526,7 +532,6 @@ async function handleSceneGeneration({
     const person1 = parsedNames?.names?.person1;
     const person2 = parsedNames?.names?.person2;
     if (person1?.name && person2?.name) {
-      //plain prose on purpose: the bracketed format was being copied into the "speaker" field
       userContent += `\nIMPORTANT: the dialogue is spoken only by ${person1.name}${person1.role ? ` (${person1.role})` : ""} and ${person2.name}${person2.role ? ` (${person2.role})` : ""}. Both characters must speak at least once and stay in their roles. In each "speaker" field write only the character's name, exactly as given, with no brackets, labels, or role text.`;
     }
 

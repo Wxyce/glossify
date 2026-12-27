@@ -2,11 +2,19 @@ import { Slider } from "@/components/ui/slider";
 import { useState, useEffect } from "react";
 
 export function InterfaceSize() {
-  const [size, setSize] = useState(0);
+  const [size, setSize] = useState(1);
 
   const handleSliderChange = async (value) => {
-    setSize(value);
-    await window.api.saveInterfaceSize(value);
+    if (size == value) {
+      return;
+    }
+
+    try {
+      await window.api.saveInterfaceSize(value);
+      setSize(value);
+    } catch (error) {
+      return error;
+    }
   };
 
   const getInterfaceSize = async () => {

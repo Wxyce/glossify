@@ -14,6 +14,10 @@ export function KeyBinds() {
         <Kbd>Z</Kbd>
       </div>
       <div className="flex flex-row gap-2">
+        <h1>Voice</h1>
+        <Kbd>C</Kbd>
+      </div>
+      <div className="flex flex-row gap-2">
         <h1>Reveal</h1>
         <Kbd>Space</Kbd>
       </div>
