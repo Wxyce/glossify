@@ -358,7 +358,21 @@ ipcMain.handle("createDeck", async (_event, deck) => {
       type: deck.type,
     });
   } catch (error) {
-    console.log("error creating deck: ", error);
+    console.warn("error creating deck: ", error);
+    throw error;
+  }
+});
+
+ipcMain.handle("updateDeck", async (_event, deck) => {
+  try {
+    return await db.updateDeck({
+      name: deck.name,
+      amount: deck.amount,
+      studyDates: deck.studyDates,
+      deckId: deck.id,
+    });
+  } catch (error) {
+    console.warn("error updating deck: ", error);
     throw error;
   }
 });
@@ -367,7 +381,7 @@ ipcMain.handle("deleteDeck", async (_event, id) => {
   try {
     return await db.deleteDeck(id);
   } catch (error) {
-    console.log("error deleting deck: ", error);
+    console.warn("error deleting deck: ", error);
     throw error;
   }
 });

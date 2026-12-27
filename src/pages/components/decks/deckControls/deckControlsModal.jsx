@@ -78,31 +78,6 @@ export default function DeckControlsModal({
     }
   };
 
-  //updating deck things
-  const renameDeck = async (name) => {
-    const rename = await window.api.renameDeck({
-      name: name,
-      deckId: deckId,
-    });
-    console.log(rename);
-  };
-
-  const changeDeckAmount = async (amount) => {
-    const changeAmount = await window.api.updateDeckStudyAmount({
-      amount: amount,
-      deckId: deckId,
-    });
-    console.log(changeAmount);
-  };
-
-  const changeDeckDates = async (dates) => {
-    const changeDates = await window.api.updateDeckStudyDates({
-      dates: JSON.stringify(dates),
-      deckId: deckId,
-    });
-    console.log(changeDates);
-  };
-
   const updateDatesText = (newDates) => {
     console.log(newDates);
     setStudyDays(newDates);
@@ -185,9 +160,12 @@ export default function DeckControlsModal({
 
     try {
       //only close the drawer once every save has completed successfully
-      await renameDeck(nameInput.trim());
-      await changeDeckAmount(amount);
-      await changeDeckDates(Array.isArray(studyDays) ? studyDays : []);
+      await window.api.updateDeck({
+        id: deckId,
+        name: nameInput.trim(),
+        amount: amount,
+        studyDates: Array.isArray(studyDays) ? studyDays : [],
+      });
 
       onOpenChange(false);
       onUpdate?.();

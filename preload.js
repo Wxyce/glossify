@@ -73,6 +73,7 @@ contextBridge.exposeInMainWorld("api", {
   updateDeckStudyDates: (deck) =>
     ipcRenderer.invoke("updateDeckStudyDates", deck),
   createDeck: (deck) => ipcRenderer.invoke("createDeck", deck),
+  updateDeck: (deck) => ipcRenderer.invoke("updateDeck", deck),
   deleteDeck: (deck) => ipcRenderer.invoke("deleteDeck", deck),
   selectDeck: (id) => ipcRenderer.invoke("selectDeck", id),
 

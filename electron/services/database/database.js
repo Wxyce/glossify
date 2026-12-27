@@ -265,6 +265,14 @@ async function renameDeck({ name, deckId }) {
   return statement.run(name, deckId);
 }
 
+async function updateDeck({ name, amount, studyDates, deckId }) {
+  const statement = db.prepare(
+    `UPDATE decks SET name = ?, study_amount = ?, study_dates = ? WHERE id = ?`,
+  );
+
+  return statement.run(name, amount, JSON.stringify(studyDates), deckId);
+}
+
 async function updateDeckStudyAmount({ amount, deckId }) {
   const statement = db.prepare(
     "UPDATE decks SET study_amount = ? WHERE id = ?",
@@ -512,6 +520,7 @@ module.exports = {
   updateDeckStudyAmount,
   updateDeckStudyDates,
   createDeck,
+  updateDeck,
   deleteDeck,
   selectDeck,
 
