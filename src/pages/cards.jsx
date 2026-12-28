@@ -32,8 +32,11 @@ export function Cards() {
   const [homeLanguage, setHomeLanguage] = useState("English");
   const [selectedLanguage, setSelectedLanguage] = useState("");
 
-  const getDeckData = async (id) => {
+  const getDeckData = async (id, isStale = () => false) => {
     const deck = await window.api.selectDeck(id);
+
+    if (isStale()) return;
+
     //setting the data
     if (deck) {
       const matchedLanguage = LANGUAGES.find(
@@ -43,12 +46,14 @@ export function Cards() {
     }
   };
 
-  const getCardData = async (id) => {
+  const getCardData = async (id, isStale = () => false) => {
     let data;
 
     try {
       data = await window.api.getCardsFromDeck(id);
     } catch (error) {
+      if (isStale()) return;
+
       console.error("couldn't get cards", error);
       toast.add({
         title: "Could not load card data",
@@ -56,6 +61,9 @@ export function Cards() {
         type: "error",
       });
     }
+
+    //deck changed or component unmounted while waiting
+    if (isStale()) return;
 
     if (data) {
       setData(data);
@@ -107,6 +115,7 @@ export function Cards() {
     }
 
     let cancelled = false;
+    const isStale = () => cancelled;
 
     const loadData = async () => {
       try {
