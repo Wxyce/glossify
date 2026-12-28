@@ -20,6 +20,7 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 import { TypeTabBar } from "./components/stats/typetabbar";
+import { toast } from "@/components/ui/toast";
 
 const chartConfig = {
   accuracy: {
@@ -153,6 +154,11 @@ export function Stats() {
   };
 
   const createAllTimeData = (data) => {
+    if (!Array.isArray(data) || data.length === 0) {
+      setDisplayStats([]);
+      return;
+    }
+
     //get the max and then the range of the dates then calculating whether to use day, month, year etc
     let dates = [];
     const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -215,7 +221,14 @@ export function Stats() {
 
   //updating stats display
   useEffect(() => {
-    refreshStatsDisplay(timePeriod, selectedLanguage);
+    try {
+      refreshStatsDisplay(timePeriod, selectedLanguage);
+    } catch (error) {
+      toast.add({
+        title: "Error loading stats.",
+        type: "error",
+      });
+    }
   }, [timePeriod, selectedLanguage]);
 
   return (
