@@ -7,6 +7,29 @@ let db;
 let initPromise = null;
 let dbPath;
 
+const WEEKDAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
+function getTodayName() {
+  return WEEKDAYS[new Date().getDay()];
+}
+
+function isStudyDay(studyDates) {
+  try {
+    const days = JSON.parse(studyDates);
+    return Array.isArray(days) && days.includes(getTodayName());
+  } catch {
+    return false;
+  }
+}
+
 function initDatabase() {
   if (db) {
     return db;
@@ -175,15 +198,22 @@ function isDatabaseInitialized() {
 async function getDeckDueCounts() {
   const rows = db
     .prepare(
-      `SELECT deck_id, COUNT(*) AS due
+      `SELECT cards.deck_id, COUNT(*) AS due
        FROM cards
-       WHERE due_at <= unixepoch('now')
-       GROUP BY deck_id`,
+       JOIN decks ON decks.id = cards.deck_id
+       WHERE cards.due_at <= unixepoch('now')
+         AND EXISTS (
+           SELECT 1 FROM json_each(decks.study_dates)
+           WHERE json_each.value = ?
+         )
+       GROUP BY cards.deck_id`,
     )
-    .all();
+    .all(getTodayName());
 
   const perDeck = new Map(rows.map((row) => [row.deck_id, row.due]));
-  const decks = db.prepare("SELECT id, language, type FROM decks").all();
+  const decks = db
+    .prepare("SELECT id, language, type, study_dates FROM decks")
+    .all();
 
   //universal decks own no cards; they cover every deck of the same language
   const perLanguage = new Map();
@@ -199,7 +229,9 @@ async function getDeckDueCounts() {
   for (const deck of decks) {
     counts[deck.id] =
       deck.type === "universal"
-        ? (perLanguage.get(deck.language) ?? 0)
+        ? isStudyDay(deck.study_dates)
+          ? (perLanguage.get(deck.language) ?? 0)
+          : 0
         : (perDeck.get(deck.id) ?? 0);
   }
 
@@ -430,6 +462,9 @@ async function getPersonalizedCards({ id, amount }) {
 
   if (!deck) return [];
 
+  //cards are only due on days the deck is scheduled to be studied
+  if (!isStudyDay(deck.study_dates)) return [];
+
   if (deck.type === "universal") {
     const statement = db.prepare(`
       SELECT cards.*
@@ -437,6 +472,10 @@ async function getPersonalizedCards({ id, amount }) {
       INNER JOIN decks AS source_deck ON source_deck.id = cards.deck_id
       WHERE source_deck.language = ?
         AND cards.due_at <= unixepoch('now')
+        AND EXISTS (
+          SELECT 1 FROM json_each(source_deck.study_dates)
+          WHERE json_each.value = ?
+        )
       ORDER BY 
         cards.due_at ASC,
         cards.total_study ASC,
@@ -446,7 +485,7 @@ async function getPersonalizedCards({ id, amount }) {
       LIMIT ?;
     `);
 
-    return statement.all(deck.language, amount);
+    return statement.all(deck.language, getTodayName(), amount);
   }
 
   //if not universal
