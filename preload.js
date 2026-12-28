@@ -80,6 +80,7 @@ contextBridge.exposeInMainWorld("api", {
   createCard: (card) => ipcRenderer.invoke("createCard", card),
   createCards: (cards) => ipcRenderer.invoke("createCards", cards),
   deleteCard: (id) => ipcRenderer.invoke("deleteCard", id),
+  deleteCards: (ids) => ipcRenderer.invoke("deleteCards", ids),
   updateCardStudy: (card_session) =>
     ipcRenderer.invoke("updateCardStudy", card_session),
   getCardsFromDeck: (deck_id) =>

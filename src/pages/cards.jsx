@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/resizable";
 import { Chat } from "./components/editcards/chat";
 import { LANGUAGES } from "@/constants/languages";
+import { toast } from "@/components/ui/toast";
 
 export function Cards() {
   const { deckid } = useParams();
@@ -43,12 +44,22 @@ export function Cards() {
   };
 
   const getCardData = async (id) => {
-    const data = await window.api.getCardsFromDeck(id);
+    let data;
+
+    try {
+      data = await window.api.getCardsFromDeck(id);
+    } catch (error) {
+      console.error("couldn't get cards", error);
+      toast.add({
+        title: "Could not load card data",
+        description: error?.message ?? String(error),
+        type: "error",
+      });
+    }
+
     if (data) {
       setData(data);
       console.log(data);
-    } else {
-      console.error("couldn't get cards", data);
     }
   };
 
@@ -68,9 +79,20 @@ export function Cards() {
   const handleProcessSelected = async () => {
     if (!hasSelection) return;
 
-    await deleteCards(selectedIds);
-    await getCardData(deckid);
-    setRowSelection({});
+    try {
+      await window.api.deleteCards(selectedIds);
+
+      setRowSelection({});
+    } catch (error) {
+      console.warn(error);
+      toast.add({
+        title: "Error deleting cards.",
+        description: error?.message ?? String(error),
+        type: "error",
+      });
+    } finally {
+      await getCardData(deckid);
+    }
   };
 
   const handleCancelSelection = () => {
@@ -83,8 +105,28 @@ export function Cards() {
       window.api.updateTitle("Exit card editing");
       window.api.updateTitleType("cards");
     }
-    getCardData(deckid);
-    getDeckData(deckid);
+
+    let cancelled = false;
+
+    const loadData = async () => {
+      try {
+        await Promise.all([getCardData(deckid), getDeckData(deckid)]);
+      } catch (error) {
+        if (cancelled) return;
+        console.warn(error);
+        toast.add({
+          title: "Error loading data.",
+          description: error?.message ?? String(error),
+          type: "error",
+        });
+      }
+    };
+
+    loadData();
+
+    return () => {
+      cancelled = true;
+    };
   }, [deckid]);
 
   //keep the resizable chat panel in sync with the toggle state.
@@ -118,8 +160,6 @@ export function Cards() {
 
   //manual additions of card
   const addCard = async (newCard) => {
-    console.log(newCard);
-
     try {
       await createCard({
         id: deckid,
@@ -127,23 +167,15 @@ export function Cards() {
         translation: newCard.translation,
         difficulty: 1,
       });
+      return true;
     } catch (error) {
-      console.error("error creating card manually");
-    }
-  };
-
-  const deleteCard = async (cardId) => {
-    console.log("deleting card with id:", cardId);
-    await window.api.deleteCard(cardId);
-  };
-
-  const deleteCards = async (cards) => {
-    try {
-      for (const cardId of cards) {
-        await deleteCard(Number(cardId));
-      }
-    } catch (error) {
-      console.error("error deleting cards");
+      console.error("error creating card manually", error);
+      toast.add({
+        title: "Error adding card",
+        description: error?.message ?? String(error),
+        type: "error",
+      });
+      return false;
     }
   };
 
@@ -174,7 +206,7 @@ export function Cards() {
           </div>
         </div>
 
-        <div className="absolute inset-x-4 bottom-4 z-10">
+        <div className="flex flex-row absolute inset-x-4 bottom-4 z-10 items-center justify-center">
           <CardsBottomControls
             onAdd={addCard}
             onDelete={handleProcessSelected}

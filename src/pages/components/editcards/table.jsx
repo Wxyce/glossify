@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/table";
 
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 // v9 opts into functionality through a `features` object instead of
 // `getXRowModel()` options. Row models are supplied as factories.
@@ -52,6 +52,17 @@ export function DataTable({ columns, data, rowSelection, setRowSelection }) {
       rowSelection,
     },
   });
+
+  useEffect(() => {
+    setPagination((prev) => {
+      const lastPageIndex = Math.max(
+        0,
+        Math.ceil(data.length / prev.pageSize) - 1,
+      );
+      if (prev.pageIndex <= lastPageIndex) return prev;
+      return { ...prev, pageIndex: lastPageIndex };
+    });
+  }, [data]);
 
   return (
     <>

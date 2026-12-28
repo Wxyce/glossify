@@ -429,6 +429,15 @@ ipcMain.handle("deleteCard", async (_event, id) => {
   }
 });
 
+ipcMain.handle("deleteCards", async (_event, ids) => {
+  try {
+    return await db.deleteCards(ids);
+  } catch (error) {
+    console.warn("error deleting cards: ", error);
+    throw error;
+  }
+});
+
 ipcMain.handle("updateCardStudy", async (_event, card_session) => {
   try {
     return await db.updateCardStudy({
@@ -549,6 +558,10 @@ ipcMain.handle("generateFakeData", async () => {
 });
 
 //other app stuff
+
+//scroll wheel click scrolling
+app.commandLine.appendSwitch("enable-blink-features", "MiddleClickAutoscroll");
+
 app.whenReady().then(async () => {
   try {
     //apply the saved theme before the window is created so it opens with the right colors

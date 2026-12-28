@@ -319,6 +319,23 @@ async function deleteCard(id) {
   statement.run(id);
 }
 
+async function deleteCards(ids) {
+  if (!Array.isArray(ids) || ids.length === 0) {
+    throw new Error("no ids to delete");
+  }
+
+  const statement = db.prepare("DELETE FROM cards WHERE id = ?");
+
+  const deleteCards = db.transaction((ids) => {
+    for (const id of ids) {
+      statement.run(id);
+    }
+  });
+
+  deleteCards(ids);
+  return { success: true, count: ids.length };
+}
+
 async function updateCardStudy({ id, correct }) {
   const card = db
     .prepare(
@@ -548,6 +565,7 @@ module.exports = {
   createCard,
   createCards,
   deleteCard,
+  deleteCards,
   updateCardStudy,
   getDeckCards,
   getCardsFromDeck,

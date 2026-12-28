@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/toast";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
@@ -8,9 +9,12 @@ export function CardsAddControls({ onAdd }) {
   const [word, setWord] = useState("");
   const [translation, setTranslation] = useState("");
   const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (isSubmitting) return;
 
     //validation
     const newErrors = {};
@@ -29,14 +33,30 @@ export function CardsAddControls({ onAdd }) {
     }
 
     setErrors({});
-    onAdd({ word, translation });
-    //reset the word and translation on add
-    setWord("");
-    setTranslation("");
+    setIsSubmitting(true);
+
+    try {
+      const added = await onAdd({ word, translation });
+
+      if (added === false) return;
+
+      //reset word on success
+      setWord("");
+      setTranslation("");
+    } catch (error) {
+      console.error("error adding card", error);
+      toast.add({
+        title: "Error adding card",
+        description: error?.message ?? String(error),
+        type: "error",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <form className="w-full max-w-xl">
+    <form className="w-full max-w-xl" onSubmit={handleSubmit}>
       <FieldGroup className="flex flex-row items-start justify-center gap-4">
         <Field className="relative flex-1 backdrop-blur-sm">
           {errors.word && (
@@ -64,7 +84,7 @@ export function CardsAddControls({ onAdd }) {
             onChange={(e) => setTranslation(e.target.value)}
           ></Input>
         </Field>
-        <Button size="icon" onClick={handleSubmit}>
+        <Button type="submit" size="icon" disabled={isSubmitting}>
           <Plus />
         </Button>
       </FieldGroup>

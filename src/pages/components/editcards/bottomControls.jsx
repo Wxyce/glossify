@@ -15,7 +15,7 @@ export function CardsBottomControls({
   //different bottom bar on selection
   if (hasSelection) {
     return (
-      <div className="bg-background-clear rounded-2xl border border-border backdrop-blur-md flex w-full flex-col justify-center gap-4 p-4">
+      <div className="bg-background-clear rounded-2xl border border-border backdrop-blur-md flex w-64 flex-col justify-center items-center gap-4 p-4">
         <p className="text-center text-sm text-muted-foreground">
           {amountSelected} {amountSelected === 1 ? "card" : "cards"} selected
         </p>
