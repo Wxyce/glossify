@@ -6,7 +6,7 @@ export function CardControls({
   selectedLanguageCode,
   selectedLanguage,
   word,
-  onPronunce,
+  onPronunciation,
   onSentenceGenerated,
   onMicrophoneStream,
 }) {
@@ -15,7 +15,7 @@ export function CardControls({
       <Recording
         selectedLanguage={selectedLanguageCode}
         word={word}
-        onFinished={onPronunce}
+        onFinished={onPronunciation}
         onMicrophoneStream={onMicrophoneStream}
       />
       <SentenceGenerator

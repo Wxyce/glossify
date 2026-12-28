@@ -94,6 +94,9 @@ export function Flashcards() {
   //live microphone stream from the recording control, used by the card glow
   const [microphoneStream, setMicrophoneStream] = useState(null);
 
+  //best graded pronunciation attempt per card id kept until the card is graded
+  const pronunciationRef = useRef(new Map());
+
   //session state kept in refs so lazy creation and navigation always see the latest id
   const sessionIdRef = useRef(null);
   const sessionPromiseRef = useRef(null);
@@ -211,6 +214,7 @@ export function Flashcards() {
 
     sessionIdRef.current = null;
     sessionPromiseRef.current = null;
+    pronunciationRef.current.clear();
 
     loadCards(deckid);
   }, [deckid]);
@@ -252,11 +256,17 @@ export function Flashcards() {
     }
   };
 
-  const recordPractice = async (correct) => {
+  const recordPractice = async (selfCorrect) => {
     const card = cards[currentCard];
 
     //never record against a card that no longer exists
     if (!card?.id) return;
+
+    //if there is pronunciation it uses the best one to add to card grading.
+    const bestPronunciation = pronunciationRef.current.get(card.id);
+    const correct = bestPronunciation
+      ? selfCorrect && bestPronunciation.passed
+      : selfCorrect;
 
     //update cards stats before recording the session
     try {
@@ -279,16 +289,30 @@ export function Flashcards() {
     }
   };
 
-  const handlePronunciation = async (pronunciation) => {
-    if (!pronunciation?.success) return;
+  const handlePronunciation = (cardId, pronunciation) => {
+    if (!cardId || !pronunciation?.success) return;
 
     const data = pronunciation.data;
 
-    //if the target phonemes could not be determined, don't punish the card
+    //if the target phonemes could not be determined, don't grade the card
     if (!data || data.graded === false || data.score == null) return;
 
-    //the alignment service already applies the calibrated threshold
-    await recordPractice(data.matched ?? data.score >= 0.45);
+    const passed = data.matched ?? data.score >= 0.45;
+    const previous = pronunciationRef.current.get(cardId);
+
+    //keep the best pronunciation score.
+    const isBetter =
+      !previous ||
+      (passed && !previous.passed) ||
+      (passed === previous.passed && data.score > previous.score);
+
+    if (isBetter) {
+      pronunciationRef.current.set(cardId, {
+        passed,
+        score: data.score,
+        result: pronunciation,
+      });
+    }
   };
 
   if (loading) {
@@ -323,7 +347,9 @@ export function Flashcards() {
         selectedLanguageCode={selectedLanguage.code}
         selectedLanguage={selectedLanguage.name}
         word={activeCard.word}
-        onPronunce={handlePronunciation}
+        onPronunciation={(pronunciation) =>
+          handlePronunciation(activeCard.id, pronunciation)
+        }
         onSentenceGenerated={setSentence}
         onMicrophoneStream={setMicrophoneStream}
       />

@@ -203,7 +203,7 @@ export function Recording({
           if (unmountedRef.current) return;
 
           setResult(pronunciation);
-          onFinished(pronunciation);
+          onFinished?.(pronunciation);
         } catch (error) {
           console.error("failed to process recording", error);
         } finally {
