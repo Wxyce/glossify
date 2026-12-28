@@ -5,11 +5,17 @@ import { SceneGenerator } from "./components/scene/sceneGenerator";
 
 import { LANGUAGES } from "../constants/languages";
 import { SceneUI } from "./components/scene/sceneUI";
+import { toast } from "@/components/ui/toast";
 
 function parseJson(content) {
   if (typeof content === "object" && content !== null) return content;
+  if (typeof content !== "string") return null;
+  const cleaned = content
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "");
   try {
-    return JSON.parse(content);
+    return JSON.parse(cleaned);
   } catch (error) {
     return null;
   }
@@ -101,6 +107,15 @@ export function Scene() {
 
       if (response.success) {
         const parsed = parseJson(content?.message?.content);
+
+        if (!Array.isArray(parsed?.dialogue)) {
+          toast.add({
+            title: "Error parsing scene.",
+            description: `retry again.`,
+            type: "error",
+          });
+          return;
+        }
         content = parsed?.dialogue || [];
       } else {
         console.error(response.data);
@@ -112,7 +127,11 @@ export function Scene() {
       setDialog(content);
       console.log("from on generate: generated.");
     } catch (error) {
-      console.log(`Ollama error: ${error.message}`);
+      toast.add({
+        title: "Error generating scene.",
+        description: `(${error.message})`,
+        type: "error",
+      });
       console.error(error);
     } finally {
       setGenerating(false);
@@ -151,8 +170,13 @@ export function Scene() {
       setDialog(content);
       console.log("from on generate: generated.");
     } catch (error) {
-      console.log(`Ollama error: ${error.message}`);
+      toast.add({
+        title: "Error generating scene.",
+        description: `(${error.message})`,
+        type: "error",
+      });
       console.error(error);
+      return error;
     } finally {
       setGenerating(false);
     }
@@ -173,7 +197,7 @@ export function Scene() {
 
   return (
     <>
-      <SceneUI dialogue={dialog} />
+      <SceneUI dialogue={dialog} isGenerating={generating} />
       <SceneGenerator
         selectedLanguage={selectedLanguage.name}
         deckid={deckid}
