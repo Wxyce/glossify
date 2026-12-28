@@ -4,16 +4,7 @@ import { TimeTabBar } from "./components/stats/timetabbar";
 
 import { LANGUAGES } from "../constants/languages";
 import { LanguageSelect } from "../components/LanguageSelect";
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  Line,
-  LineChart,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import {
   ChartContainer,
   ChartTooltip,
@@ -185,12 +176,18 @@ export function Stats() {
     }
   };
 
-  const refreshStatsDisplay = async (timeperiod, lang) => {
+  const refreshStatsDisplay = async (
+    timeperiod,
+    lang,
+    isStale = () => false,
+  ) => {
     const languageCode = typeof lang === "string" ? lang : lang?.code;
     const stats = await window.api.getStudyStatsByLanguage({
       period: timeperiod,
       language: languageCode,
     });
+
+    if (isStale()) return;
 
     setSelectedStats(stats);
 
@@ -221,14 +218,31 @@ export function Stats() {
 
   //updating stats display
   useEffect(() => {
-    try {
-      refreshStatsDisplay(timePeriod, selectedLanguage);
-    } catch (error) {
-      toast.add({
-        title: "Error loading stats.",
-        type: "error",
-      });
-    }
+    let cancelled = false;
+
+    const loadStats = async () => {
+      try {
+        await refreshStatsDisplay(
+          timePeriod,
+          selectedLanguage,
+          () => cancelled,
+        );
+      } catch (error) {
+        if (cancelled) return;
+
+        toast.add({
+          title: "Error loading stats.",
+          description: error?.message ?? String(error),
+          type: "error",
+        });
+      }
+    };
+
+    loadStats();
+
+    return () => {
+      cancelled = true;
+    };
   }, [timePeriod, selectedLanguage]);
 
   return (
