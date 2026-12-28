@@ -14,10 +14,53 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { FileX, PartyPopper } from "lucide-react";
+import { CalendarOff, FileX, PartyPopper } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-function EmptyFlashcards(id) {
+const WEEKDAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
+function isStudyDayToday(studyDates) {
+  try {
+    const days = JSON.parse(studyDates);
+    return Array.isArray(days) && days.includes(WEEKDAYS[new Date().getDay()]);
+  } catch {
+    return false;
+  }
+}
+
+function NoCardsDueToday() {
+  const navigate = useNavigate();
+  return (
+    <>
+      <Empty className="h-full w-full">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <CalendarOff />
+          </EmptyMedia>
+          <EmptyTitle>No Cards Due Today</EmptyTitle>
+          <EmptyDescription>
+            You don't have any cards due today. Come back later for more cards.
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button variant="outline" onClick={() => navigate("/")}>
+            Home
+          </Button>
+        </EmptyContent>
+      </Empty>
+    </>
+  );
+}
+
+function EmptyFlashcards({ id }) {
   const navigate = useNavigate();
   return (
     <>
@@ -53,7 +96,7 @@ function FinishedStudying() {
           </EmptyMedia>
           <EmptyTitle>Congratulations</EmptyTitle>
           <EmptyDescription>
-            You have finished studying for today! Come back tomorrow for more
+            You have finished studying for today! Come back later for more
             cards.
           </EmptyDescription>
         </EmptyHeader>
@@ -85,8 +128,9 @@ export function Flashcards() {
 
   const [cards, setCards] = useState([]);
   const [deckName, setDeckName] = useState("");
-  //whether the deck has any cards at all, so "no cards due" and "empty deck" can be told apart
-  const [hasDeckCards, setHasDeckCards] = useState(false);
+
+  // "no-cards", "no-cards-due", "finished", null while studying
+  const [emptyState, setEmptyState] = useState(null);
 
   //passing these through the card for score and sentence
   const [sentence, setSentence] = useState(null);
@@ -154,7 +198,7 @@ export function Flashcards() {
       if (!deck) {
         setCards([]);
         setDeckName("");
-        setHasDeckCards(false);
+        setEmptyState("no-cards");
         return;
       }
 
@@ -185,20 +229,36 @@ export function Flashcards() {
       const studyCards = Array.isArray(loadedCards) ? loadedCards : [];
       setCards(studyCards);
 
-      //no due cards can mean "all done for today" or "this deck is empty"
-      let deckHasCards = studyCards.length > 0;
-      if (!deckHasCards) {
+      if (studyCards.length > 0) {
+        setEmptyState(null);
+      } else {
+        //no due cards can mean "empty deck", "finished today", or "nothing due today"
         const allDeckCards = await window.api.getCardsFromDeck(deck_id);
-        deckHasCards = Array.isArray(allDeckCards) && allDeckCards.length > 0;
+        const deckHasCards =
+          Array.isArray(allDeckCards) && allDeckCards.length > 0;
+
+        if (!deckHasCards) {
+          setEmptyState("no-cards");
+        } else if (isStudyDayToday(deck.study_dates)) {
+          //a card studied today means today's due cards were completed
+          const startOfToday = Math.floor(
+            new Date().setHours(0, 0, 0, 0) / 1000,
+          );
+          const studiedToday = allDeckCards.some(
+            (card) => card.last_studied >= startOfToday,
+          );
+          setEmptyState(studiedToday ? "finished" : "no-cards-due");
+        } else {
+          setEmptyState("no-cards-due");
+        }
       }
-      setHasDeckCards(deckHasCards);
 
       setCurrentCard(0);
       setDeckName(deck.name || "");
     } catch (error) {
       console.error("failed to load flashcards", error);
       setCards([]);
-      setHasDeckCards(false);
+      setEmptyState("no-cards");
     } finally {
       setLoading(false);
     }
@@ -322,15 +382,17 @@ export function Flashcards() {
   const activeCard = cards[currentCard];
 
   if (cards.length === 0) {
-    return hasDeckCards ? (
-      <FinishedStudying />
-    ) : (
-      <EmptyFlashcards id={deckid} />
-    );
+    if (emptyState === "finished") {
+      return <FinishedStudying />;
+    }
+    if (emptyState === "no-cards-due") {
+      return <NoCardsDueToday />;
+    }
+    return <EmptyFlashcards id={deckid} />;
   }
 
   if (!activeCard) {
-    return <EmptyFlashcards></EmptyFlashcards>;
+    return <EmptyFlashcards id={deckid} />;
   }
 
   return (
