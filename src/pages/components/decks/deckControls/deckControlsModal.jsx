@@ -184,8 +184,9 @@ export default function DeckControlsModal({
   };
 
   useEffect(() => {
+    if (!open) return;
     loadDeck();
-  }, [deckId]);
+  }, [open, deckId]);
 
   return (
     <>

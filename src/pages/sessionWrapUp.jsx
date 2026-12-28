@@ -67,7 +67,11 @@ export function WrapUp() {
       setCorrect(Number(session.correct) || 0);
       setTotal(Number(session.total) || 0);
       setLanguage(session.language || "");
-      setTime(Number(session.ended_at) - Number(session.started_at) || 0);
+
+      const startedAt = Number(session.started_at) || 0;
+      const endedAt = Number(session.ended_at) || Math.floor(Date.now() / 1000);
+
+      setTime(startedAt ? Math.max(0, endedAt - startedAt) : 0);
     } catch (err) {
       console.error("failed to load session wrap up", err);
       setError("Could not load this study session.");

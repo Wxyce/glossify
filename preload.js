@@ -1,24 +1,23 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("api", {
-  transcribe: (audioBuffer, lang) =>
-    ipcRenderer.invoke("transcribe", audioBuffer, lang),
-  checkPronounciation: (audioBuffer, targetWord, lang) =>
-    ipcRenderer.invoke("checkPronounciation", audioBuffer, targetWord, lang),
-
   //global theme
   setTheme: (theme) => ipcRenderer.invoke("theme:set", theme),
 
   //titlebar
   updateTitle: (title) => ipcRenderer.send("updateWindowTitle", title),
-  onTitleChanged: (callback) =>
-    ipcRenderer.on("titleUpdated", (_event, title) => callback(title)),
   updateTitleType: (titleType) =>
     ipcRenderer.send("titleTypeUpdated", titleType),
-  onTitleTypeChanged: (callback) =>
-    ipcRenderer.on("titleTypeUpdated", (_event, titleType) =>
-      callback(titleType),
-    ),
+  onTitleChanged(callback) {
+    const listener = (_event, title) => callback(title);
+    ipcRenderer.on("titleUpdated", listener);
+    return () => ipcRenderer.removeListener("titleUpdated", listener);
+  },
+  onTitleTypeChanged(callback) {
+    const listener = (_event, type) => callback(type);
+    ipcRenderer.on("titleTypeUpdated", listener);
+    return () => ipcRenderer.removeListener("titleTypeUpdated", listener);
+  },
 
   //window controls
   minimizeWindow: () => ipcRenderer.send("window:minimize"),

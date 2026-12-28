@@ -2,7 +2,6 @@ const { app, BrowserWindow, ipcMain, shell, nativeTheme } = require("electron");
 const fs = require("fs").promises;
 const path = require("path");
 const ollama = require("ollama").default;
-const whisper = require("./electron/services/whisper.js");
 const ttsService = require("./electron/services/tts.js");
 const settings = require("./electron/services/settings.js");
 const db = require("./electron/services/database/database.js");
@@ -25,7 +24,7 @@ async function createWindow() {
     backgroundMaterial: "acrylic",
     titleBarStyle: "hidden",
     webPreferences: {
-      webviewTag: true,
+      webviewTag: false,
       nodeIntegration: false,
       contextIsolation: true,
       preload: path.join(__dirname, "preload.js"),
@@ -112,36 +111,6 @@ ipcMain.on("window:toggle-maximize", (event) => {
 ipcMain.on("window:close", (event) => {
   BrowserWindow.fromWebContents(event.sender)?.close();
 });
-
-//transcriptions
-ipcMain.handle("transcribe", async (_event, arrayBuffer, lang) => {
-  try {
-    return await whisper.transcribe(arrayBuffer, lang);
-  } catch (error) {
-    console.error("Transcription error: ", error);
-    throw error;
-  }
-});
-
-ipcMain.handle(
-  "checkPronounciation",
-  async (_event, audioBuffer, targetWord, lang) => {
-    try {
-      const result = await whisper.checkPronounciation(
-        audioBuffer,
-        targetWord,
-        lang,
-      );
-      return {
-        success: true,
-        result,
-      };
-    } catch (error) {
-      console.error("error checking pronounciation", error);
-      return { success: false, error: error.message };
-    }
-  },
-);
 
 //tts
 ipcMain.handle("generateTTS", async (_event, tts) => {

@@ -167,7 +167,7 @@ export function Recording({
 
           chunksRef.current = [];
 
-          //setting format for whisper
+          //encode the recording for pronunciation processing
           const arrayBuffer = await audioBlob.arrayBuffer();
           audioContext = new AudioContext({ sampleRate: 16000 });
           const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);

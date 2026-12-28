@@ -52,8 +52,9 @@ export default function DeckDeleteModal({
   };
 
   useEffect(() => {
+    if (!open) return;
     loadDeck();
-  }, []);
+  }, [open, deckId]);
 
   return (
     <>

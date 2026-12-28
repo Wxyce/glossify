@@ -1,4 +1,3 @@
-const { pipeline } = require("@huggingface/transformers");
 const { WaveFile } = require("wavefile");
 const decode = require("@audio/decode-mp3").default;
 const { transliterate } = require("transliteration");

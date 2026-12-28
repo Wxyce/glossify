@@ -166,12 +166,16 @@ export function TitleBar() {
   const [type, setType] = useState("decks");
 
   useEffect(() => {
-    window.api?.onTitleChanged?.((newTitle) => {
-      setTitle(newTitle);
-    });
-    window.api?.onTitleTypeChanged?.((newType) => {
-      setType(newType);
-    });
+    const offTitle = window.api?.onTitleChanged?.((newTitle) =>
+      setTitle(newTitle),
+    );
+    const offType = window.api?.onTitleTypeChanged?.((newType) =>
+      setType(newType),
+    );
+    return () => {
+      offTitle?.();
+      offType?.();
+    };
   }, []);
 
   //types of titlebar: decks, cards, practice, stats, settings, flashcards, scene, wrapup
