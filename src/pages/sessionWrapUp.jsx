@@ -36,9 +36,8 @@ export function WrapUp() {
 
   //automatically starting the confetti once the session is loaded
   useEffect(() => {
-    if (!loading && !error) {
-      ConfettiSideCannons();
-    }
+    if (loading || error) return;
+    return ConfettiSideCannons();
   }, [loading, error]);
 
   //updating titlebar

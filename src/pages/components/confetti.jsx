@@ -3,8 +3,13 @@ import confetti from "canvas-confetti";
 export function ConfettiSideCannons() {
   const end = Date.now() + 0.15 * 1000;
 
+  let frameId = null;
+  let cancelled = false;
+
   const frame = () => {
-    if (Date.now() > end) return;
+    frameId = null;
+
+    if (cancelled || Date.now() > end) return;
 
     confetti({
       particleCount: 8,
@@ -25,8 +30,18 @@ export function ConfettiSideCannons() {
       origin: { x: 1, y: 1 },
     });
 
-    requestAnimationFrame(frame);
+    frameId = requestAnimationFrame(frame);
   };
 
   frame();
+
+  return () => {
+    cancelled = true;
+
+    if (frameId !== null) {
+      cancelAnimationFrame(frameId);
+      frameId = null;
+    }
+    confetti.reset();
+  };
 }
