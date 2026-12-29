@@ -95,7 +95,7 @@ async function generateTTS(text, langCode) {
       data: {
         buffer: waveAudioBuffer,
         phoneme: null,
-        id: cacheRow.lastInsertRowid,
+        id: cacheRow.cache_key,
       },
     };
   } catch (error) {

@@ -1,35 +1,48 @@
 import { useState } from "react";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { toast } from "@/components/ui/toast";
 
-let audioContext = null;
+let activePlayback = null;
+let playbackId = 0;
 
-function getAudioContext() {
-  if (!audioContext) {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-
-    if (!AudioContextClass) {
-      throw new Error("Web Audio API is not supported");
-    }
-
-    audioContext = new AudioContextClass();
+function closeAudioContext(context) {
+  if (context && context.state !== "closed") {
+    context.close().catch(() => {});
   }
-
-  return audioContext;
 }
 
-async function playAudioBuffer(audioBuffer) {
-  const ctx = getAudioContext();
+function stopActivePlayback() {
+  playbackId += 1;
 
-  if (ctx.state === "suspended") {
-    await ctx.resume();
+  if (!activePlayback) return;
+
+  const { source, context } = activePlayback;
+  activePlayback = null;
+
+  source.onended = null;
+
+  try {
+    source.stop();
+  } catch {
+    //source could have ended
   }
 
-  const source = ctx.createBufferSource();
-  source.buffer = audioBuffer;
-  source.connect(ctx.destination);
-  source.start(0);
+  closeAudioContext(context);
+}
 
-  return source;
+function beginPlayback() {
+  stopActivePlayback();
+  return playbackId;
+}
+
+function createAudioContext() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+
+  if (!AudioContextClass) {
+    throw new Error("Web audio api is not supported");
+  }
+
+  return new AudioContextClass();
 }
 
 function toArrayBuffer(rawPayload) {
@@ -51,16 +64,53 @@ function toArrayBuffer(rawPayload) {
   return new Uint8Array(rawPayload).buffer;
 }
 
-async function playTtsAudio(rawAudioBuffer) {
+async function playTtsAudio(rawAudioBuffer, requestId) {
   if (!rawAudioBuffer) {
     throw new Error("missing audio buffer from backend");
   }
 
-  const ctx = getAudioContext();
-  const arrayBuffer = toArrayBuffer(rawAudioBuffer);
-  const decodedAudioBuffer = await ctx.decodeAudioData(arrayBuffer);
+  const context = createAudioContext();
 
-  return playAudioBuffer(decodedAudioBuffer);
+  try {
+    const arrayBuffer = toArrayBuffer(rawAudioBuffer);
+    const decodedAudioBuffer = await context.decodeAudioData(arrayBuffer);
+
+    if (requestId !== playbackId) {
+      closeAudioContext(context);
+      return;
+    }
+
+    if (context.state === "suspended") {
+      await context.resume();
+    }
+
+    if (requestId !== playbackId) {
+      closeAudioContext(context);
+      return;
+    }
+
+    const source = context.createBufferSource();
+    source.buffer = decodedAudioBuffer;
+    source.connect(context.destination);
+
+    const playback = { source, context };
+    activePlayback = playback;
+
+    source.onended = () => {
+      if (activePlayback === playback) {
+        activePlayback = null;
+      }
+      closeAudioContext(context);
+    };
+
+    source.start(0);
+  } catch (error) {
+    if (activePlayback?.context === context) {
+      activePlayback = null;
+    }
+    closeAudioContext(context);
+    throw error;
+  }
 }
 
 export function ReadButton({ text, language }) {
@@ -71,6 +121,7 @@ export function ReadButton({ text, language }) {
 
     if (loading) return;
 
+    const requestId = beginPlayback();
     setLoading(true);
 
     try {
@@ -79,14 +130,24 @@ export function ReadButton({ text, language }) {
         langCode: language,
       });
 
+      if (requestId !== playbackId) return;
+
       if (!response?.success) {
-        console.error("speech failed", response?.error);
-        return;
+        throw new Error(
+          response?.error || "Could not generate pronunciation audio.",
+        );
       }
 
-      await playTtsAudio(response.data?.buffer);
+      await playTtsAudio(response.data?.buffer, requestId);
     } catch (error) {
+      if (requestId !== playbackId) return;
+
       console.error("error playing pronunciation", error);
+      toast.add({
+        title: "Could not play pronunciation.",
+        description: error?.message ?? String(error),
+        type: "error",
+      });
     } finally {
       setLoading(false);
     }

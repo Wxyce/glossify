@@ -129,7 +129,6 @@ ipcMain.on("titleTypeUpdated", (event, titleType) => {
 
   if (win) {
     //update native titlebar
-    win.setTitle(titleType);
     webContents.send("titleTypeUpdated", titleType);
   }
 });

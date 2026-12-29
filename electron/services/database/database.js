@@ -7,6 +7,8 @@ let db;
 let initPromise = null;
 let dbPath;
 
+const MAX_TTS_CACHE_ENTRIES = 500;
+
 const WEEKDAYS = [
   "Sunday",
   "Monday",
@@ -65,7 +67,8 @@ function initDatabase() {
           text TEXT NOT NULL,
           lang TEXT NOT NULL,
           phoneme TEXT NOT NULL,
-          buffer BLOB NOT NULL
+          buffer BLOB NOT NULL,
+          UNIQUE (text, lang)
         );
 
         CREATE TABLE IF NOT EXISTS g2p_cache (
@@ -124,19 +127,9 @@ function initDatabase() {
         END;
 
         CREATE INDEX IF NOT EXISTS idx_cards_deck_id ON cards(deck_id);
+        CREATE INDEX IF NOT EXISTS idx_cards_due_at ON cards(due_at);
         CREATE INDEX IF NOT EXISTS idx_study_events_language ON study_events(language, ended_at);
-        CREATE INDEX IF NOT EXISTS idx_tts_cache_text_lang ON tts_cache(text, lang);
     `);
-
-  //older databases predate the scheduling columns, so add them in place
-  const addedDueAt = ensureCardScheduleColumns();
-  if (addedDueAt) {
-    //treat every existing card as due from the moment it was last studied
-    db.exec("UPDATE cards SET due_at = last_studied WHERE due_at = 0;");
-  }
-
-  //must run after the column exists, or this fails on old databases
-  db.exec("CREATE INDEX IF NOT EXISTS idx_cards_due_at ON cards(due_at);");
 
   console.log(`[database] opened ${dbPath}`);
   console.log(`[database] storage root ${path.dirname(dbPath)}`);
@@ -144,32 +137,16 @@ function initDatabase() {
   return db;
 }
 
-//sqlite has no "ADD COLUMN IF NOT EXISTS", so check the table first
-function ensureCardScheduleColumns() {
-  const existing = new Set(
-    db
-      .prepare("PRAGMA table_info(cards)")
-      .all()
-      .map((column) => column.name),
-  );
-
-  const columns = [
-    ["interval_days", "INTEGER NOT NULL DEFAULT 0"],
-    ["ease_factor", "REAL NOT NULL DEFAULT 2.5"],
-    ["repetitions", "INTEGER NOT NULL DEFAULT 0"],
-    ["due_at", "INTEGER NOT NULL DEFAULT 0"],
-  ];
-
-  let addedDueAt = false;
-
-  for (const [name, definition] of columns) {
-    if (!existing.has(name)) {
-      db.exec(`ALTER TABLE cards ADD COLUMN ${name} ${definition};`);
-      if (name === "due_at") addedDueAt = true;
-    }
-  }
-
-  return addedDueAt;
+function pruneTTSCache() {
+  db.prepare(
+    `DELETE FROM tts_cache
+     WHERE cache_key NOT IN (
+       SELECT cache_key
+       FROM tts_cache
+       ORDER BY cache_key DESC
+       LIMIT ?
+     )`,
+  ).run(MAX_TTS_CACHE_ENTRIES);
 }
 
 async function getDatabase() {
@@ -515,7 +492,7 @@ async function getCardsFromLang(language) {
 //tts_cache
 async function getTTSCache({ text, language }) {
   const statement = db.prepare(
-    "SELECT phoneme, buffer, cache_key FROM tts_cache WHERE text = ? AND lang = ? LIMIT 1",
+    "SELECT phoneme, buffer, cache_key FROM tts_cache WHERE text = ? AND lang = ?",
   );
   const row = statement.get(text, language);
   if (!row) {
@@ -530,10 +507,21 @@ async function getTTSCache({ text, language }) {
 }
 
 async function createTTSCache({ text, language, phoneme, buffer }) {
-  const statement = db.prepare(
-    "INSERT INTO tts_cache (text, lang, phoneme, buffer) VALUES (?, ?, ?, ?)",
-  );
-  return statement.run(text, language, phoneme, buffer);
+  const statement = db.prepare(`
+    INSERT INTO tts_cache (text, lang, phoneme, buffer)
+    VALUES (?, ?, ?, ?)
+    ON CONFLICT(text, lang) DO UPDATE SET
+      phoneme = CASE
+        WHEN excluded.phoneme <> '' THEN excluded.phoneme
+        ELSE tts_cache.phoneme
+      END,
+      buffer = excluded.buffer
+    RETURNING cache_key
+  `);
+
+  const row = statement.get(text, language, phoneme, buffer);
+  pruneTTSCache();
+  return row;
 }
 
 async function updateTTSCachePhoneme({ phoneme, key }) {

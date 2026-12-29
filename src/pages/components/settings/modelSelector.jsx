@@ -53,9 +53,9 @@ export default function ModelSelect() {
     init();
   }, []);
 
-  const handleModelSelect = (selectedModel) => {
+  const handleModelSelect = async (selectedModel) => {
     try {
-      window.api.saveSelectedModel(selectedModel);
+      await window.api.saveSelectedModel(selectedModel);
       setSelectedModel(selectedModel);
     } catch (error) {
       console.error("Could not save selected model", error);
