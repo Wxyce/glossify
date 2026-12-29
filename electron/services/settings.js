@@ -1,5 +1,4 @@
 const { app } = require("electron");
-const ollama = require("ollama").default;
 
 let storagePromise;
 
@@ -26,17 +25,9 @@ async function getSelectedModel() {
     const storage = await getStorage();
     const selectedModel = storage.get("selected-model");
 
-    if (!selectedModel) {
-      return null;
-    }
-
-    // test if the model exists before returning it
-    const ollamaModels = await ollama.list();
-    const exists = Array.isArray(ollamaModels?.models)
-      ? ollamaModels.models.some((m) => m.name === selectedModel)
-      : false;
-
-    return exists ? selectedModel : null;
+    return typeof selectedModel === "string" && selectedModel.trim()
+      ? selectedModel
+      : null;
   } catch (error) {
     console.log("getting selected model error:", error);
     return null;
@@ -44,10 +35,15 @@ async function getSelectedModel() {
 }
 
 async function saveSelectedModel(selectedModel) {
+  if (typeof selectedModel !== "string" || !selectedModel.trim()) {
+    throw new Error("Invalid model selection.");
+  }
+
   const storage = await getStorage();
-  storage.set("selected-model", selectedModel);
-  console.log("selected model saved: ", selectedModel);
-  return selectedModel;
+  const trimmedModel = selectedModel.trim();
+  storage.set("selected-model", trimmedModel);
+  console.log("selected model saved: ", trimmedModel);
+  return trimmedModel;
 }
 
 //theme selection

@@ -4,7 +4,7 @@ const ollama = require("ollama").default;
 const { app } = require("electron");
 const { getSelectedModel } = require("../settings");
 
-let model = "gemma3:4b";
+let model = null;
 
 const DEFAULT_HOME_LANG = "English";
 const DEFAULT_TARGET_LANG = "Spanish";
@@ -15,8 +15,13 @@ const SCENE_TOKENS_PER_LINE = 2200;
 //fetching model from electron store
 async function fetchModel() {
   const selected_model = await getSelectedModel();
-  model = selected_model || "gemma3:4b";
+
+  if (!selected_model) {
+    throw new Error("No Ollama model is selected, Choose a model in settings.");
+  }
+  model = selected_model;
   console.log("the model is", model);
+  return model;
 }
 
 function clampNumber(value, min, max, fallback) {

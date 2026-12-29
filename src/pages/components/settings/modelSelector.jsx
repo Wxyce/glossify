@@ -54,8 +54,17 @@ export default function ModelSelect() {
   }, []);
 
   const handleModelSelect = (selectedModel) => {
-    window.api.saveSelectedModel(selectedModel);
-    setSelectedModel(selectedModel);
+    try {
+      window.api.saveSelectedModel(selectedModel);
+      setSelectedModel(selectedModel);
+    } catch (error) {
+      console.error("Could not save selected model", error);
+      toast.add({
+        title: "Could not save model",
+        description: error?.message ?? String(error),
+        type: "error",
+      });
+    }
   };
 
   return (
