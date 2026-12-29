@@ -18,6 +18,12 @@ function parseModelJson(content) {
   }
 }
 
+function getErrorDescription(error, fallback = "Please try again.") {
+  if (typeof error === "string" && error.trim()) return error;
+  if (error?.message) return String(error.message);
+  return fallback;
+}
+
 export function SentenceGenerator({ selectedLang, word, onGenerated }) {
   const [generating, setGenerating] = useState(false);
 
@@ -31,8 +37,10 @@ export function SentenceGenerator({ selectedLang, word, onGenerated }) {
 
       //if its unsuccessful return and toast
       if (!response?.success) {
+        console.error("sentence generation failed", response?.data);
         toast.add({
           title: "Error generating response. Try again.",
+          description: getErrorDescription(response?.data),
           type: "error",
         });
         return;
@@ -40,11 +48,31 @@ export function SentenceGenerator({ selectedLang, word, onGenerated }) {
 
       const content = response.data?.message?.content;
       const parsed = parseModelJson(content);
-      console.log(parsed);
-      onGenerated(parsed.sentences);
+      const sentence = parsed?.sentences;
+
+      //check if shema is correct
+      if (
+        !sentence ||
+        typeof sentence !== "object" ||
+        typeof sentence.base !== "string" ||
+        typeof sentence.translated !== "string"
+      ) {
+        toast.add({
+          title: "Error parsing sentence.",
+          description: "Could not parse AI sentence. Try again",
+          type: "error",
+        });
+        return;
+      }
+
+      onGenerated(sentence);
     } catch (error) {
-      setGenerating(false);
       console.log("error generating sentence", error.message);
+      toast.add({
+        title: "Error generating sentence.",
+        description: getErrorDescription(error),
+        type: "error",
+      });
     } finally {
       setGenerating(false);
     }

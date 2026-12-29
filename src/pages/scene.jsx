@@ -21,6 +21,12 @@ function parseJson(content) {
   }
 }
 
+function getErrorDescription(error, fallback = "Please try again.") {
+  if (typeof error === "string" && error.trim()) return error;
+  if (error?.message) return String(error.message);
+  return fallback;
+}
+
 export function Scene() {
   const navigate = useNavigate();
   const { deckid } = useParams();
@@ -105,34 +111,36 @@ export function Scene() {
 
       let content = response.data;
 
-      if (response.success) {
-        const parsed = parseJson(content?.message?.content);
+      if (!response?.success) {
+        console.error("scene generation failed", response?.data);
+        toast.add({
+          title: "Error generating scene.",
+          description: getErrorDescription(response?.data),
+          type: "error",
+        });
+        return;
+      }
 
-        if (!Array.isArray(parsed?.dialogue)) {
-          toast.add({
-            title: "Error parsing scene.",
-            description: `retry again.`,
-            type: "error",
-          });
-          return;
-        }
-        content = parsed?.dialogue || [];
-      } else {
-        console.error(response.data);
-        content = [];
+      const parsed = parseJson(content?.message?.content);
+
+      if (!Array.isArray(parsed?.dialogue)) {
+        toast.add({
+          title: "Error parsing scene.",
+          description: `AI response could not be parsed. Try again.`,
+          type: "error",
+        });
+        return;
       }
 
       console.log(content);
-
       setDialog(content);
-      console.log("from on generate: generated.");
     } catch (error) {
+      console.error(error);
       toast.add({
         title: "Error generating scene.",
-        description: `(${error.message})`,
+        description: getErrorDescription(error),
         type: "error",
       });
-      console.error(error);
     } finally {
       setGenerating(false);
     }
@@ -157,22 +165,34 @@ export function Scene() {
 
       let content = response.data;
 
-      if (response.success) {
-        const parsed = parseJson(content?.message?.content);
-        content = parsed?.dialogue || [];
-      } else {
+      if (!response.success) {
         console.error(response.data);
-        content = [];
+        toast.add({
+          title: "Error generating scene.",
+          description: getErrorDescription(response?.data),
+          type: "error",
+        });
+        return;
       }
 
-      console.log(content);
+      const parsed = parseJson(content?.message?.content);
 
-      setDialog(content);
-      console.log("from on generate: generated.");
+      if (!Array.isArray(parsed?.dialogue)) {
+        toast.add({
+          title: "Error parsing scene.",
+          description: "AI response could not be parsed. Try again.",
+          type: "error",
+        });
+        return;
+      }
+
+      console.log(parsed);
+
+      setDialog(parsed.dialogue);
     } catch (error) {
       toast.add({
         title: "Error generating scene.",
-        description: `(${error.message})`,
+        description: getErrorDescription(error),
         type: "error",
       });
       console.error(error);
