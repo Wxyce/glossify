@@ -10,37 +10,18 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
-export default function DeckPracticeModal({ deckId, deckName, dueAmount }) {
+export default function DeckPracticeModal({
+  deckId,
+  deckName,
+  dueAmount,
+  selectedLanguage,
+}) {
   const navigate = useNavigate();
-
-  const [selectedLanguage, setSelectedLanguage] = useState({
-    code: "en",
-    name: "English",
-  });
-
-  const loadDeck = async () => {
-    const deck = await window.api.selectDeck(deckId);
-    console.log(deck);
-
-    const matchedLanguage = LANGUAGES.find(
-      (lang) => lang.code == deck.language,
-    );
-
-    if (matchedLanguage) {
-      setSelectedLanguage(matchedLanguage);
-    } else {
-      setSelectedLanguage({ code: deck.language, name: "unknown" });
-    }
-  };
-
-  useEffect(() => {
-    loadDeck();
-  }, []);
 
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Selected-{deckName}</DialogTitle>
+        <DialogTitle>{`Selected ${deckName} (${selectedLanguage})`}</DialogTitle>
         <DialogDescription>You have {dueAmount} cards due.</DialogDescription>
         <DialogFooter className="flex justify-start">
           <Button

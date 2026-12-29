@@ -44,37 +44,46 @@ export default function DeckControlsModal({
   const [errors, setErrors] = useState({});
 
   const loadDeck = async () => {
-    const deck = await window.api?.selectDeck?.(deckId);
-    if (!deck) return;
+    try {
+      const deck = await window.api?.selectDeck?.(deckId);
+      if (!deck) return;
 
-    //setting the selected language
-    const matchedLanguage = LANGUAGES.find(
-      (lang) => lang.code == deck.language,
-    );
+      //setting the selected language
+      const matchedLanguage = LANGUAGES.find(
+        (lang) => lang.code == deck.language,
+      );
 
-    if (matchedLanguage) {
-      setSelectedLanguage(matchedLanguage);
-    } else {
-      setSelectedLanguage({ code: deck.language, name: "unknown" });
-    }
-
-    //setting the cards per day from the deck
-    if (deck.study_amount) {
-      setCardsPerDay(deck.study_amount);
-    }
-
-    //setting the study days
-    if (deck.study_dates) {
-      try {
-        const studyDatesArray = JSON.parse(deck.study_dates);
-
-        if (Array.isArray(studyDatesArray)) {
-          setStudyDays(studyDatesArray);
-          updateDatesText(studyDatesArray);
-        }
-      } catch (error) {
-        console.error("could not parse saved study dates", error);
+      if (matchedLanguage) {
+        setSelectedLanguage(matchedLanguage);
+      } else {
+        setSelectedLanguage({ code: deck.language, name: "unknown" });
       }
+
+      //setting the cards per day from the deck
+      if (deck.study_amount) {
+        setCardsPerDay(deck.study_amount);
+      }
+
+      //setting the study days
+      if (deck.study_dates) {
+        try {
+          const studyDatesArray = JSON.parse(deck.study_dates);
+
+          if (Array.isArray(studyDatesArray)) {
+            setStudyDays(studyDatesArray);
+            updateDatesText(studyDatesArray);
+          }
+        } catch (error) {
+          console.error("could not parse saved study dates", error);
+        }
+      }
+    } catch (error) {
+      console.error("could not load deck", error);
+      toast.add({
+        title: "Could not load decks.",
+        description: error?.message ?? String(error),
+        type: "error",
+      });
     }
   };
 
@@ -145,7 +154,7 @@ export default function DeckControlsModal({
     const amount = Number(cardsPerDay);
     if (
       !String(cardsPerDay).trim() ||
-      !Number.isFinite(amount) ||
+      !Number.isInteger(amount) ||
       amount <= 0
     ) {
       newErrors.cards = "Please enter a valid number.";
@@ -170,12 +179,13 @@ export default function DeckControlsModal({
       onOpenChange(false);
       onUpdate?.();
     } catch (error) {
+      console.error("could not save deck", error);
       toast.add({
         type: "error",
         description: "Could not save changes. Please try again.",
       });
       setErrors({ save: "Could not save changes. Please try again." });
-      throw new Error("error saving deck", error);
+      return;
     }
     toast.add({
       type: "success",

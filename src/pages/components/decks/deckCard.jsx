@@ -147,6 +147,7 @@ export default function DeckCard({ id, deck, onUpdate }) {
               deckId={id}
               deckName={deck?.name}
               dueAmount={deck?.due_count}
+              selectedLanguage={getLanguageName(deck?.language)}
             />
           </DialogContent>
         </Dialog>
@@ -189,6 +190,7 @@ export default function DeckCard({ id, deck, onUpdate }) {
           deckId={id}
           deckName={deck?.name}
           onUpdate={onUpdate}
+          selectedLanguage={getLanguageName(deck?.language)}
         ></DeckDeleteModal>
       </div>
     </motion.div>

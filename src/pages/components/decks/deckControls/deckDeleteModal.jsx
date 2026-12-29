@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { HoldDelete } from "@/components/ui/HoldDelete";
+import { toast } from "@/components/ui/toast";
 
 export default function DeckDeleteModal({
   open,
@@ -19,27 +20,8 @@ export default function DeckDeleteModal({
   deckId,
   deckName,
   onUpdate,
+  selectedLanguage,
 }) {
-  const [selectedLanguage, setSelectedLanguage] = useState({
-    code: "en",
-    name: "English",
-  });
-
-  const loadDeck = async () => {
-    const deck = await window.api.selectDeck(deckId);
-    console.log(deck);
-
-    const matchedLanguage = LANGUAGES.find(
-      (lang) => lang.code == deck.language,
-    );
-
-    if (matchedLanguage) {
-      setSelectedLanguage(matchedLanguage);
-    } else {
-      setSelectedLanguage({ code: deck.language, name: "unknown" });
-    }
-  };
-
   const handleDeckDelete = async () => {
     try {
       await window.api.deleteDeck(deckId);
@@ -47,14 +29,13 @@ export default function DeckDeleteModal({
       onOpenChange(false);
     } catch (error) {
       console.log("error in deleting card in the decks sel: ", error);
-      throw error;
+      toast.add({
+        title: "Error deleting deck.",
+        description: error?.message ?? String(error),
+        type: "error",
+      });
     }
   };
-
-  useEffect(() => {
-    if (!open) return;
-    loadDeck();
-  }, [open, deckId]);
 
   return (
     <>
@@ -63,7 +44,9 @@ export default function DeckDeleteModal({
           <DialogHeader>
             <DialogTitle>Are you sure?</DialogTitle>
             <DialogDescription>
-              You are about to delete {deckName}, this action cannot be undone.
+              You are about to delete{" "}
+              <span className="font-bold">{`${deckName} (${selectedLanguage})`}</span>{" "}
+              this action cannot be undone.
             </DialogDescription>
             <DialogFooter className="flex justify-start">
               <DialogClose render={<Button variant="outline">Cancel</Button>} />

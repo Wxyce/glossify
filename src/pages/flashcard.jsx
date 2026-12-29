@@ -217,7 +217,7 @@ export function Flashcards() {
       //study_amount is the DB column; fall back to a full session when unset
       const configuredAmount = Number(deck.study_amount);
       const studyAmount =
-        Number.isFinite(configuredAmount) && configuredAmount > 0
+        Number.isInteger(configuredAmount) && configuredAmount > 0
           ? configuredAmount
           : 5;
 
