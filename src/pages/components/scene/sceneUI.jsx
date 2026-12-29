@@ -2,7 +2,12 @@ import { Spinner } from "@/components/ui/spinner";
 import { SceneText } from "./scenetext";
 
 export function SceneUI({ dialogue, isGenerating }) {
-  if (!Array.isArray(dialogue)) return null;
+  if (!Array.isArray(dialogue))
+    return (
+      <div className="flex flex-row gap-2 items-center justify-center h-full w-full p-4">
+        <h1 className="shimmer">Generation failed try again.</h1>
+      </div>
+    );
 
   return isGenerating ? (
     <div className="flex flex-row gap-2 items-center justify-center h-full w-full p-4">

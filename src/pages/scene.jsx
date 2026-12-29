@@ -132,8 +132,9 @@ export function Scene() {
         return;
       }
 
-      console.log(content);
-      setDialog(content);
+      console.log(parsed);
+
+      setDialog(parsed.dialogue);
     } catch (error) {
       console.error(error);
       toast.add({
