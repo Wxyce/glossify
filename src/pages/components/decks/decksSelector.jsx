@@ -49,22 +49,37 @@ export default function DecksSelect({}) {
 
     if (over && active.id !== over.id) {
       //getting the old id of the deck then the new position it will be in
-      const oldIndex = decks.findIndex(
+      const oldIndex = filteredDecks.findIndex(
         (item) => String(item.id) === String(active.id),
       );
-      const newIndex = decks.findIndex(
+      const newIndex = filteredDecks.findIndex(
         (item) => String(item.id) === String(over.id),
       );
 
-      const reorderDecks = arrayMove(decks, oldIndex, newIndex);
-      setDecks(reorderDecks);
+      //reorder the visible decks
+      if (oldIndex !== -1 && newIndex !== -1) {
+        const reorderedVisible = arrayMove(filteredDecks, oldIndex, newIndex);
 
-      const updatedPositions = reorderDecks.map((deck, index) => ({
-        id: deck.id,
-        position_id: index + 1,
-      }));
+        const visibleIds = new Set(
+          filteredDecks.map((deck) => String(deck.id)),
+        );
+        let visibleIndex = 0;
 
-      updateDeckPos(updatedPositions);
+        const reorderedDecks = decks.map((deck) =>
+          visibleIds.has(String(deck.id))
+            ? reorderedVisible[visibleIndex++]
+            : deck,
+        );
+
+        setDecks(reorderedDecks);
+
+        const updatedPositions = reorderedDecks.map((deck, index) => ({
+          id: deck.id,
+          position_id: index + 1,
+        }));
+
+        updateDeckPos(updatedPositions);
+      }
     }
     setActiveId(null);
   }
@@ -103,7 +118,7 @@ export default function DecksSelect({}) {
         onDragCancel={() => setActiveId(null)}
       >
         <SortableContext
-          items={decks.map((deck) => String(deck.id))}
+          items={filteredDecks.map((deck) => String(deck.id))}
           strategy={rectSortingStrategy}
         >
           <div
