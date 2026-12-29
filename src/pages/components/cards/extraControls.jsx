@@ -11,9 +11,7 @@ import { ReadButton } from "./readCard";
 
 export function ExtraCardControls({ word, language }) {
   async function searchPronunciation() {
-    //removing symbols from word
-    const url = `https://forvo.com/search/${encodeURIComponent(word)}/${encodeURIComponent(language)}`;
-    await window.api.openweb(url);
+    await window.api.searchPronunciation(word);
   }
 
   return (

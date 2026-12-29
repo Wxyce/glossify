@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, shell, nativeTheme } = require("electron");
 const fs = require("fs").promises;
 const path = require("path");
+const { fileURLToPath } = require("node:url");
 const ollama = require("ollama").default;
 const ttsService = require("./electron/services/tts.js");
 const settings = require("./electron/services/settings.js");
@@ -10,6 +11,30 @@ const ollamaService = require("./electron/services/ollama/ollamaService.js");
 const wave2vecService = require("./electron/services/pronunciation/wav2vecService.cjs");
 
 const isDev = process.env.NODE_ENV !== "production" && !app.isPackaged;
+const DEV_APP_URL = "http://127.0.0.1:5173";
+const APP_INDEX_PATH = path.resolve(__dirname, "dist", "index.html");
+
+function isInternalAppUrl(value) {
+  if (typeof value !== "string") return false;
+
+  try {
+    const url = new URL(value);
+
+    if (isDev) {
+      return url.origin === DEV_APP_URL;
+    }
+
+    if (url.protocol !== "file:") return false;
+
+    const targetPath = path.resolve(fileURLToPath(url));
+
+    return process.platform === "win32"
+      ? targetPath.toLowerCase() === APP_INDEX_PATH.toLowerCase()
+      : targetPath === APP_INDEX_PATH;
+  } catch {
+    return false;
+  }
+}
 
 async function createWindow() {
   const win = new BrowserWindow({
@@ -39,6 +64,15 @@ async function createWindow() {
     win.webContents.send("window:maximized-changed", false);
   });
 
+  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+
+  win.webContents.on("will-navigate", (event, url) => {
+    if (isInternalAppUrl(url)) return;
+
+    event.preventDefault();
+    console.warn("blocked navigation to", url);
+  });
+
   if (isDev) {
     await win.loadURL("http://127.0.0.1:5173");
     win.webContents.openDevTools();
@@ -64,9 +98,17 @@ function setGlobalZoom(zoom) {
   });
 }
 
-//opening websites
-ipcMain.handle("openweb", (_event, url) => {
-  shell.openExternal(url);
+ipcMain.handle("openPronunciationSearch", async (_event, word) => {
+  if (typeof word !== "string") return false;
+
+  const queryWord = word.trim();
+  if (!queryWord || queryWord.length > 200) return false;
+
+  const query = `how to pronounce ${queryWord}`;
+  const url = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+
+  await shell.openExternal(url);
+  return true;
 });
 
 //titlebar
@@ -513,15 +555,6 @@ ipcMain.handle("getStudyStatsByLanguage", async (_event, study) => {
       `Error getting study stats from ${study.language} in period ${study.period}`,
       error,
     );
-    throw error;
-  }
-});
-
-ipcMain.handle("generateFakeData", async () => {
-  try {
-    return await stats.generateFakeData();
-  } catch (error) {
-    console.log(`error generating faek data,`, error);
     throw error;
   }
 });

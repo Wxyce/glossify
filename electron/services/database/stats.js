@@ -76,40 +76,6 @@ async function getStudyStatsByLanguage({ period, language }) {
   return statement.all(period, language);
 }
 
-async function generateFakeData() {
-  const db = await database.getDatabase();
-  const statement = `
-    WITH RECURSIVE generate_data(x) AS (
-      SELECT 1
-      UNION ALL
-      SELECT x + 1 FROM generate_data WHERE x < 100
-    )
-    INSERT INTO study_events (deck_id, language, total, correct, started_at, ended_at)
-    SELECT 
-      ABS(RANDOM() % 5) + 1 AS deck_id,
-      CASE ABS(RANDOM() % 5)
-        WHEN 0 THEN 'es'
-        WHEN 1 THEN 'fr'
-        WHEN 2 THEN 'ja'
-        WHEN 3 THEN 'ko'
-        ELSE 'zh'
-      END AS language,
-      sub.total,
-      MIN(sub.correct_raw, sub.total) AS correct,
-      sub.started_at,
-      sub.started_at + (ABS(RANDOM() % 570) + 30) AS ended_at
-    FROM (
-      SELECT 
-        ABS(RANDOM() % 21) + 5 AS total,
-        ABS(RANDOM() % 25) AS correct_raw,
-        1788537120 - (ABS(RANDOM() % 10000000)) AS started_at
-      FROM generate_data
-    ) sub;
-  `;
-
-  await db.exec(statement);
-}
-
 module.exports = {
   startSession,
   recordPractice,
@@ -117,5 +83,4 @@ module.exports = {
   getSession,
   getStudyStats,
   getStudyStatsByLanguage,
-  generateFakeData,
 };
