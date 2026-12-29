@@ -11,6 +11,8 @@ const DIRECTION = Object.freeze({
   PREV: "prev",
 });
 
+const isButtonFocused = () => document.activeElement?.tagName === "BUTTON";
+
 function TransliteratedFront(front) {
   return (
     <ruby>
@@ -29,11 +31,19 @@ export function Card({ front, back, cardStep, correct, sentence, language }) {
   // z, x for previous and next respectively
   // space for flipping
 
-  useHotkeys("z", () => handleStepping(DIRECTION.PREV));
-  useHotkeys("x", () => handleStepping(DIRECTION.NEXT));
-  useHotkeys("space", (event) => {
-    handleClick(event);
+  useHotkeys("z", () => handleStepping(DIRECTION.PREV), {
+    ignoreEventWhen: isButtonFocused,
   });
+  useHotkeys("x", () => handleStepping(DIRECTION.NEXT), {
+    ignoreEventWhen: isButtonFocused,
+  });
+  useHotkeys(
+    "space",
+    (event) => {
+      handleClick(event);
+    },
+    { ignoreEventWhen: isButtonFocused },
+  );
 
   function handleClick(event) {
     //preventing repeat so if the user holds it wont flash flip

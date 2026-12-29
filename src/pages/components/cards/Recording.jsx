@@ -21,6 +21,8 @@ const audioConstraints = {
 //same pass threshold used by the alignment scorer
 const PASS_SCORE = 0.45;
 
+const isButtonFocused = () => document.activeElement?.tagName === "BUTTON";
+
 function PronunciationScore({ result }) {
   if (!result?.success || !result.data) return null;
 
@@ -280,7 +282,7 @@ export function Recording({
 
   //recording logic with held or not held c
   //preventing accidental helds on recording
-
+  //start recording key down
   useHotkeys(
     "c",
     (event) => {
@@ -296,9 +298,9 @@ export function Recording({
         startRecording();
       }, HOLD_THRESHOLD);
     },
-    { keydown: true },
+    { keydown: true, ignoreEventWhen: isButtonFocused },
   );
-
+  //stop recording, keyup
   useHotkeys(
     "c",
     () => {
