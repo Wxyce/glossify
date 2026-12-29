@@ -37,6 +37,10 @@ function isInternalAppUrl(value) {
 }
 
 async function createWindow() {
+  const savedInterfaceSize = settings.normalizeInterfaceSize(
+    await settings.getInterfaceSize(),
+  );
+
   const win = new BrowserWindow({
     width: 800,
     height: 600,
@@ -53,6 +57,7 @@ async function createWindow() {
       nodeIntegration: false,
       contextIsolation: true,
       preload: path.join(__dirname, "preload.js"),
+      zoomFactor: savedInterfaceSize,
     },
   });
 
@@ -79,9 +84,6 @@ async function createWindow() {
   } else {
     await win.loadFile(path.join(__dirname, "dist", "index.html"));
   }
-  //zoom on start
-  const savedInterfaceSize = await settings.getInterfaceSize();
-  setGlobalZoom(savedInterfaceSize);
 }
 
 //themes
@@ -91,12 +93,6 @@ ipcMain.handle("theme:set", (_event, theme) => {
   }
   return nativeTheme.shouldUseDarkColors;
 });
-
-function setGlobalZoom(zoom) {
-  BrowserWindow.getAllWindows().forEach((win) => {
-    win.webContents.setZoomFactor(zoom);
-  });
-}
 
 ipcMain.handle("openPronunciationSearch", async (_event, word) => {
   if (typeof word !== "string") return false;
@@ -286,6 +282,14 @@ ipcMain.handle("saveTheme", async (_event, theme) => {
   }
 });
 
+function setGlobalZoom(zoom) {
+  const safeZoom = settings.normalizeInterfaceSize(zoom);
+
+  BrowserWindow.getAllWindows().forEach((win) => {
+    win.webContents.setZoomFactor(safeZoom);
+  });
+}
+
 ipcMain.handle("getInterfaceSize", async () => {
   try {
     return await settings.getInterfaceSize();
@@ -297,8 +301,11 @@ ipcMain.handle("getInterfaceSize", async () => {
 
 ipcMain.handle("saveInterfaceSize", async (_event, newSize) => {
   try {
-    setGlobalZoom(newSize);
-    return await settings.saveInterfaceSize(newSize);
+    const validSize = settings.validateInterfaceSize(newSize);
+    const savedSize = await settings.saveInterfaceSize(validSize);
+
+    setGlobalZoom(savedSize);
+    return savedSize;
   } catch (error) {
     console.log("saving interface size", error);
     throw error;

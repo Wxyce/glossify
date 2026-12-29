@@ -71,10 +71,42 @@ async function saveTheme(theme) {
   return theme;
 }
 
+const INTERFACE_SIZES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+const MIN_INTERFACE_SIZE = INTERFACE_SIZES[0];
+const MAX_INTERFACE_SIZE = INTERFACE_SIZES[INTERFACE_SIZES.length - 1];
+
+function normalizeInterfaceSize(value) {
+  const parsed = typeof value === "number" ? value : Number(value);
+
+  if (!Number.isFinite(parsed)) {
+    return 1;
+  }
+
+  const clamped = Math.min(
+    Math.max(parsed, MIN_INTERFACE_SIZE),
+    MAX_INTERFACE_SIZE,
+  );
+
+  //snap to closest interface scale
+  return INTERFACE_SIZES.reduce((closest, option) => {
+    Math.abs(option - clamped) < Math.abs(closest - clamped) ? option : closest;
+  });
+}
+
+function validateInterfaceSize(value) {
+  if (!INTERFACE_SIZES.includes(value)) {
+    throw new Error(
+      "Interface size must be in [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]",
+    );
+  }
+
+  return value;
+}
+
 async function getInterfaceSize() {
   try {
     const storage = await getStorage();
-    const interfaceSize = storage.get("interface-size");
+    const interfaceSize = normalizeInterfaceSize(storage.get("interface-size"));
 
     if (!interfaceSize) {
       return 1;
@@ -88,10 +120,13 @@ async function getInterfaceSize() {
 }
 
 async function saveInterfaceSize(newSize) {
+  const validSize = validateInterfaceSize(newSize);
   const storage = await getStorage();
-  storage.set("interface-size", newSize);
-  console.log("interface size changed", newSize);
-  return newSize;
+
+  storage.set("interface-size", validSize);
+  console.log("interface size changed", validSize);
+
+  return validSize;
 }
 
 module.exports = {
@@ -101,4 +136,6 @@ module.exports = {
   saveTheme,
   getInterfaceSize,
   saveInterfaceSize,
+  normalizeInterfaceSize,
+  validateInterfaceSize,
 };
