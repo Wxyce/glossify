@@ -17,6 +17,8 @@ import {
 import { CalendarOff, FileX, PartyPopper } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
+import { resolveStudyAmount } from "../lib/study";
+
 const WEEKDAYS = [
   "Sunday",
   "Monday",
@@ -214,12 +216,7 @@ export function Flashcards() {
         setSelectedLanguage({ code: languageCode, name: "unknown" });
       }
 
-      //study_amount is the DB column; fall back to a full session when unset
-      const configuredAmount = Number(deck.study_amount);
-      const studyAmount =
-        Number.isInteger(configuredAmount) && configuredAmount > 0
-          ? configuredAmount
-          : 5;
+      const studyAmount = resolveStudyAmount(deck.study_amount);
 
       const loadedCards = await window.api.getPersonalizedCards({
         id: deck_id,

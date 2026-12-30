@@ -21,6 +21,66 @@ import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import { toast } from "@/components/ui/toast";
+import { DEFAULT_STUDY_AMOUNT, resolveStudyAmount } from "@/lib/study";
+
+const WEEKDAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+const VALID_WEEKDAYS = new Set(WEEKDAYS);
+
+function parseStudyDates(value) {
+  if (typeof value !== "string") return null;
+
+  try {
+    const dates = JSON.parse(value);
+
+    if (!Array.isArray(dates)) return null;
+    if (dates.some((day) => !VALID_WEEKDAYS.has(day))) return null;
+
+    return [...new Set(dates)];
+  } catch {
+    return null;
+  }
+}
+
+function formatStudyDaysText(newDates) {
+  if (newDates.length === 1) return `Repeat ${newDates[0]}`;
+  if (newDates.length === 0) return "Repeat Never";
+
+  const formatter = new Intl.ListFormat("en", {
+    style: "long",
+    type: "conjunction",
+  });
+
+  const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+  const weekends = ["Saturday", "Sunday"];
+  const allWeekdays = weekdays.every((item) => newDates.includes(item));
+  const allWeekends = weekends.every((item) => newDates.includes(item));
+
+  if (allWeekdays && allWeekends) return "Repeat Everyday";
+
+  if (allWeekdays) {
+    const selectedWeekends = newDates.filter((item) => weekends.includes(item));
+    return selectedWeekends.length > 0
+      ? `Repeat Weekdays, and ${formatter.format(selectedWeekends)}`
+      : "Repeat Weekdays";
+  }
+
+  if (allWeekends) {
+    const selectedWeekdays = newDates.filter((item) => weekdays.includes(item));
+    return selectedWeekdays.length > 0
+      ? `Repeat ${formatter.format(selectedWeekdays)}, and Weekends`
+      : "Repeat Weekends";
+  }
+
+  return `Repeat ${formatter.format(newDates)}`;
+}
 
 export default function DeckControlsModal({
   open,
@@ -36,114 +96,31 @@ export default function DeckControlsModal({
 
   //input states
   const [nameInput, setNameInput] = useState(deckName || "");
-  const [cardsPerDay, setCardsPerDay] = useState(3);
+  const [cardsPerDay, setCardsPerDay] = useState(DEFAULT_STUDY_AMOUNT);
   const [studyDays, setStudyDays] = useState([]);
   const [studyDaysText, setStudyDaysText] = useState("Repeat Never");
+
+  //loading
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [loadError, setLoadError] = useState(null);
+  const [loadedDeckId, setLoadedDeckId] = useState(null);
 
   //error states
   const [errors, setErrors] = useState({});
 
-  const loadDeck = async () => {
-    try {
-      const deck = await window.api?.selectDeck?.(deckId);
-      if (!deck) return;
-
-      //setting the selected language
-      const matchedLanguage = LANGUAGES.find(
-        (lang) => lang.code == deck.language,
-      );
-
-      if (matchedLanguage) {
-        setSelectedLanguage(matchedLanguage);
-      } else {
-        setSelectedLanguage({ code: deck.language, name: "unknown" });
-      }
-
-      //setting the cards per day from the deck
-      if (deck.study_amount) {
-        setCardsPerDay(deck.study_amount);
-      }
-
-      //setting the study days
-      if (deck.study_dates) {
-        try {
-          const studyDatesArray = JSON.parse(deck.study_dates);
-
-          if (Array.isArray(studyDatesArray)) {
-            setStudyDays(studyDatesArray);
-            updateDatesText(studyDatesArray);
-          }
-        } catch (error) {
-          console.error("could not parse saved study dates", error);
-        }
-      }
-    } catch (error) {
-      console.error("could not load deck", error);
-      toast.add({
-        title: "Could not load decks.",
-        description: error?.message ?? String(error),
-        type: "error",
-      });
-    }
-  };
-
   const updateDatesText = (newDates) => {
-    console.log(newDates);
-    setStudyDays(newDates);
-
-    //if theres only one just return the first item
-    if (newDates.length == 1) {
-      setStudyDaysText(`Repeat ${newDates[0]}`);
-    }
-
-    //if theres more than one make sure the last two are and and the rest are comma seperated
-    else if (newDates.length > 1) {
-      const formatter = new Intl.ListFormat("en", {
-        style: "long",
-        type: "conjunction",
-      });
-
-      //first check for if all weekdays are in there and all weekends are in there to shorten the text
-      const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-      const weekends = ["Saturday", "Sunday"];
-      const allWeekdays = weekdays.every((item) => newDates.includes(item));
-      const allWeekends = weekends.every((item) => newDates.includes(item));
-
-      if (allWeekdays && allWeekends) {
-        setStudyDaysText(`Repeat Everyday`);
-      } else if (allWeekdays) {
-        //all weekdays are selected, so only list the weekends that are also selected
-        const selectedWeekends = newDates.filter((item) =>
-          weekends.includes(item),
-        );
-        setStudyDaysText(
-          selectedWeekends.length > 0
-            ? `Repeat Weekdays, and ${formatter.format(selectedWeekends)}`
-            : `Repeat Weekdays`,
-        );
-      } else if (allWeekends) {
-        //all weekends are selected, so only list the weekdays that are also selected
-        const selectedWeekdays = newDates.filter((item) =>
-          weekdays.includes(item),
-        );
-        setStudyDaysText(
-          selectedWeekdays.length > 0
-            ? `Repeat ${formatter.format(selectedWeekdays)}, and Weekends`
-            : `Repeat Weekends`,
-        );
-      } else {
-        setStudyDaysText(`Repeat ${formatter.format(newDates)}`);
-      }
-    }
-
-    //if none is selected then dont repeat
-    else {
-      setStudyDaysText(`Repeat Never`);
-    }
-    return;
+    const dates = Array.isArray(newDates) ? newDates : [];
+    setStudyDays(dates);
+    setStudyDaysText(formatStudyDaysText(dates));
   };
 
   const saveEdit = async () => {
+    //do not save until the real deck settings have loaded
+    if (isLoading || isSaving || loadError || loadedDeckId !== deckId) {
+      return;
+    }
+
     //validate everything first so nothing is partially saved
     const newErrors = {};
 
@@ -166,6 +143,7 @@ export default function DeckControlsModal({
     }
 
     setErrors({});
+    setIsSaving(true);
 
     try {
       //only close the drawer once every save has completed successfully
@@ -173,34 +151,108 @@ export default function DeckControlsModal({
         id: deckId,
         name: nameInput.trim(),
         amount: amount,
-        studyDates: Array.isArray(studyDays) ? studyDays : [],
+        studyDates: studyDays,
       });
 
       onOpenChange(false);
       onUpdate?.();
+      toast.add({
+        title: "Saved changes to deck.",
+        type: "success",
+      });
     } catch (error) {
       console.error("could not save deck", error);
       toast.add({
+        title: "Could not save changes. Please try again.",
         type: "error",
-        description: "Could not save changes. Please try again.",
       });
       setErrors({ save: "Could not save changes. Please try again." });
-      return;
+    } finally {
+      setIsSaving(false);
     }
-    toast.add({
-      type: "success",
-      description: "Saved changes to deck.",
-    });
   };
 
   useEffect(() => {
     if (!open) return;
+
+    let cancelled = false;
+
+    setIsLoading(true);
+    setLoadError(null);
+    setLoadedDeckId(null);
+    setErrors({});
+
+    //placeholders while loading.
+    setNameInput(deckName || "");
+    setCardsPerDay(DEFAULT_STUDY_AMOUNT);
+    setStudyDays([]);
+    setStudyDaysText("Repeat Never");
+
+    const loadDeck = async () => {
+      try {
+        const deck = await window.api.selectDeck(deckId);
+
+        if (cancelled) return;
+        if (!deck) {
+          throw new Error("Deck not found.");
+        }
+
+        const studyDates = parseStudyDates(deck.study_dates);
+        if (studyDates === null) {
+          throw new Error("Deck study days could not be read.");
+        }
+
+        //setting the selected language
+        const matchedLanguage = LANGUAGES.find(
+          (lang) => lang.code === deck.language,
+        );
+        setSelectedLanguage(
+          matchedLanguage ?? { code: deck.language, name: "unknown" },
+        );
+
+        setNameInput(deck.name ?? "");
+        setCardsPerDay(String(resolveStudyAmount(deck.study_amount)));
+        setStudyDays(studyDates);
+        setStudyDaysText(formatStudyDaysText(studyDates));
+        setLoadedDeckId(deckId);
+      } catch (error) {
+        if (cancelled) return;
+
+        console.error("could not load deck", error);
+        const message = error?.message ?? String(error);
+        setLoadError(message);
+        toast.add({
+          title: "Could not load deck settings",
+          description: message,
+          type: "error",
+        });
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
     loadDeck();
-  }, [open, deckId]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, deckId, deckName]);
+
+  const controlsDisabled = isLoading || isSaving || Boolean(loadError);
+  const saveDisabled = controlsDisabled || loadedDeckId !== deckId;
 
   return (
     <>
-      <Drawer open={open} onOpenChange={onOpenChange} swipeDirection="right">
+      <Drawer
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (isSaving) return;
+          onOpenChange(nextOpen);
+        }}
+        swipeDirection="right"
+      >
         <DrawerContent>
           <DrawerHeader>
             <DrawerTitle>Editing - {deckName}</DrawerTitle>
@@ -209,12 +261,21 @@ export default function DeckControlsModal({
             </DrawerDescription>
           </DrawerHeader>
           <FieldGroup className="p-4">
+            {isLoading && (
+              <p className="text-sm text-muted-foreground shimmer">
+                Loading deck settings...
+              </p>
+            )}
+            {loadError && (
+              <FieldError>Could not load deck settings: {loadError}</FieldError>
+            )}
             <Field>
               <FieldLabel>Deck Name</FieldLabel>
               <Input
                 placeholder={"Enter a new name"}
                 autoComplete="off"
                 value={nameInput}
+                disabled={controlsDisabled}
                 onChange={(e) => setNameInput(e.target.value)}
               ></Input>
               {errors.name && <FieldError>{errors.name}</FieldError>}
@@ -222,9 +283,10 @@ export default function DeckControlsModal({
             <Field>
               <FieldLabel>Cards per day</FieldLabel>
               <Input
-                placeholder="3"
+                placeholder={String(DEFAULT_STUDY_AMOUNT)}
                 autoComplete="off"
                 value={cardsPerDay}
+                disabled={controlsDisabled}
                 onChange={(e) => setCardsPerDay(e.target.value)}
               ></Input>
               {errors.cards && <FieldError>{errors.cards}</FieldError>}
@@ -235,6 +297,7 @@ export default function DeckControlsModal({
                 variant="outline"
                 value={studyDays}
                 multiple
+                disabled={controlsDisabled}
                 onValueChange={updateDatesText}
                 className="flex justify-between"
               >
@@ -250,10 +313,16 @@ export default function DeckControlsModal({
             {errors.save && <FieldError>{errors.save}</FieldError>}
           </FieldGroup>
           <DrawerFooter>
-            <Button type="submit" onClick={saveEdit}>
-              Save
+            <Button type="submit" onClick={saveEdit} disabled={saveDisabled}>
+              {isSaving ? "Saving..." : "Save"}
             </Button>
-            <DrawerClose render={<Button variant="outline">Cancel</Button>} />
+            <DrawerClose
+              render={
+                <Button variant="outline" disabled={isSaving}>
+                  Cancel
+                </Button>
+              }
+            />
           </DrawerFooter>
         </DrawerContent>
       </Drawer>

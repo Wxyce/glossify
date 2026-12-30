@@ -8,6 +8,7 @@ let initPromise = null;
 let dbPath;
 
 const MAX_TTS_CACHE_ENTRIES = 500;
+const DEFAULT_STUDY_AMOUNT = 4;
 
 const WEEKDAYS = [
   "Sunday",
@@ -18,6 +19,7 @@ const WEEKDAYS = [
   "Friday",
   "Saturday",
 ];
+const VALID_WEEKDAYS = new Set(WEEKDAYS);
 
 function getTodayName() {
   return WEEKDAYS[new Date().getDay()];
@@ -30,6 +32,28 @@ function isStudyDay(studyDates) {
   } catch {
     return false;
   }
+}
+
+function normalizeStudyAmount(amount) {
+  if (!Number.isInteger(amount) || amount <= 0) {
+    throw new Error("Study amount must be a positive integer.");
+  }
+
+  return amount;
+}
+
+function normalizeStudyDates(studyDates) {
+  if (!Array.isArray(studyDates)) {
+    throw new Error("Study dates must be an array.");
+  }
+
+  const normalizedDates = [...new Set(studyDates)];
+
+  if (normalizedDates.some((day) => !VALID_WEEKDAYS.has(day))) {
+    throw new Error("Study dates contain an invalid weekday.");
+  }
+
+  return normalizedDates;
 }
 
 function initDatabase() {
@@ -54,7 +78,7 @@ function initDatabase() {
             language TEXT NOT NULL,
             type TEXT NOT NULL DEFAULT 'standard',
             progress INTEGER NOT NULL DEFAULT 0,
-            study_amount INTEGER NOT NULL DEFAULT 0,
+            study_amount INTEGER NOT NULL DEFAULT ${DEFAULT_STUDY_AMOUNT} CHECK (study_amount > 0),
             study_dates TEXT NOT NULL DEFAULT '["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]' CHECK(json_valid(study_dates)),
             favorited BOOLEAN NOT NULL DEFAULT 0,
             date_created INTEGER NOT NULL DEFAULT 0,
@@ -275,23 +299,39 @@ async function renameDeck({ name, deckId }) {
 }
 
 async function updateDeck({ name, amount, studyDates, deckId }) {
+  const cleanName = typeof name === "string" ? name.trim() : "";
+
+  if (!cleanName) {
+    throw new Error("Deck name is required.");
+  }
+
+  const validAmount = normalizeStudyAmount(amount);
+  const normalizedDates = normalizeStudyDates(studyDates);
+
   const statement = db.prepare(
     `UPDATE decks SET name = ?, study_amount = ?, study_dates = ? WHERE id = ?`,
   );
 
-  return statement.run(name, amount, JSON.stringify(studyDates), deckId);
+  return statement.run(
+    cleanName,
+    validAmount,
+    JSON.stringify(normalizedDates),
+    deckId,
+  );
 }
 
 async function updateDeckStudyAmount({ amount, deckId }) {
+  const validAmount = normalizeStudyAmount(amount);
   const statement = db.prepare(
     "UPDATE decks SET study_amount = ? WHERE id = ?",
   );
-  return statement.run(amount, deckId);
+  return statement.run(validAmount, deckId);
 }
 
 async function updateDeckStudyDates({ dates, deckId }) {
+  const normalizedDates = normalizeStudyDates(dates);
   const statement = db.prepare("UPDATE decks SET study_dates = ? WHERE id = ?");
-  return statement.run(dates, deckId);
+  return statement.run(JSON.stringify(normalizedDates), deckId);
 }
 
 //cards
