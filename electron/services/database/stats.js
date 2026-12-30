@@ -48,12 +48,21 @@ async function getStudyStats({ period }) {
 
   //0 or nothing in period for all time
   if (!period) {
-    return db.prepare("SELECT * FROM study_events").all();
+    return db
+      .prepare(
+        `SELECT * FROM study_events
+         WHERE ended_at IS NOT NULL
+         ORDER BY ended_at ASC, id ASC`,
+      )
+      .all();
   }
 
   //gets the stats in the time period
   const statement = db.prepare(
-    "SELECT * FROM study_events WHERE ended_at >= strftime('%s', 'now') - ?",
+    `SELECT * FROM study_events
+     WHERE ended_at IS NOT NULL
+       AND ended_at >= strftime('%s', 'now') - ?
+     ORDER BY ended_at ASC, id ASC`,
   );
   return statement.all(period);
 }
@@ -65,13 +74,21 @@ async function getStudyStatsByLanguage({ period, language }) {
   //0 or nothing in time period will give all for that language
   if (!period) {
     return db
-      .prepare("SELECT * FROM study_events WHERE language = ?")
+      .prepare(
+        `SELECT * FROM study_events
+         WHERE ended_at IS NOT NULL AND language = ?
+         ORDER BY ended_at ASC, id ASC`,
+      )
       .all(language);
   }
 
   //gets the study stats for the language
   const statement = db.prepare(
-    "SELECT * FROM study_events WHERE ended_at >= strftime('%s', 'now') - ? AND language = ?",
+    `SELECT * FROM study_events
+     WHERE ended_at IS NOT NULL
+       AND ended_at >= strftime('%s', 'now') - ?
+       AND language = ?
+     ORDER BY ended_at ASC, id ASC`,
   );
   return statement.all(period, language);
 }

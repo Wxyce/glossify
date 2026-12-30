@@ -60,88 +60,97 @@ export function Stats() {
     return Math.round((correct / total) * 1000) / 10;
   };
 
-  //merges sessions that land on the same x axis value, keeping accuracy weighted
-  const addDataPoint = (points, date, total, correct) => {
-    const existing = points.get(date);
-    const nextTotal = (existing?.total ?? 0) + total;
-    const nextCorrect = (existing?.correct ?? 0) + correct;
+  const buildChartData = (data, getBucket) => {
+    const buckets = new Map();
 
-    points.set(date, {
-      date,
-      total: nextTotal,
-      correct: nextCorrect,
-      accuracy: toAccuracyPercent(nextCorrect, nextTotal),
-    });
+    for (const d of data) {
+      if (d.ended_at == null) continue;
+
+      const bucket = getBucket(toDate(d.ended_at));
+      const existing = buckets.get(bucket.key);
+      const total = (existing?.total ?? 0) + (d.total ?? 0);
+      const correct = (existing?.correct ?? 0) + (d.correct ?? 0);
+
+      buckets.set(bucket.key, {
+        ...bucket,
+        total,
+        correct,
+        accuracy: toAccuracyPercent(correct, total),
+      });
+    }
+
+    return [...buckets.values()]
+      .sort((a, b) => a.sortKey - b.sortKey)
+      .map(({ key, sortKey, label, ...point }) => ({
+        ...point,
+        date: label,
+      }));
+  };
+
+  const timeBucket = (date) => {
+    const sortKey = Math.floor(date.getTime() / 60000) * 60000;
+
+    return {
+      key: String(sortKey),
+      sortKey,
+      label: date.toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      }),
+    };
+  };
+
+  const dayBucket = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return {
+      key: `${year}-${month}-${day}`,
+      sortKey: new Date(year, date.getMonth(), date.getDate()).getTime(),
+      label: date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
+    };
+  };
+
+  const monthBucket = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+
+    return {
+      key: `${year}-${month}`,
+      sortKey: new Date(year, date.getMonth(), 1).getTime(),
+      label: date.toLocaleDateString("en-US", {
+        month: "short",
+        year: "numeric",
+      }),
+    };
   };
 
   //x axis
   //turning the current stats to something that is able to be displayed by recharts, ie changing the date to a correct format
+  const createDayData = (data) => {
+    setDisplayStats(buildChartData(data, dayBucket));
+  };
+
   const createTodayData = (data) => {
-    const finalDisplay = data.map((d) => {
-      const formattedDate = toDate(d["ended_at"]).toLocaleTimeString("en-US", {
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-      });
-
-      return {
-        date: formattedDate,
-        total: d["total"],
-        accuracy: toAccuracyPercent(d["correct"], d["total"]),
-      };
-    });
-
-    setDisplayStats(finalDisplay);
+    setDisplayStats(buildChartData(data, timeBucket));
   };
 
   const createWeekData = (data) => {
-    const dateData = new Map();
-
-    //go through all of the data to reformat the date to something for the week (by day)
-    for (const d of data) {
-      const formattedDate = toDate(d["ended_at"]).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-      });
-
-      //if that date already exists the helper adds the session onto it
-      addDataPoint(dateData, formattedDate, d["total"], d["correct"]);
-    }
-
-    setDisplayStats(Array.from(dateData.values()));
+    setDisplayStats(buildChartData(data, dayBucket));
   };
 
   const createMonthData = (data) => {
-    const dateData = new Map();
-
-    //go through all of the data to reformat the date to something for the month (by day)
-    for (const d of data) {
-      const formattedDate = toDate(d["ended_at"]).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-      });
-
-      //if that date already exists the helper adds the session onto it
-      addDataPoint(dateData, formattedDate, d["total"], d["correct"]);
-    }
-
-    setDisplayStats(Array.from(dateData.values()));
+    setDisplayStats(buildChartData(data, dayBucket));
   };
 
   const createYearData = (data) => {
-    const dateData = new Map();
-
-    //go through all of the data to reformat the date to something for the year (by month)
-    for (const d of data) {
-      const formattedDate = toDate(d["ended_at"]).toLocaleDateString("en-US", {
-        month: "short",
-      });
-
-      //if that month already exists the helper adds the session onto it
-      addDataPoint(dateData, formattedDate, d["total"], d["correct"]);
-    }
-
-    setDisplayStats(Array.from(dateData.values()));
+    setDisplayStats(buildChartData(data, monthBucket));
   };
 
   const createAllTimeData = (data) => {
@@ -165,14 +174,10 @@ export function Stats() {
     //turning the difference to days
     const difference = Math.abs(min_date - max_date) / ONE_DAY_MS;
 
-    if (difference <= 7) {
-      createTodayData(data);
-    } else if (difference <= 30) {
-      createMonthData(data);
-    } else if (difference >= 365) {
-      createYearData(data);
+    if (difference <= 30) {
+      createDayData(data);
     } else {
-      createMonthData(data);
+      createYearData(data);
     }
   };
 
@@ -257,7 +262,9 @@ export function Stats() {
       </div>
       <ChartContainer
         config={chartConfig}
-        className={"aspect-auto h-[420px] w-full"}
+        className={
+          "aspect-auto h-[420px] w-full rounded-2xl border border-border"
+        }
       >
         <LineChart responsive data={displayStats}>
           <CartesianGrid vertical={false}></CartesianGrid>
@@ -286,8 +293,20 @@ export function Stats() {
             name={activeChart}
             type="natural"
             fill="#4287f58a"
-            dot={false}
+            stroke="#4287f5"
             strokeWidth={2}
+            dot={{
+              r: 4,
+              fill: "#4287f5",
+              stroke: "#4287f5",
+              strokeWidth: 1,
+            }}
+            activeDot={{
+              r: 6,
+              fill: "#4287f5",
+              stroke: "#4287f5",
+              strokeWidth: 2,
+            }}
           />
         </LineChart>
       </ChartContainer>
