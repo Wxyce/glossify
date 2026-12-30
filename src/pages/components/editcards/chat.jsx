@@ -29,7 +29,25 @@ export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
   const [existingWords, setExistingWords] = useState([]);
   const [handledMessages, setHandledMessages] = useState({});
   const [savingIndex, setSavingIndex] = useState(null);
+
+  const hasTargetLanguage =
+    typeof selectedLanguage === "string" &&
+    selectedLanguage.trim().length > 0;
+
+  const generatingRef = useRef(false);
   const savingRef = useRef(false);
+
+  const beginGeneration = () => {
+    if (generatingRef.current) return false;
+    generatingRef.current = true;
+    setGenerating(true);
+    return true;
+  };
+
+  const endGeneration = () => {
+    generatingRef.current = false;
+    setGenerating(false);
+  };
 
   const addMessage = (message) => {
     setMessages((prevMessages) => [...prevMessages, message]);
@@ -66,8 +84,6 @@ export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
   };
 
   const generateCards = async (userPrompt) => {
-    setGenerating(true);
-
     try {
       const blackListWords = await getBlacklist();
 
@@ -93,8 +109,6 @@ export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
       console.log(`Ollama error: ${error.message}`);
       console.error(error);
       return `Error generating response, ${error.message}`;
-    } finally {
-      setGenerating(false);
     }
   };
 
@@ -118,7 +132,6 @@ export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
   };
 
   const quickGenerateCards = async (quickPrompt) => {
-    setGenerating(true);
     try {
       const blackListWords = await getBlacklist();
 
@@ -142,13 +155,12 @@ export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
       console.log(`Ollama error: ${error.message}`);
       console.error(error);
       return `Error generating response, ${error.message}`;
-    } finally {
-      setGenerating(false);
     }
   };
 
   const quickGenerate = async () => {
-    setGenerating(true);
+    if (!hasTargetLanguage || !beginGeneration()) return;
+
     try {
       const prompt = await generateQuickPrompt();
 
@@ -186,7 +198,7 @@ export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
         type: "error",
       });
     } finally {
-      setGenerating(false);
+      endGeneration();
     }
   };
 
@@ -241,24 +253,28 @@ export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
   };
 
   const submitMessage = async (message) => {
+    if (!hasTargetLanguage || !beginGeneration()) return;
+
     //adds a message to the messages
     //checks for ai output before allowing user to send another message
     addUserMessage(message);
 
-    //call ollama
-    const cards = await generateCards(message);
-    const cardsMessage = parseCards(cards);
+    try {
+      //call ollama
+      const cards = await generateCards(message);
+      const cardsMessage = parseCards(cards);
 
-    let outputMessage = {
-      role: "output",
-      message: cards,
-      cards: cardsMessage,
-    };
+      let outputMessage = {
+        role: "output",
+        message: cards,
+        cards: cardsMessage,
+      };
 
-    addMessage(outputMessage);
+      addMessage(outputMessage);
+    } finally {
+      endGeneration();
+    }
   };
-
-  //quick generation function
 
   return (
     <>
@@ -375,6 +391,7 @@ export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
           onSubmit={submitMessage}
           onQuick={quickGenerate}
           generating={generating}
+          disabled={!hasTargetLanguage}
           cardAmount={numCards}
           onAmount={setNumCards}
         ></PromptInput>

@@ -27,12 +27,15 @@ export function PromptInput({
   onSubmit,
   onQuick,
   generating,
+  disabled = false,
   cardAmount,
   onAmount,
 }) {
   const [text, setText] = useState("");
   const [amount, setAmount] = useState(cardAmount);
-  const canSend = text.trim().length > 0 && !generating;
+
+  const blocked = generating || disabled;
+  const canSend = text.trim().length > 0 && !blocked;
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -68,7 +71,13 @@ export function PromptInput({
                 />
                 <DropdownMenuContent>
                   <DropdownMenuGroup>
-                    <DropdownMenuItem onClick={onQuick}>
+                    <DropdownMenuItem
+                      disabled={blocked}
+                      onClick={() => {
+                        if (blocked) return;
+                        onQuick?.();
+                      }}
+                    >
                       <Zap />
                       Quick Generate
                     </DropdownMenuItem>

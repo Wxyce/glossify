@@ -30,7 +30,7 @@ export function Cards() {
 
   //langauge
   const [homeLanguage, setHomeLanguage] = useState("English");
-  const [selectedLanguage, setSelectedLanguage] = useState("");
+  const [selectedLanguage, setSelectedLanguage] = useState(null);
 
   const getDeckData = async (id, isStale = () => false) => {
     const deck = await window.api.selectDeck(id);
@@ -38,12 +38,15 @@ export function Cards() {
     if (isStale()) return;
 
     //setting the data
-    if (deck) {
-      const matchedLanguage = LANGUAGES.find(
-        (lang) => lang.code == deck.language,
-      );
-      setSelectedLanguage(matchedLanguage?.name ?? "unknown");
+    if (!deck) {
+      setSelectedLanguage(null);
+      return;
     }
+
+    const matchedLanguage = LANGUAGES.find(
+      (lang) => lang.code == deck.language,
+    );
+    setSelectedLanguage(matchedLanguage?.name ?? null);
   };
 
   const getCardData = async (id, isStale = () => false) => {
@@ -116,6 +119,9 @@ export function Cards() {
 
     let cancelled = false;
     const isStale = () => cancelled;
+
+    //do not reuse the previous deck's language while the new one loads
+    setSelectedLanguage(null);
 
     const loadData = async () => {
       try {
