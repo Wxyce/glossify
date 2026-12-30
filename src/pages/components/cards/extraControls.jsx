@@ -10,6 +10,10 @@ import { Menu } from "lucide-react";
 import { ReadButton } from "./readCard";
 
 export function ExtraCardControls({ word, language }) {
+  useEffect(() => {
+    return () => stopActivePlayback();
+  }, [word, language]);
+
   async function searchPronunciation() {
     await window.api.searchPronunciation(word);
   }

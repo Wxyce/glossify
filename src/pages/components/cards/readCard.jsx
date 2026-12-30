@@ -11,7 +11,7 @@ function closeAudioContext(context) {
   }
 }
 
-function stopActivePlayback() {
+export function stopActivePlayback() {
   playbackId += 1;
 
   if (!activePlayback) return;
