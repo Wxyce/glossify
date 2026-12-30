@@ -87,6 +87,30 @@ function EmptyFlashcards({ id }) {
   );
 }
 
+function FlashcardsLoadError({ message, onRetry }) {
+  const navigate = useNavigate();
+
+  return (
+    <Empty className="h-full w-full">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <FileX />
+        </EmptyMedia>
+        <EmptyTitle>Could Not Load Cards</EmptyTitle>
+        <EmptyDescription>
+          {message || "Something went wrong while loading this deck."}
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent className="flex flex-row justify-center">
+        <Button onClick={onRetry}>Try Again</Button>
+        <Button variant="outline" onClick={() => navigate("/")}>
+          Home
+        </Button>
+      </EmptyContent>
+    </Empty>
+  );
+}
+
 function FinishedStudying() {
   const navigate = useNavigate();
   return (
@@ -133,6 +157,7 @@ export function Flashcards() {
 
   // "no-cards", "no-cards-due", "finished", null while studying
   const [emptyState, setEmptyState] = useState(null);
+  const [loadError, setLoadError] = useState(null);
 
   //passing these through the card for score and sentence
   const [sentence, setSentence] = useState(null);
@@ -144,6 +169,7 @@ export function Flashcards() {
   const pronunciationRef = useRef(new Map());
 
   //session state kept in refs so lazy creation and navigation always see the latest id
+  const loadRequestRef = useRef(0);
   const sessionIdRef = useRef(null);
   const sessionPromiseRef = useRef(null);
   const deckLanguageRef = useRef("en");
@@ -191,11 +217,16 @@ export function Flashcards() {
   }, []);
 
   const loadCards = async (deck_id) => {
+    const requestId = ++loadRequestRef.current;
+    const isStale = () => requestId !== loadRequestRef.current;
+
     setLoading(true);
+    setLoadError(null);
 
     try {
       //get the deck first to see if its universal
       const deck = await window.api.selectDeck(deck_id);
+      if (isStale()) return;
 
       if (!deck) {
         setCards([]);
@@ -222,6 +253,7 @@ export function Flashcards() {
         id: deck_id,
         amount: studyAmount,
       });
+      if (isStale()) return;
 
       const studyCards = Array.isArray(loadedCards) ? loadedCards : [];
       setCards(studyCards);
@@ -231,6 +263,8 @@ export function Flashcards() {
       } else {
         //no due cards can mean "empty deck", "finished today", or "nothing due today"
         const allDeckCards = await window.api.getCardsFromDeck(deck_id);
+        if (isStale()) return;
+
         const deckHasCards =
           Array.isArray(allDeckCards) && allDeckCards.length > 0;
 
@@ -250,14 +284,22 @@ export function Flashcards() {
         }
       }
 
+      if (isStale()) return;
+
       setCurrentCard(0);
       setDeckName(deck.name || "");
     } catch (error) {
+      if (isStale()) return;
+
       console.error("failed to load flashcards", error);
       setCards([]);
-      setEmptyState("no-cards");
+      setDeckName("");
+      setEmptyState(null);
+      setLoadError(error?.message ?? String(error));
     } finally {
-      setLoading(false);
+      if (!isStale()) {
+        setLoading(false);
+      }
     }
   };
 
@@ -274,6 +316,10 @@ export function Flashcards() {
     pronunciationRef.current.clear();
 
     loadCards(deckid);
+
+    return () => {
+      loadRequestRef.current += 1;
+    };
   }, [deckid]);
 
   //keep the active index inside the loaded cards
@@ -374,6 +420,15 @@ export function Flashcards() {
 
   if (loading) {
     return <p>loading cards...</p>;
+  }
+
+  if (loadError) {
+    return (
+      <FlashcardsLoadError
+        message={loadError}
+        onRetry={() => loadCards(deckid)}
+      />
+    );
   }
 
   const activeCard = cards[currentCard];
