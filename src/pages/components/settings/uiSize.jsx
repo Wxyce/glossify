@@ -34,12 +34,12 @@ export function InterfaceSize() {
       const savedSize = await window.api.saveInterfaceSize(value);
       setSize(savedSize);
     } catch (error) {
-      return error;
       toast.add({
         title: "Could not save interface scale",
         description: error?.message ?? String(error),
         type: "error",
       });
+      return error;
     } finally {
       setIsSaving(false);
     }
