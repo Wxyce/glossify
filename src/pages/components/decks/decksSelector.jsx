@@ -17,8 +17,27 @@ import {
 } from "@dnd-kit/sortable";
 import { useDeckFilter } from "./deckfilterContext";
 
+//kept outside the component so the first render of the decks page can show the
+//already loaded decks instead of an empty grid while getDecks() is in flight
+let cachedDecks = null;
+
+export async function preloadDecks() {
+  if (cachedDecks) return cachedDecks;
+
+  try {
+    const decks = await window.api.getDecks();
+    if (Array.isArray(decks)) {
+      cachedDecks = decks;
+    }
+  } catch (error) {
+    console.error("failed to preload decks:", error);
+  }
+
+  return cachedDecks;
+}
+
 export default function DecksSelect({}) {
-  const [decks, setDecks] = useState([]);
+  const [decks, setDecks] = useState(() => cachedDecks ?? []);
 
   const { searchText, languages } = useDeckFilter();
 
@@ -72,6 +91,7 @@ export default function DecksSelect({}) {
         );
 
         setDecks(reorderedDecks);
+        cachedDecks = reorderedDecks;
 
         const updatedPositions = reorderedDecks.map((deck, index) => ({
           id: deck.id,
@@ -95,6 +115,7 @@ export default function DecksSelect({}) {
   const updateDecks = useCallback(async () => {
     try {
       const updatedDecks = await window.api.getDecks();
+      cachedDecks = updatedDecks;
       setDecks(updatedDecks);
     } catch (error) {
       console.error("failed to load decks:", error);

@@ -483,6 +483,10 @@ async function getPersonalizedCards({ id, amount }) {
   //cards are only due on days the deck is scheduled to be studied
   if (!isStudyDay(deck.study_dates)) return [];
 
+  //no positive amount means every due card, so a session doesn't wrap up
+  //while cards are still due. sqlite treats LIMIT -1 as no limit.
+  const limit = Number.isInteger(amount) && amount > 0 ? amount : -1;
+
   if (deck.type === "universal") {
     const statement = db.prepare(`
       SELECT cards.*
@@ -503,7 +507,7 @@ async function getPersonalizedCards({ id, amount }) {
       LIMIT ?;
     `);
 
-    return statement.all(deck.language, getTodayName(), amount);
+    return statement.all(deck.language, getTodayName(), limit);
   }
 
   //if not universal
@@ -519,7 +523,7 @@ async function getPersonalizedCards({ id, amount }) {
        difficulty DESC
      LIMIT ?;`,
   );
-  return statement.all(id, amount);
+  return statement.all(id, limit);
 }
 
 async function getCardsFromLang(language) {

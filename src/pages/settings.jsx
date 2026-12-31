@@ -5,6 +5,7 @@ import ModelSelect from "./components/settings/modelSelector";
 import { Appearance } from "./components/settings/appearance";
 import { AIsettings } from "./components/settings/ai";
 import { KeyBinds } from "./components/settings/binds";
+import { ReplayOnboarding } from "./components/settings/replayOnboarding";
 
 export function Settings() {
   const navigate = useNavigate();
@@ -21,6 +22,7 @@ export function Settings() {
       <Appearance />
       <AIsettings />
       <KeyBinds />
+      <ReplayOnboarding />
     </div>
   );
 }

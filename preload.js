@@ -51,6 +51,7 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.invoke("handleQuickSceneGeneration", scene),
   handleSentenceGeneration: (sentence) =>
     ipcRenderer.invoke("handleSentenceGeneration", sentence),
+  getOllamaVersion: () => ipcRenderer.invoke("getOllamaVersion"),
 
   //settings
   getSelectedModel: () => ipcRenderer.invoke("getSelectedModel"),
@@ -61,6 +62,9 @@ contextBridge.exposeInMainWorld("api", {
   getInterfaceSize: () => ipcRenderer.invoke("getInterfaceSize"),
   saveInterfaceSize: (newSize) =>
     ipcRenderer.invoke("saveInterfaceSize", newSize),
+  getOnboardingActive: () => ipcRenderer.invoke("getOnboardingActive"),
+  saveOnboardingActive: (activity) =>
+    ipcRenderer.invoke("saveOnboardingActive", activity),
 
   //database
   getDecks: () => ipcRenderer.invoke("getDecks"),

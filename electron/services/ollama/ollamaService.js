@@ -12,6 +12,16 @@ const MIN_SCENE_LINES = 2;
 const MAX_SCENE_LINES = 20;
 const SCENE_TOKENS_PER_LINE = 2200;
 
+async function getOllamaVersion() {
+  try {
+    const { version } = await ollama.version();
+    return version;
+  } catch (error) {
+    console.log("ollama not reached", error);
+    return false;
+  }
+}
+
 //fetching model from electron store
 async function fetchModel() {
   const selected_model = await getSelectedModel();
@@ -704,4 +714,5 @@ module.exports = {
   handleSceneGeneration,
   handleQuickSceneGeneration,
   handleSentenceGeneration,
+  getOllamaVersion,
 };

@@ -201,6 +201,15 @@ export function TitleBar() {
         <TitleBarControls />
       </header>
     );
+  } else if (type === "onboarding") {
+    return (
+      <header
+        id="titlebar"
+        className="fixed top-0 right-0 left-0 z-50 flex h-[var(--titlebar-height)] items-center gap-2 border-b border-border bg-secondary pl-2 pr-2 select-none [-webkit-app-region:drag]"
+      >
+        <TitleBarControls />
+      </header>
+    );
   } else {
     return (
       <header

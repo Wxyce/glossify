@@ -312,6 +312,33 @@ ipcMain.handle("saveInterfaceSize", async (_event, newSize) => {
   }
 });
 
+ipcMain.handle("getOnboardingActive", async () => {
+  try {
+    return await settings.getOnboardingActive();
+  } catch (error) {
+    console.warn("getting onboarding activity error", error);
+    throw error;
+  }
+});
+
+ipcMain.handle("saveOnboardingActive", async (_event, activity) => {
+  try {
+    return await settings.saveOnboardingActive(activity);
+  } catch (error) {
+    console.log("saving on boarding error", error);
+    throw error;
+  }
+});
+
+ipcMain.handle("getOllamaVersion", async () => {
+  try {
+    return ollamaService.getOllamaVersion();
+  } catch (error) {
+    console.warn("error getting ollama version", error);
+    throw error;
+  }
+});
+
 //database
 ipcMain.handle("getDecks", async () => {
   try {

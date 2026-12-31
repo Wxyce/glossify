@@ -18,7 +18,7 @@ import { CalendarOff, FileX, PartyPopper } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 
-import { resolveStudyAmount } from "../lib/study";
+
 
 const WEEKDAYS = [
   "Sunday",
@@ -224,11 +224,9 @@ export function Flashcards() {
         setSelectedLanguage({ code: languageCode, name: "unknown" });
       }
 
-      const studyAmount = resolveStudyAmount(deck.study_amount);
-
+      //load every due card so the wrap up only shows once nothing is due
       const loadedCards = await window.api.getPersonalizedCards({
         id: deck_id,
-        amount: studyAmount,
       });
       if (isStale()) return;
 
@@ -431,6 +429,7 @@ export function Flashcards() {
   return (
     <VoiceBeam stream={microphoneStream} className="h-full w-full">
       <Card
+        key={activeCard.id}
         front={activeCard.word}
         back={activeCard.translation}
         cardStep={handleCardStep}

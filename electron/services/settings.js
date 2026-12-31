@@ -129,6 +129,34 @@ async function saveInterfaceSize(newSize) {
   return validSize;
 }
 
+async function getOnboardingActive() {
+  try {
+    const storage = await getStorage();
+    const onboardingActive = storage.get("onboarding-active");
+
+    //only a saved boolean counts; a falsy `false` is a completed onboarding
+    if (typeof onboardingActive !== "boolean") return true;
+
+    return onboardingActive;
+  } catch (error) {
+    console.log("error getting onboarding active", error);
+    return true;
+  }
+}
+
+async function saveOnboardingActive(activity) {
+  const storage = await getStorage();
+
+  if (typeof activity !== "boolean") {
+    throw new Error("activity was not a true or false");
+  }
+
+  storage.set("onboarding-active", activity);
+  console.log("on boarding active changed", activity);
+
+  return activity;
+}
+
 module.exports = {
   getSelectedModel,
   saveSelectedModel,
@@ -138,4 +166,6 @@ module.exports = {
   saveInterfaceSize,
   normalizeInterfaceSize,
   validateInterfaceSize,
+  getOnboardingActive,
+  saveOnboardingActive,
 };
