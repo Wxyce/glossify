@@ -495,6 +495,24 @@ ipcMain.handle("getPersonalizedCards", async (_event, deck) => {
 });
 
 //stats
+ipcMain.handle("recordCardReview", async (_event, review) => {
+  try {
+    return await stats.recordCardReview({
+      cardId: review.cardId,
+      correct: review.correct,
+      sessionId: review.sessionId ?? null,
+      deckId: review.deckId,
+      language: review.language,
+    });
+  } catch (error) {
+    console.log(
+      `Error recording card review for card ${review?.cardId}`,
+      error,
+    );
+    throw error;
+  }
+});
+
 ipcMain.handle("startSession", async (_event, session) => {
   try {
     return await stats.startSession({

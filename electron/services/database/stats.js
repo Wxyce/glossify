@@ -23,6 +23,64 @@ async function recordPractice({ sessionId, correct }) {
   return statement.run(amount, sessionId);
 }
 
+async function recordCardReview({
+  cardId,
+  correct,
+  sessionId,
+  deckId,
+  language,
+}) {
+  const db = await database.getDatabase();
+  const isCorrect = Boolean(correct);
+
+  const recordReview = db.transaction(() => {
+    const cardResult = database.updateCardStudyInDatabase(db, {
+      id: cardId,
+      correct: isCorrect,
+    });
+
+    if (!cardResult || cardResult.changes !== 1) {
+      throw new Error("Could not update card study.");
+    }
+
+    const amount = isCorrect ? 1 : 0;
+
+    if (sessionId != null) {
+      const sessionResult = db
+        .prepare(
+          `UPDATE study_events
+           SET correct = correct + ?,
+               total = total + 1,
+               ended_at = strftime('%s', 'now')
+           WHERE id = ?`,
+        )
+        .run(amount, sessionId);
+
+      if (sessionResult.changes !== 1) {
+        throw new Error("Study session not found.");
+      }
+
+      return { sessionId };
+    }
+
+    if (deckId == null || typeof language !== "string" || !language) {
+      throw new Error("Deck and language are required to start a session.");
+    }
+
+    const sessionResult = db
+      .prepare(
+        `INSERT INTO study_events
+         (deck_id, language, started_at, correct, total, ended_at)
+         VALUES (?, ?, strftime('%s', 'now'), ?, 1, strftime('%s', 'now'))`,
+      )
+      .run(deckId, language, amount);
+
+    return { sessionId: Number(sessionResult.lastInsertRowid) };
+  });
+
+  return recordReview();
+}
+
 async function endSession({ sessionId }) {
   const db = await database.getDatabase();
   //updates ended_at for the session of that id
@@ -96,6 +154,7 @@ async function getStudyStatsByLanguage({ period, language }) {
 module.exports = {
   startSession,
   recordPractice,
+  recordCardReview,
   endSession,
   getSession,
   getStudyStats,

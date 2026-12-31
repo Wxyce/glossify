@@ -32,6 +32,7 @@ function cspPlugin() {
       const csp = [
         "default-src 'self'",
         `script-src ${scriptSources.join(" ")}`,
+        "worker-src 'self' blob:",
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: blob:",
         "font-src 'self' data:",

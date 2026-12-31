@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/empty";
 import { CalendarOff, FileX, PartyPopper } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 
 import { resolveStudyAmount } from "../lib/study";
 
@@ -168,10 +169,9 @@ export function Flashcards() {
   //best graded pronunciation attempt per card id kept until the card is graded
   const pronunciationRef = useRef(new Map());
 
-  //session state kept in refs so lazy creation and navigation always see the latest id
+  //session state kept in a ref so navigation always sees the latest id
   const loadRequestRef = useRef(0);
   const sessionIdRef = useRef(null);
-  const sessionPromiseRef = useRef(null);
   const deckLanguageRef = useRef("en");
 
   //updating titlebar
@@ -181,29 +181,6 @@ export function Flashcards() {
       window.api.updateTitleType("flashcards");
     }
   }, [deckName]);
-
-  //only start a study session once the user actually answers a card
-  const ensureSession = async () => {
-    if (sessionIdRef.current != null) return sessionIdRef.current;
-
-    if (!sessionPromiseRef.current) {
-      sessionPromiseRef.current = window.api
-        .startSession({
-          deckId: deckid,
-          language: deckLanguageRef.current,
-        })
-        .then((session) => {
-          const id = session?.lastInsertRowid ?? null;
-          sessionIdRef.current = id;
-          return id;
-        })
-        .finally(() => {
-          sessionPromiseRef.current = null;
-        });
-    }
-
-    return sessionPromiseRef.current;
-  };
 
   //end the session if the screen is left before the wrap up page ends it
   useEffect(() => {
@@ -312,7 +289,6 @@ export function Flashcards() {
     }
 
     sessionIdRef.current = null;
-    sessionPromiseRef.current = null;
     pronunciationRef.current.clear();
 
     loadCards(deckid);
@@ -363,7 +339,7 @@ export function Flashcards() {
     const card = cards[currentCard];
 
     //never record against a card that no longer exists
-    if (!card?.id) return;
+    if (!card?.id) return false;
 
     //if there is pronunciation it uses the best one to add to card grading.
     const bestPronunciation = pronunciationRef.current.get(card.id);
@@ -371,24 +347,29 @@ export function Flashcards() {
       ? selfCorrect && bestPronunciation.passed
       : selfCorrect;
 
-    //update cards stats before recording the session
     try {
-      await window.api.updateCardStudy({ id: card.id, correct: correct });
-    } catch (error) {
-      console.error("failed to update card study", error);
-    }
-
-    //when there is a session record it
-    try {
-      const activeSessionId = await ensureSession();
-      if (activeSessionId == null) return;
-
-      await window.api.recordPractice({
-        sessionId: activeSessionId,
-        correct: correct,
+      const result = await window.api.recordCardReview({
+        cardId: card.id,
+        correct,
+        sessionId: sessionIdRef.current,
+        deckId: deckid,
+        language: deckLanguageRef.current,
       });
+
+      if (result?.sessionId == null) {
+        throw new Error("Could not save card review.");
+      }
+
+      sessionIdRef.current = result.sessionId;
+      return true;
     } catch (error) {
-      console.error("failed to record practice", error);
+      console.error("failed to record card review", error);
+      toast.add({
+        title: "Could not save card review",
+        description: error?.message ?? String(error),
+        type: "error",
+      });
+      return false;
     }
   };
 

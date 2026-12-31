@@ -385,17 +385,15 @@ async function deleteCards(ids) {
   return { success: true, count: ids.length };
 }
 
-async function updateCardStudy({ id, correct }) {
-  const card = db
+function updateCardStudyInDatabase(database, { id, correct }) {
+  const card = database
     .prepare(
       "SELECT interval_days, ease_factor, repetitions FROM cards WHERE id = ?",
     )
     .get(id);
 
-  //the card may have been deleted while it was being studied
   if (!card) return;
 
-  //the app only records right/wrong, so map to an SM-2 quality score
   const quality = correct ? 4 : 2;
 
   let { interval_days, ease_factor, repetitions } = card;
@@ -410,18 +408,16 @@ async function updateCardStudy({ id, correct }) {
     }
     repetitions += 1;
   } else {
-    //a lapse restarts the card on the one day step
     repetitions = 0;
     interval_days = 1;
   }
 
-  //SM-2 ease adjustment, never below 1.3
   ease_factor = Math.max(
     1.3,
     ease_factor + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)),
   );
 
-  const statement = db.prepare(
+  const statement = database.prepare(
     `UPDATE cards
      SET total_correct = total_correct + ?,
          total_study = total_study + 1,
@@ -441,6 +437,11 @@ async function updateCardStudy({ id, correct }) {
     interval_days,
     id,
   );
+}
+
+async function updateCardStudy({ id, correct }) {
+  const database = await getDatabase();
+  return updateCardStudyInDatabase(database, { id, correct });
 }
 
 async function getDeckCards(deckId) {
@@ -634,6 +635,7 @@ module.exports = {
   deleteCard,
   deleteCards,
   updateCardStudy,
+  updateCardStudyInDatabase,
   getDeckCards,
   getCardsFromDeck,
   getCardsFromLang,

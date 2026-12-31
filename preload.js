@@ -90,6 +90,7 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.invoke("getPersonalizedCards", deck),
 
   //stats
+  recordCardReview: (review) => ipcRenderer.invoke("recordCardReview", review),
   startSession: (session) => ipcRenderer.invoke("startSession", session),
   recordPractice: (session) => ipcRenderer.invoke("recordPractice", session),
   endSession: (sessionId) => ipcRenderer.invoke("endSession", sessionId),

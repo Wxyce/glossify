@@ -73,14 +73,14 @@ export function Card({ front, back, cardStep, correct, sentence, language }) {
       if (direction === DIRECTION.NEXT) {
         setFlipped(false);
         //wait for the answer to be saved before moving on
-        await correct(true);
-        cardStep(DIRECTION.NEXT);
+        const saved = await correct(true);
+        if (saved) cardStep(DIRECTION.NEXT);
         return;
       }
       if (direction === DIRECTION.PREV) {
         setFlipped(false);
-        await correct(false);
-        cardStep(DIRECTION.PREV);
+        const saved = await correct(false);
+        if (saved) cardStep(DIRECTION.PREV);
         return;
       }
     } finally {

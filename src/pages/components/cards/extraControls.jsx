@@ -8,6 +8,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Menu } from "lucide-react";
 import { ReadButton } from "./readCard";
+import { useEffect } from "react";
+import { stopActivePlayback } from "./readCard";
 
 export function ExtraCardControls({ word, language }) {
   useEffect(() => {
