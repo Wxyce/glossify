@@ -99,6 +99,7 @@ export function Recording({
   const streamRef = useRef(null);
   const statusRef = useRef("idle"); // idle, requesting, recording
   const requestIdRef = useRef(0);
+  const attemptIdRef = useRef(0);
   const chunksRef = useRef([]);
   const unmountedRef = useRef(false);
 
@@ -108,6 +109,7 @@ export function Recording({
 
   //a new word should not keep the previous attempt's score
   useEffect(() => {
+    attemptIdRef.current += 1;
     setResult(null);
   }, [word]);
 
@@ -122,6 +124,7 @@ export function Recording({
 
     statusRef.current = "requesting";
     const requestedId = ++requestIdRef.current;
+    const attemptId = ++attemptIdRef.current;
     chunksRef.current = [];
 
     setResult(null);
@@ -158,7 +161,10 @@ export function Recording({
         stream.getTracks().forEach((track) => track.stop());
         onMicrophoneStreamRef.current?.(null);
 
-        if (unmountedRef.current) return;
+        const isStale = () =>
+          unmountedRef.current || attemptId !== attemptIdRef.current;
+
+        if (isStale()) return;
 
         let audioContext = null;
 
@@ -171,8 +177,11 @@ export function Recording({
 
           //encode the recording for pronunciation processing
           const arrayBuffer = await audioBlob.arrayBuffer();
+          if (isStale()) return;
+
           audioContext = new AudioContext({ sampleRate: 16000 });
           const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+          if (isStale()) return;
 
           //removing background noise
           const offlineContext = new OfflineAudioContext(
@@ -193,6 +202,7 @@ export function Recording({
 
           source.start(0);
           const renderedBuffer = await offlineContext.startRendering();
+          if (isStale()) return;
 
           const audioData = renderedBuffer.getChannelData(0);
 
@@ -202,11 +212,12 @@ export function Recording({
             langCode: selectedLanguage,
           });
 
-          if (unmountedRef.current) return;
+          if (isStale()) return;
 
           setResult(pronunciation);
           onFinished?.(pronunciation);
         } catch (error) {
+          if (isStale()) return;
           console.error("failed to process recording", error);
         } finally {
           await audioContext?.close().catch(() => {});
@@ -255,6 +266,7 @@ export function Recording({
       }
 
       requestIdRef.current++;
+      attemptIdRef.current++;
       statusRef.current = "idle";
 
       const recorder = recorderRef.current;
