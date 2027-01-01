@@ -42,6 +42,23 @@ function normalizeStudyAmount(amount) {
   return amount;
 }
 
+function resolveStudyAmount(amount, fallback) {
+  const candidates = [amount, fallback, DEFAULT_STUDY_AMOUNT];
+
+  for (const candidate of candidates) {
+    const value = Number(candidate);
+    if (Number.isInteger(value) && value > 0) {
+      return value;
+    }
+  }
+
+  return DEFAULT_STUDY_AMOUNT;
+}
+
+function getStartOfTodaySeconds() {
+  return Math.floor(new Date().setHours(0, 0, 0, 0) / 1000);
+}
+
 function normalizeStudyDates(studyDates) {
   if (!Array.isArray(studyDates)) {
     throw new Error("Study dates must be an array.");
@@ -213,27 +230,56 @@ async function getDeckDueCounts() {
 
   const perDeck = new Map(rows.map((row) => [row.deck_id, row.due]));
   const decks = db
-    .prepare("SELECT id, language, type, study_dates FROM decks")
+    .prepare("SELECT id, language, type, study_amount, study_dates FROM decks")
     .all();
+
+  //cards with total_study 0 only have the schema default last_studied timestamp
+  const studiedRows = db
+    .prepare(
+      `SELECT deck_id, COUNT(*) AS studied
+       FROM cards
+       WHERE total_study > 0
+         AND last_studied >= ?
+       GROUP BY deck_id`,
+    )
+    .all(getStartOfTodaySeconds());
+  const studiedPerDeck = new Map(
+    studiedRows.map((row) => [row.deck_id, row.studied]),
+  );
 
   //universal decks own no cards; they cover every deck of the same language
   const perLanguage = new Map();
+  const perLanguageStudied = new Map();
   for (const deck of decks) {
     if (deck.type === "universal") continue;
     perLanguage.set(
       deck.language,
       (perLanguage.get(deck.language) ?? 0) + (perDeck.get(deck.id) ?? 0),
     );
+    perLanguageStudied.set(
+      deck.language,
+      (perLanguageStudied.get(deck.language) ?? 0) +
+        (studiedPerDeck.get(deck.id) ?? 0),
+    );
   }
 
   const counts = {};
   for (const deck of decks) {
-    counts[deck.id] =
-      deck.type === "universal"
-        ? isStudyDay(deck.study_dates)
-          ? (perLanguage.get(deck.language) ?? 0)
-          : 0
-        : (perDeck.get(deck.id) ?? 0);
+    const isUniversal = deck.type === "universal";
+    const due = isUniversal
+      ? isStudyDay(deck.study_dates)
+        ? (perLanguage.get(deck.language) ?? 0)
+        : 0
+      : (perDeck.get(deck.id) ?? 0);
+    const studied = isUniversal
+      ? (perLanguageStudied.get(deck.language) ?? 0)
+      : (studiedPerDeck.get(deck.id) ?? 0);
+    const remaining = Math.max(
+      0,
+      resolveStudyAmount(deck.study_amount) - studied,
+    );
+
+    counts[deck.id] = Math.min(due, remaining);
   }
 
   return counts;
@@ -483,9 +529,32 @@ async function getPersonalizedCards({ id, amount }) {
   //cards are only due on days the deck is scheduled to be studied
   if (!isStudyDay(deck.study_dates)) return [];
 
-  //no positive amount means every due card, so a session doesn't wrap up
-  //while cards are still due. sqlite treats LIMIT -1 as no limit.
-  const limit = Number.isInteger(amount) && amount > 0 ? amount : -1;
+  //the daily card allowance counts cards already studied today too
+  const studyAmount = resolveStudyAmount(amount, deck.study_amount);
+  const studiedRow =
+    deck.type === "universal"
+      ? db
+          .prepare(
+            `SELECT COUNT(*) AS studied
+             FROM cards
+             INNER JOIN decks AS source_deck ON source_deck.id = cards.deck_id
+             WHERE source_deck.language = ?
+               AND cards.total_study > 0
+               AND cards.last_studied >= ?`,
+          )
+          .get(deck.language, getStartOfTodaySeconds())
+      : db
+          .prepare(
+            `SELECT COUNT(*) AS studied
+             FROM cards
+             WHERE deck_id = ?
+               AND total_study > 0
+               AND last_studied >= ?`,
+          )
+          .get(id, getStartOfTodaySeconds());
+  const limit = Math.max(0, studyAmount - (studiedRow?.studied ?? 0));
+
+  if (limit === 0) return [];
 
   if (deck.type === "universal") {
     const statement = db.prepare(`

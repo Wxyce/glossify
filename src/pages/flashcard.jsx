@@ -17,6 +17,7 @@ import {
 import { CalendarOff, FileX, PartyPopper } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { resolveStudyAmount } from "../lib/study";
 
 
 
@@ -224,9 +225,10 @@ export function Flashcards() {
         setSelectedLanguage({ code: languageCode, name: "unknown" });
       }
 
-      //load every due card so the wrap up only shows once nothing is due
+      //limit practice to the deck's remaining cards-per-day allowance
       const loadedCards = await window.api.getPersonalizedCards({
         id: deck_id,
+        amount: resolveStudyAmount(deck.study_amount),
       });
       if (isStale()) return;
 
