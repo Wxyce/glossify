@@ -18,9 +18,9 @@ export function WrapUp() {
   const navigate = useNavigate();
   const { deckid } = useParams();
 
-  //use location to get the sessionid state
+  //use location to get the sessionid and studied card ids
   const location = useLocation();
-  const { sessionId } = location.state || {};
+  const { sessionId, cardIds } = location.state || {};
 
   //storing data from session
   const [correct, setCorrect] = useState(0);
@@ -156,7 +156,14 @@ export function WrapUp() {
       <div className="flex flex-row items-center justify-center gap-4">
         <Button
           variant="outline"
-          onClick={() => navigate(`/practice/${deckid}`)}
+          onClick={() =>
+            navigate(
+              `/practice/${deckid}`,
+              Array.isArray(cardIds) && cardIds.length > 0
+                ? { state: { redoCardIds: cardIds } }
+                : undefined,
+            )
+          }
         >
           <RotateCcw />
           Redo

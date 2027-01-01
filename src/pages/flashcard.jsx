@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { VoiceBeam } from "voice-glow";
 
 import { Card } from "./components/cards/card";
@@ -18,8 +18,6 @@ import { CalendarOff, FileX, PartyPopper } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { resolveStudyAmount } from "../lib/study";
-
-
 
 const WEEKDAYS = [
   "Sunday",
@@ -140,6 +138,7 @@ function FinishedStudying() {
 
 export function Flashcards() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { deckid } = useParams();
 
   const [loading, setLoading] = useState(false);
@@ -194,7 +193,7 @@ export function Flashcards() {
     };
   }, []);
 
-  const loadCards = async (deck_id) => {
+  const loadCards = async (deck_id, redoCardIds) => {
     const requestId = ++loadRequestRef.current;
     const isStale = () => requestId !== loadRequestRef.current;
 
@@ -225,14 +224,32 @@ export function Flashcards() {
         setSelectedLanguage({ code: languageCode, name: "unknown" });
       }
 
-      //limit practice to the deck's remaining cards-per-day allowance
-      const loadedCards = await window.api.getPersonalizedCards({
-        id: deck_id,
-        amount: resolveStudyAmount(deck.study_amount),
-      });
-      if (isStale()) return;
+      //building a redo cards based off personalization and already done cards.
+      const redoIds = Array.isArray(redoCardIds) ? redoCardIds : [];
+      let studyCards = [];
 
-      const studyCards = Array.isArray(loadedCards) ? loadedCards : [];
+      if (redoIds.length > 0) {
+        const allDeckCards = await window.api.getCardsFromDeck(deck_id);
+        if (isStale()) return;
+
+        const cardsById = new Map(
+          (Array.isArray(allDeckCards) ? allDeckCards : []).map((card) => [
+            card.id,
+            card,
+          ]),
+        );
+        studyCards = redoIds
+          .map((cardId) => cardsById.get(cardId))
+          .filter(Boolean);
+      } else {
+        const loadedCards = await window.api.getPersonalizedCards({
+          id: deck_id,
+          amount: resolveStudyAmount(deck.study_amount),
+        });
+        if (isStale()) return;
+
+        studyCards = Array.isArray(loadedCards) ? loadedCards : [];
+      }
       setCards(studyCards);
 
       if (studyCards.length > 0) {
@@ -291,7 +308,7 @@ export function Flashcards() {
     sessionIdRef.current = null;
     pronunciationRef.current.clear();
 
-    loadCards(deckid);
+    loadCards(deckid, location.state?.redoCardIds);
 
     return () => {
       loadRequestRef.current += 1;
@@ -330,7 +347,10 @@ export function Flashcards() {
     } else {
       //wrap up session here
       navigate(`/wrapup/${deckid}`, {
-        state: { sessionId: sessionIdRef.current },
+        state: {
+          sessionId: sessionIdRef.current,
+          cardIds: cards.map((card) => card.id),
+        },
       });
     }
   };
