@@ -17,13 +17,16 @@ export default function ModelSelect() {
   const [selectedModel, setSelectedModel] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  const getOllamaModels = async () => {
+  const getOllamaModels = async (isStale = () => false) => {
+    if (isStale()) return;
     setIsLoading(true);
     try {
       const ollamaModels = await window.api.getModels();
+      if (isStale()) return;
 
       if (!ollamaModels.success) {
         toast.add({
+          id: "ollama-models-unavailable",
           type: "warning",
           description:
             "Could not load Ollama models. Make sure Ollama is open.",
@@ -35,22 +38,30 @@ export default function ModelSelect() {
 
       console.log(ollamaModels.list);
     } catch (error) {
-      console.log(error);
+      if (!isStale()) console.log(error);
     } finally {
-      setIsLoading(false);
+      if (!isStale()) setIsLoading(false);
     }
   };
 
   //loading models
   useEffect(() => {
+    let cancelled = false;
+    const isStale = () => cancelled;
+
     const init = async () => {
-      getOllamaModels();
+      getOllamaModels(isStale);
       const selected = await window.api.getSelectedModel();
+      if (isStale()) return;
 
       setSelectedModel(selected || "");
     };
 
     init();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleModelSelect = async (selectedModel) => {
@@ -73,7 +84,7 @@ export default function ModelSelect() {
       {isLoading ? (
         <p className="shimmer">Loading models...</p>
       ) : models.length === 0 ? (
-        <Button variant="ghost" onClick={getOllamaModels}>
+        <Button variant="ghost" onClick={() => getOllamaModels()}>
           Reload
         </Button>
       ) : (
