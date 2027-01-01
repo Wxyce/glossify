@@ -54,8 +54,8 @@ export function WrapUp() {
 
     try {
       //if the session has not ended before just end it here
-      const session = await window.api.getSession(sessionId);
       await window.api.endSession(sessionId);
+      const session = await window.api.getSession(sessionId);
 
       if (!session) {
         setError("Could not load this study session.");

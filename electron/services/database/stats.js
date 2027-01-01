@@ -72,7 +72,7 @@ async function endSession({ sessionId }) {
   const db = await database.getDatabase();
   //updates ended_at for the session of that id
   const statement = db.prepare(
-    "UPDATE study_events SET ended_at = strftime('%s', 'now') WHERE id = ?",
+    "UPDATE study_events SET ended_at = COALESCE(ended_at, strftime('%s', 'now')) WHERE id = ?",
   );
   return statement.run(sessionId);
 }
@@ -96,6 +96,17 @@ async function getStudyStatsByLanguage({ period, language }) {
       .prepare(
         `SELECT * FROM study_events
          WHERE ended_at IS NOT NULL AND language = ?
+         ORDER BY ended_at ASC, id ASC`,
+      )
+      .all(language);
+  }
+
+  if (period === 86400) {
+    return db
+      .prepare(
+        `SELECT * FROM study_events
+         WHERE ended_at >= unixepoch('now', 'localtime', 'start of day', 'utc')
+           AND language = ?
          ORDER BY ended_at ASC, id ASC`,
       )
       .all(language);

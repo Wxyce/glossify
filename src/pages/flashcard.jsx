@@ -334,7 +334,7 @@ export function Flashcards() {
             new Date().setHours(0, 0, 0, 0) / 1000,
           );
           const studiedToday = allDeckCards.some(
-            (card) => card.last_studied >= startOfToday,
+            (card) => card.total_study > 0 && card.last_studied >= startOfToday,
           );
           setEmptyState(studiedToday ? "finished" : "no-cards-due");
         } else {
