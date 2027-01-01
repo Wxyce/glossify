@@ -1,4 +1,12 @@
-const { app, BrowserWindow, ipcMain, shell, nativeTheme } = require("electron");
+const {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  shell,
+  nativeTheme,
+} = require("electron");
+const fs = require("node:fs/promises");
 const path = require("path");
 const { fileURLToPath } = require("node:url");
 const ollama = require("ollama").default;
@@ -84,6 +92,21 @@ async function createWindow() {
     await win.loadFile(path.join(__dirname, "dist", "index.html"));
   }
 }
+
+//csv saving
+ipcMain.handle("saveCSV", async (_event, csvContent) => {
+  const { filePath, canceled } = await dialog.showSaveDialog({
+    defaultPath: "deck.csv",
+    filters: [{ name: "CSV Files", extensions: ["csv"] }],
+  });
+
+  if (!canceled && filePath) {
+    await fs.writeFile(filePath, "\uFEFF" + csvContent, "utf-8");
+    return true;
+  }
+
+  return false;
+});
 
 //themes
 ipcMain.handle("theme:set", (_event, theme) => {

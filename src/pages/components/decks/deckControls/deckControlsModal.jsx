@@ -21,6 +21,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import { toast } from "@/components/ui/toast";
 import { DEFAULT_STUDY_AMOUNT, resolveStudyAmount } from "@/lib/study";
+import { ExportButton } from "./exportbutton";
 
 const WEEKDAYS = [
   "Sunday",
@@ -246,7 +247,7 @@ export default function DeckControlsModal({
               Edit the main components of your deck here.
             </DrawerDescription>
           </DrawerHeader>
-          <FieldGroup className="p-4">
+          <FieldGroup className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 scrollbar-thin">
             {isLoading && (
               <p className="text-sm text-muted-foreground shimmer">
                 Loading deck settings...
@@ -302,6 +303,7 @@ export default function DeckControlsModal({
             <Button type="submit" onClick={saveEdit} disabled={saveDisabled}>
               {isSaving ? "Saving..." : "Save"}
             </Button>
+            <ExportButton deckid={loadedDeckId} />
             <DrawerClose
               render={
                 <Button variant="outline" disabled={isSaving}>

@@ -1,6 +1,9 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("api", {
+  //csv saving
+  saveCSV: (csvContent) => ipcRenderer.invoke("saveCSV", csvContent),
+
   //global theme
   setTheme: (theme) => ipcRenderer.invoke("theme:set", theme),
 

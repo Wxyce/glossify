@@ -1,7 +1,7 @@
 import { CardsAddControls } from "./bottomForm";
 import { Button } from "@/components/ui/button";
 import { HoldDelete } from "@/components/ui/HoldDelete";
-import { MessageCircle, MessageCircleOff } from "lucide-react";
+import { MessageCircle, MessageCircleOff, Settings } from "lucide-react";
 
 export function CardsBottomControls({
   hasSelection,

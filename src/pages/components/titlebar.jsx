@@ -1,9 +1,11 @@
 import {
   Copy,
   CornerUpLeft,
+  Download,
   Filter,
   Minus,
   Square,
+  Upload,
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -25,7 +27,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { LANGUAGES } from "@/constants/languages";
 import { useDeckFilter } from "./decks/deckfilterContext";
 
-function TitleBarControls() {
+function TitleBarControls({ showExportImport = false }) {
   const [isMaximized, setIsMaximized] = useState(false);
 
   useEffect(() => {
@@ -35,40 +37,43 @@ function TitleBarControls() {
   }, []);
 
   return (
-    <div className="ml-auto flex items-center gap-0.5 [-webkit-app-region:no-drag]">
-      <Button
-        variant="ghost"
-        size="icon-lg"
-        className="rounded-md"
-        aria-label="Minimize"
-        onClick={() => window.api?.minimizeWindow?.()}
-      >
-        <Minus className="h-4 w-4" />
-      </Button>
+    <div className="ml-auto flex items-center gap-2 [-webkit-app-region:no-drag]">
+      {showExportImport && <ExportImport />}
+      <div className="flex items-center gap-0.5">
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          className="rounded-md"
+          aria-label="Minimize"
+          onClick={() => window.api?.minimizeWindow?.()}
+        >
+          <Minus className="h-4 w-4" />
+        </Button>
 
-      <Button
-        variant="ghost"
-        size="icon-lg"
-        className="rounded-md"
-        aria-label={isMaximized ? "Restore" : "Maximize"}
-        onClick={() => window.api?.toggleMaximizeWindow?.()}
-      >
-        {isMaximized ? (
-          <Copy className="h-4 w-4" />
-        ) : (
-          <Square className="h-4 w-4" />
-        )}
-      </Button>
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          className="rounded-md"
+          aria-label={isMaximized ? "Restore" : "Maximize"}
+          onClick={() => window.api?.toggleMaximizeWindow?.()}
+        >
+          {isMaximized ? (
+            <Copy className="h-4 w-4" />
+          ) : (
+            <Square className="h-4 w-4" />
+          )}
+        </Button>
 
-      <Button
-        variant="ghost"
-        size="icon-lg"
-        className="rounded-md hover:bg-destructive hover:text-white"
-        aria-label="Close"
-        onClick={() => window.api?.closeWindow?.()}
-      >
-        <X className="h-4 w-4" />
-      </Button>
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          className="rounded-md hover:bg-destructive hover:text-white"
+          aria-label="Close"
+          onClick={() => window.api?.closeWindow?.()}
+        >
+          <X className="h-4 w-4" />
+        </Button>
+      </div>
     </div>
   );
 }
@@ -145,6 +150,19 @@ function FilterSearch() {
   );
 }
 
+function ExportImport() {
+  return (
+    <div className="flex flex-row gap-2 [-webkit-app-region:no-drag]">
+      <Button size="icon" variant="outline" title="import">
+        <Download />
+      </Button>
+      <Button size="icon" variant="outline" title="export">
+        <Upload />
+      </Button>
+    </div>
+  );
+}
+
 function ExitButton({ text }) {
   const navigate = useNavigate();
 
@@ -207,6 +225,16 @@ export function TitleBar() {
         className="fixed top-0 right-0 left-0 z-50 flex h-[var(--titlebar-height)] items-center gap-2 border-b border-border bg-secondary pl-2 pr-2 select-none [-webkit-app-region:drag]"
       >
         <TitleBarControls />
+      </header>
+    );
+  } else if (type === "cards") {
+    return (
+      <header
+        id="titlebar"
+        className="fixed top-0 right-0 left-0 z-50 flex h-[var(--titlebar-height)] items-center gap-2 border-b border-border bg-secondary pl-2 pr-2 select-none [-webkit-app-region:drag]"
+      >
+        <ExitButton text={title} />
+        <TitleBarControls showExportImport />
       </header>
     );
   } else {
