@@ -285,7 +285,7 @@ export function Stats() {
           <Line
             dataKey={activeChart}
             name={activeChart}
-            type="natural"
+            type="linear"
             fill="#4287f58a"
             stroke="#4287f5"
             strokeWidth={2}
