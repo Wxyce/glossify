@@ -169,10 +169,82 @@ export function Flashcards() {
   //best graded pronunciation attempt per card id kept until the card is graded
   const pronunciationRef = useRef(new Map());
 
-  //session state kept in a ref so navigation always sees the latest id
+  //session state kept in refs so navigation always sees the latest id
   const loadRequestRef = useRef(0);
   const sessionIdRef = useRef(null);
+  const sessionPromiseRef = useRef(null);
+  const sessionTokenRef = useRef(0);
   const deckLanguageRef = useRef("en");
+
+  const resetSession = () => {
+    sessionTokenRef.current += 1;
+    sessionPromiseRef.current = null;
+
+    if (sessionIdRef.current != null) {
+      const sessionId = sessionIdRef.current;
+      sessionIdRef.current = null;
+      window.api
+        .endSession(sessionId)
+        .catch((error) => console.error("failed to end session", error));
+    }
+  };
+
+  const startSession = (deckId, language) => {
+    if (sessionIdRef.current != null) {
+      return Promise.resolve(sessionIdRef.current);
+    }
+
+    if (sessionPromiseRef.current) {
+      return sessionPromiseRef.current;
+    }
+
+    const token = sessionTokenRef.current;
+    const request = window.api
+      .startSession({ deckId, language })
+      .then(async (session) => {
+        const rawId = session?.lastInsertRowid ?? session?.sessionId;
+        const sessionId = rawId == null ? null : Number(rawId);
+
+        if (sessionId == null || Number.isNaN(sessionId)) {
+          throw new Error("Could not start study session.");
+        }
+
+        if (token !== sessionTokenRef.current) {
+          await window.api
+            .endSession(sessionId)
+            .catch((error) =>
+              console.error("failed to end stale session", error),
+            );
+          return null;
+        }
+
+        sessionIdRef.current = sessionId;
+        return sessionId;
+      })
+      .catch((error) => {
+        console.error("failed to start study session", error);
+        return null;
+      })
+      .finally(() => {
+        if (sessionPromiseRef.current === request) {
+          sessionPromiseRef.current = null;
+        }
+      });
+
+    sessionPromiseRef.current = request;
+    return request;
+  };
+
+  const ensureSession = async () => {
+    if (sessionIdRef.current != null) return sessionIdRef.current;
+
+    if (sessionPromiseRef.current) {
+      const pendingSessionId = await sessionPromiseRef.current;
+      if (pendingSessionId != null) return pendingSessionId;
+    }
+
+    return startSession(deckid, deckLanguageRef.current);
+  };
 
   //updating titlebar
   useEffect(() => {
@@ -185,11 +257,7 @@ export function Flashcards() {
   //end the session if the screen is left before the wrap up page ends it
   useEffect(() => {
     return () => {
-      if (sessionIdRef.current != null) {
-        window.api
-          .endSession(sessionIdRef.current)
-          .catch((error) => console.error("failed to end session", error));
-      }
+      resetSession();
     };
   }, []);
 
@@ -282,6 +350,10 @@ export function Flashcards() {
 
       setCurrentCard(0);
       setDeckName(deck.name || "");
+
+      if (studyCards.length > 0) {
+        startSession(deck_id, languageCode);
+      }
     } catch (error) {
       if (isStale()) return;
 
@@ -299,13 +371,7 @@ export function Flashcards() {
 
   useEffect(() => {
     //switching decks should not reuse the previous study session
-    if (sessionIdRef.current != null) {
-      window.api
-        .endSession(sessionIdRef.current)
-        .catch((error) => console.error("failed to end session", error));
-    }
-
-    sessionIdRef.current = null;
+    resetSession();
     pronunciationRef.current.clear();
 
     loadCards(deckid, location.state?.redoCardIds);
@@ -368,10 +434,13 @@ export function Flashcards() {
       : selfCorrect;
 
     try {
+      //wait for session started on practice load so the session time includes time spent on first card
+      const sessionId = await ensureSession();
+
       const result = await window.api.recordCardReview({
         cardId: card.id,
         correct,
-        sessionId: sessionIdRef.current,
+        sessionId,
         deckId: deckid,
         language: deckLanguageRef.current,
       });
