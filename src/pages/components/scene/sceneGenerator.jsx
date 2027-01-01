@@ -21,8 +21,13 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
+import { parseClampedInteger } from "@/lib/amount";
 
 import ModelSelect from "../editcards/modelSelector";
+
+const MIN_SCENE_LINES = 2;
+const MAX_SCENE_LINES = 20;
+const DEFAULT_SCENE_LINES = 10;
 
 export function SceneGenerator({
   onSubmit,
@@ -35,14 +40,41 @@ export function SceneGenerator({
   const [dialogueAmount, setDialogueAmount] = useState(dialogLength);
   const canSend = userPrompt.trim().length > 0 && !generating;
 
+  const normalizeDialogueAmount = (value) =>
+    parseClampedInteger(value, MIN_SCENE_LINES, MAX_SCENE_LINES) ??
+    parseClampedInteger(
+      dialogLength,
+      MIN_SCENE_LINES,
+      MAX_SCENE_LINES,
+    ) ??
+    DEFAULT_SCENE_LINES;
+
+  const commitDialogueAmount = () => {
+    const nextAmount = normalizeDialogueAmount(dialogueAmount);
+    setDialogueAmount(String(nextAmount));
+    onDialogLength?.(nextAmount);
+    return nextAmount;
+  };
+
   const updateDialogueAmount = (e) => {
-    setDialogueAmount(e.target.value);
+    const nextAmount = e.target.value;
+    setDialogueAmount(nextAmount);
+
+    const parsedAmount = parseClampedInteger(
+      nextAmount,
+      MIN_SCENE_LINES,
+      MAX_SCENE_LINES,
+    );
+    if (parsedAmount != null) {
+      onDialogLength?.(parsedAmount);
+    }
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!canSend) return;
 
+    commitDialogueAmount();
     onSubmit?.(userPrompt);
     setUserPrompt("");
   };
@@ -50,6 +82,7 @@ export function SceneGenerator({
   return (
     <form
       onSubmit={handleSubmit}
+      noValidate
       className="fixed bottom-2 left-0 z-40 w-full p-4"
     >
       <BorderBeam className="w-full">
@@ -87,7 +120,12 @@ export function SceneGenerator({
                         </Button>
                       }
                     />
-                    <PopoverContent>
+                    <PopoverContent
+                      onKeyDown={(e) => {
+                        //keep the parent menu from hijacking typing/navigation keys
+                        if (e.key !== "Escape") e.stopPropagation();
+                      }}
+                    >
                       <div className="flex flex-col gap-2">
                         <h1>Dialog Length</h1>
                         <div className="flex flex-row gap-2">
@@ -95,16 +133,15 @@ export function SceneGenerator({
                             type="number"
                             value={dialogueAmount}
                             onChange={updateDialogueAmount}
-                            min={0}
-                            max={20}
+                            onBlur={commitDialogueAmount}
+                            min={MIN_SCENE_LINES}
+                            max={MAX_SCENE_LINES}
                             step={1}
-                            placeholder="0"
+                            placeholder={String(DEFAULT_SCENE_LINES)}
                           ></Input>
                           <Button
                             size="icon-sm"
-                            onClick={() => {
-                              onDialogLength(dialogueAmount);
-                            }}
+                            onClick={commitDialogueAmount}
                           >
                             <Check />
                           </Button>

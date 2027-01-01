@@ -22,6 +22,11 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
+import { parseClampedInteger } from "@/lib/amount";
+
+const MIN_CARD_AMOUNT = 1;
+const MAX_CARD_AMOUNT = 20;
+const DEFAULT_CARD_AMOUNT = 2;
 
 export function PromptInput({
   onSubmit,
@@ -37,21 +42,44 @@ export function PromptInput({
   const blocked = generating || disabled;
   const canSend = text.trim().length > 0 && !blocked;
 
+  const normalizeAmount = (value) =>
+    parseClampedInteger(value, MIN_CARD_AMOUNT, MAX_CARD_AMOUNT) ??
+    parseClampedInteger(cardAmount, MIN_CARD_AMOUNT, MAX_CARD_AMOUNT) ??
+    DEFAULT_CARD_AMOUNT;
+
+  const commitAmount = () => {
+    const nextAmount = normalizeAmount(amount);
+    setAmount(String(nextAmount));
+    onAmount?.(nextAmount);
+    return nextAmount;
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!canSend) return;
 
+    commitAmount();
     onSubmit?.(text);
     setText("");
   };
 
   const changeAmount = (e) => {
-    setAmount(e.target.value);
+    const nextAmount = e.target.value;
+    setAmount(nextAmount);
+
+    const parsedAmount = parseClampedInteger(
+      nextAmount,
+      MIN_CARD_AMOUNT,
+      MAX_CARD_AMOUNT,
+    );
+    if (parsedAmount != null) {
+      onAmount?.(parsedAmount);
+    }
   };
 
   return (
     <>
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} noValidate>
         <BorderBeam>
           <InputGroup className="has-[[data-slot=input-group-control]:focus-visible]:border-transparent has-[[data-slot=input-group-control]:focus-visible]:ring-0">
             <InputGroupTextarea
@@ -93,7 +121,12 @@ export function PromptInput({
                           </Button>
                         }
                       />
-                      <PopoverContent>
+                      <PopoverContent
+                        onKeyDown={(e) => {
+                          //keep the parent menu from hijacking typing/navigation keys
+                          if (e.key !== "Escape") e.stopPropagation();
+                        }}
+                      >
                         <div className="flex flex-col gap-2">
                           <h1>Card Amount</h1>
                           <div className="flex flex-row gap-2">
@@ -101,17 +134,13 @@ export function PromptInput({
                               type="number"
                               value={amount}
                               onChange={changeAmount}
-                              min={0}
-                              max={20}
+                              onBlur={commitAmount}
+                              min={MIN_CARD_AMOUNT}
+                              max={MAX_CARD_AMOUNT}
                               step={1}
-                              placeholder="0"
+                              placeholder={String(DEFAULT_CARD_AMOUNT)}
                             ></Input>
-                            <Button
-                              size="icon-sm"
-                              onClick={() => {
-                                onAmount(amount);
-                              }}
-                            >
+                            <Button size="icon-sm" onClick={commitAmount}>
                               <Check />
                             </Button>
                           </div>
