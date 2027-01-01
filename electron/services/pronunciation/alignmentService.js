@@ -258,11 +258,5 @@ function scorePronunciation(logits, targetTokens, lang, vocab, options = {}) {
 }
 
 module.exports = {
-  DEFAULT_THRESHOLD,
-  PHONEME_PASS,
-  frameProbs,
-  buildGroups,
-  align,
-  scoreAlignment,
   scorePronunciation,
 };

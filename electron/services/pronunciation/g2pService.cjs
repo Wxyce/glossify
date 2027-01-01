@@ -318,9 +318,5 @@ async function getTargetPhonemes(text, langCode) {
 }
 
 module.exports = {
-  G2P_VERSION,
-  getVoice,
-  parseEspeakOutput,
-  phonemizeToTokens,
   getTargetPhonemes,
 };

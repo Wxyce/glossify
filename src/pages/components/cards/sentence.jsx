@@ -4,7 +4,7 @@ import {
   TooltipContent,
 } from "@/components/ui/tooltip";
 
-export function Sentence({ base, translated, generating }) {
+export function Sentence({ base, translated }) {
   return (
     <Tooltip>
       <TooltipTrigger

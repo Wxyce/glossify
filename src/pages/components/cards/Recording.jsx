@@ -57,7 +57,7 @@ function PronunciationScore({ result }) {
     .split(/\s+/)
     .filter(Boolean);
   const weakPhonemes = targetParts.filter(
-    (phoneme, index) => (perPhoneme?.[index] ?? 1) < 0.3,
+    (_, index) => (perPhoneme?.[index] ?? 1) < 0.3,
   );
 
   return (

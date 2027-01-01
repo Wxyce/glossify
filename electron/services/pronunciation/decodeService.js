@@ -111,5 +111,4 @@ function decode(inference) {
 module.exports = {
   decode,
   getVocab,
-  loadVocab,
 };

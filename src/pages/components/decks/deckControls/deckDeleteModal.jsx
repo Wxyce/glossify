@@ -1,6 +1,3 @@
-import { useEffect, useState } from "react";
-
-import { LANGUAGES } from "../../../../constants/languages";
 import {
   Dialog,
   DialogContent,

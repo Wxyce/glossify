@@ -707,7 +707,6 @@ async function handleSentenceGeneration({
 }
 
 module.exports = {
-  metaUserPrompt,
   handleGenerateFlashcards,
   handleQuickGeneratePrompt,
   handleQuickGenerateFlashcards,

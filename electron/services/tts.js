@@ -1,6 +1,5 @@
 const { WaveFile } = require("wavefile");
 const decode = require("@audio/decode-mp3").default;
-const { transliterate } = require("transliteration");
 const { EdgeTTS } = require("edge-tts-universal");
 const database = require("./database/database.js");
 
@@ -14,8 +13,6 @@ const VOICE_MAP = {
 };
 
 const MAX_TTS_CHARS = 450;
-
-let tts = null;
 
 //turning mp3 to wav buffer
 async function processAudio(inputBuffer) {

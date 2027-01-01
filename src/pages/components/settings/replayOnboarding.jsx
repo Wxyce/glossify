@@ -5,7 +5,7 @@ export function ReplayOnboarding() {
   const replayOnboarding = useReplayOnboarding();
 
   return (
-    <div className="flex flex-row justify-between items-center">
+    <div className="flex flex-col p-2 px-4 gap-2 rounded-xl border border-border">
       <h2>Onboarding</h2>
       <Button variant="outline" onClick={replayOnboarding}>
         Replay onboarding

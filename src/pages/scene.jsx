@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { SceneGenerator } from "./components/scene/sceneGenerator";
@@ -31,14 +31,13 @@ export function Scene() {
   const navigate = useNavigate();
   const { deckid } = useParams();
   const [deckName, setDeckName] = useState("");
-  //const [prompt, setPrompt] = useState("");
   const [dialogLength, setDialogLength] = useState(5);
   const [dialog, setDialog] = useState([]);
   const [generating, setGenerating] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const [homeLanguage, setHomeLanguage] = useState("English");
+  const [homeLanguage] = useState("English");
   const [selectedLanguage, setSelectedLanguage] = useState({
     code: "en",
     name: "English",

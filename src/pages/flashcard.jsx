@@ -146,10 +146,6 @@ export function Flashcards() {
     code: "en",
     name: "English",
   });
-  const [homeLanguage, setHomeLanguage] = useState({
-    code: "en",
-    name: "English",
-  });
 
   const [currentCard, setCurrentCard] = useState(0);
 

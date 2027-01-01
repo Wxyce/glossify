@@ -5,7 +5,6 @@ const server = await createServer({
 });
 
 await server.listen();
-const info = server.config.server;
 console.log("Vite dev server running at http://127.0.0.1:5173");
 
 process.on("SIGINT", async () => {

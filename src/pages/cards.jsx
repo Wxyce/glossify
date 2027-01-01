@@ -29,7 +29,7 @@ export function Cards() {
   const hasSelection = selectedIds.length > 0;
 
   //langauge
-  const [homeLanguage, setHomeLanguage] = useState("English");
+  const [homeLanguage] = useState("English");
   const [selectedLanguage, setSelectedLanguage] = useState(null);
 
   const getDeckData = async (id, isStale = () => false) => {
@@ -118,7 +118,6 @@ export function Cards() {
     }
 
     let cancelled = false;
-    const isStale = () => cancelled;
 
     //do not reuse the previous deck's language while the new one loads
     setSelectedLanguage(null);

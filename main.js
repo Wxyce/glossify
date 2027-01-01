@@ -1,5 +1,4 @@
 const { app, BrowserWindow, ipcMain, shell, nativeTheme } = require("electron");
-const fs = require("fs").promises;
 const path = require("path");
 const { fileURLToPath } = require("node:url");
 const ollama = require("ollama").default;
@@ -358,42 +357,6 @@ ipcMain.handle("updateDeckPosition", async (_event, updatedPositions) => {
   }
 });
 
-ipcMain.handle("renameDeck", async (_event, deck) => {
-  try {
-    return await db.renameDeck({
-      name: deck.name,
-      deckId: deck.deckId,
-    });
-  } catch (error) {
-    console.log("error renaming deck");
-    throw error;
-  }
-});
-
-ipcMain.handle("updateDeckStudyAmount", async (_event, deck) => {
-  try {
-    return await db.updateDeckStudyAmount({
-      amount: deck.amount,
-      deckId: deck.deckId,
-    });
-  } catch (error) {
-    console.log("error updating deck study amount");
-    throw error;
-  }
-});
-
-ipcMain.handle("updateDeckStudyDates", async (_event, deck) => {
-  try {
-    return await db.updateDeckStudyDates({
-      dates: deck.dates,
-      deckId: deck.deckId,
-    });
-  } catch (error) {
-    console.log("error updating deck study dates");
-    throw error;
-  }
-});
-
 ipcMain.handle("createDeck", async (_event, deck) => {
   try {
     return await db.createDeck({
@@ -464,15 +427,6 @@ ipcMain.handle("createCards", async (_event, cards) => {
   }
 });
 
-ipcMain.handle("deleteCard", async (_event, id) => {
-  try {
-    return await db.deleteCard(id);
-  } catch (error) {
-    console.log("error deleting card: ", error);
-    throw error;
-  }
-});
-
 ipcMain.handle("deleteCards", async (_event, ids) => {
   try {
     return await db.deleteCards(ids);
@@ -482,32 +436,11 @@ ipcMain.handle("deleteCards", async (_event, ids) => {
   }
 });
 
-ipcMain.handle("updateCardStudy", async (_event, card_session) => {
-  try {
-    return await db.updateCardStudy({
-      id: card_session.id,
-      correct: card_session.correct,
-    });
-  } catch (error) {
-    console.log("error updating card", error);
-    throw error;
-  }
-});
-
 ipcMain.handle("getCardsFromDeck", async (_event, deck_id) => {
   try {
     return await db.getCardsFromDeck(deck_id);
   } catch (error) {
     console.log(`Error when selecting cards from deck ${deck_id}: `, error);
-    throw error;
-  }
-});
-
-ipcMain.handle("getCardsFromLang", async (_event, language) => {
-  try {
-    return await db.getCardsFromLang(language);
-  } catch (error) {
-    console.log(`Error getting all ${language} cards: `, error);
     throw error;
   }
 });
@@ -552,21 +485,6 @@ ipcMain.handle("startSession", async (_event, session) => {
   }
 });
 
-ipcMain.handle("recordPractice", async (_event, session) => {
-  try {
-    return await stats.recordPractice({
-      sessionId: session.sessionId,
-      correct: session.correct,
-    });
-  } catch (error) {
-    console.log(
-      `Error recording session for session: ${session.sessionId}`,
-      error,
-    );
-    throw error;
-  }
-});
-
 ipcMain.handle("endSession", async (_event, sessionId) => {
   try {
     return await stats.endSession({ sessionId: sessionId });
@@ -581,16 +499,6 @@ ipcMain.handle("getSession", async (_event, sessionId) => {
     return await stats.getSession({ sessionId: sessionId });
   } catch (error) {
     console.log(`Error getting specific session with id ${sessionId}`, error);
-    throw error;
-  }
-});
-
-//keep in mind that the period is seconds for that amount of time
-ipcMain.handle("getStudyStats", async (_event, period) => {
-  try {
-    return await stats.getStudyStats({ period: period });
-  } catch (error) {
-    console.log(`error fetching study stats for ${period}`, error);
     throw error;
   }
 });

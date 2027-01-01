@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { TimeTabBar } from "./components/stats/timetabbar";
 
 import { LANGUAGES } from "../constants/languages";
 import { LanguageSelect } from "../components/LanguageSelect";
-import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, XAxis } from "recharts";
 import {
   ChartContainer,
   ChartTooltip,
@@ -23,12 +22,9 @@ const chartConfig = {
 };
 
 export function Stats() {
-  const navigate = useNavigate();
-
   const [timePeriod, setTimePeriod] = useState(0);
   const [selectedLanguage, setSelectedLanguage] = useState(LANGUAGES[0]);
   const [activeChart, setActiveChart] = useState("accuracy");
-  const [selectedStats, setSelectedStats] = useState([]);
   const [displayStats, setDisplayStats] = useState([]);
 
   //updating titlebar
@@ -193,8 +189,6 @@ export function Stats() {
     });
 
     if (isStale()) return;
-
-    setSelectedStats(stats);
 
     //using switches to correct set display
     switch (timeperiod) {

@@ -26,7 +26,6 @@ export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
   const [messages, setMessages] = useState([]);
   const [generating, setGenerating] = useState(false);
   const [numCards, setNumCards] = useState(10);
-  const [existingWords, setExistingWords] = useState([]);
   const [handledMessages, setHandledMessages] = useState({});
   const [savingIndex, setSavingIndex] = useState(null);
 
@@ -74,7 +73,6 @@ export function Chat({ deckId, selectedLanguage, homeLanguage, onCardsAdded }) {
 
   const getBlacklist = async () => {
     const cards = await window.api.getCardsFromDeck(deckId);
-    setExistingWords(cards);
     const blackListWords = Array.isArray(cards)
       ? cards.map((card) => card.word).filter(Boolean)
       : [];

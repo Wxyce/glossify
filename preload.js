@@ -70,11 +70,6 @@ contextBridge.exposeInMainWorld("api", {
   getDecks: () => ipcRenderer.invoke("getDecks"),
   updateDeckPosition: (updatedPositions) =>
     ipcRenderer.invoke("updateDeckPosition", updatedPositions),
-  renameDeck: (deck) => ipcRenderer.invoke("renameDeck", deck),
-  updateDeckStudyAmount: (deck) =>
-    ipcRenderer.invoke("updateDeckStudyAmount", deck),
-  updateDeckStudyDates: (deck) =>
-    ipcRenderer.invoke("updateDeckStudyDates", deck),
   createDeck: (deck) => ipcRenderer.invoke("createDeck", deck),
   updateDeck: (deck) => ipcRenderer.invoke("updateDeck", deck),
   deleteDeck: (deck) => ipcRenderer.invoke("deleteDeck", deck),
@@ -82,24 +77,17 @@ contextBridge.exposeInMainWorld("api", {
 
   createCard: (card) => ipcRenderer.invoke("createCard", card),
   createCards: (cards) => ipcRenderer.invoke("createCards", cards),
-  deleteCard: (id) => ipcRenderer.invoke("deleteCard", id),
   deleteCards: (ids) => ipcRenderer.invoke("deleteCards", ids),
-  updateCardStudy: (card_session) =>
-    ipcRenderer.invoke("updateCardStudy", card_session),
   getCardsFromDeck: (deck_id) =>
     ipcRenderer.invoke("getCardsFromDeck", deck_id),
-  getCardsFromLang: (language) =>
-    ipcRenderer.invoke("getCardsFromLang", language),
   getPersonalizedCards: (deck) =>
     ipcRenderer.invoke("getPersonalizedCards", deck),
 
   //stats
   recordCardReview: (review) => ipcRenderer.invoke("recordCardReview", review),
   startSession: (session) => ipcRenderer.invoke("startSession", session),
-  recordPractice: (session) => ipcRenderer.invoke("recordPractice", session),
   endSession: (sessionId) => ipcRenderer.invoke("endSession", sessionId),
   getSession: (sessionId) => ipcRenderer.invoke("getSession", sessionId),
-  getStudyStats: (period) => ipcRenderer.invoke("getStudyStats", period),
   getStudyStatsByLanguage: (study) =>
     ipcRenderer.invoke("getStudyStatsByLanguage", study),
   //web

@@ -36,7 +36,7 @@ export async function preloadDecks() {
   return cachedDecks;
 }
 
-export default function DecksSelect({}) {
+export default function DecksSelect() {
   const [decks, setDecks] = useState(() => cachedDecks ?? []);
 
   const { searchText, languages } = useDeckFilter();
@@ -130,7 +130,6 @@ export default function DecksSelect({}) {
 
   return (
     <>
-      {/* <button onClick={() => console.log(decks)}>print decks</button> */}
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}

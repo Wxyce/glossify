@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 
-import { LANGUAGES } from "../../../../constants/languages";
 import {
   DrawerTitle,
   DrawerDescription,
@@ -89,11 +88,6 @@ export default function DeckControlsModal({
   deckName,
   onUpdate,
 }) {
-  const [selectedLanguage, setSelectedLanguage] = useState({
-    code: "en",
-    name: "English",
-  });
-
   //input states
   const [nameInput, setNameInput] = useState(deckName || "");
   const [cardsPerDay, setCardsPerDay] = useState(DEFAULT_STUDY_AMOUNT);
@@ -201,14 +195,6 @@ export default function DeckControlsModal({
         if (studyDates === null) {
           throw new Error("Deck study days could not be read.");
         }
-
-        //setting the selected language
-        const matchedLanguage = LANGUAGES.find(
-          (lang) => lang.code === deck.language,
-        );
-        setSelectedLanguage(
-          matchedLanguage ?? { code: deck.language, name: "unknown" },
-        );
 
         setNameInput(deck.name ?? "");
         setCardsPerDay(String(resolveStudyAmount(deck.study_amount)));

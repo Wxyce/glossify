@@ -3,7 +3,6 @@ import {
   CornerUpLeft,
   Filter,
   Minus,
-  Search,
   Square,
   X,
 } from "lucide-react";

@@ -339,11 +339,6 @@ async function selectDeck(id) {
   return statement.get(id);
 }
 
-async function renameDeck({ name, deckId }) {
-  const statement = db.prepare("UPDATE decks SET name = ? WHERE id = ?");
-  return statement.run(name, deckId);
-}
-
 async function updateDeck({ name, amount, studyDates, deckId }) {
   const cleanName = typeof name === "string" ? name.trim() : "";
 
@@ -364,20 +359,6 @@ async function updateDeck({ name, amount, studyDates, deckId }) {
     JSON.stringify(normalizedDates),
     deckId,
   );
-}
-
-async function updateDeckStudyAmount({ amount, deckId }) {
-  const validAmount = normalizeStudyAmount(amount);
-  const statement = db.prepare(
-    "UPDATE decks SET study_amount = ? WHERE id = ?",
-  );
-  return statement.run(validAmount, deckId);
-}
-
-async function updateDeckStudyDates({ dates, deckId }) {
-  const normalizedDates = normalizeStudyDates(dates);
-  const statement = db.prepare("UPDATE decks SET study_dates = ? WHERE id = ?");
-  return statement.run(JSON.stringify(normalizedDates), deckId);
 }
 
 //cards
@@ -407,11 +388,6 @@ async function createCards({ cards, deckId }) {
   //errors roll back
   insertCards(cards);
   return { success: true, count: cards.length };
-}
-
-async function deleteCard(id) {
-  const statement = db.prepare("DELETE FROM cards WHERE id = ?");
-  statement.run(id);
 }
 
 async function deleteCards(ids) {
@@ -483,11 +459,6 @@ function updateCardStudyInDatabase(database, { id, correct }) {
     interval_days,
     id,
   );
-}
-
-async function updateCardStudy({ id, correct }) {
-  const database = await getDatabase();
-  return updateCardStudyInDatabase(database, { id, correct });
 }
 
 async function getDeckCards(deckId) {
@@ -595,14 +566,6 @@ async function getPersonalizedCards({ id, amount }) {
   return statement.all(id, limit);
 }
 
-async function getCardsFromLang(language) {
-  //get all ids from the decks that have that language
-  const statement = db.prepare(
-    "SELECT cards.* FROM cards INNER JOIN decks ON cards.deck_id = decks.id WHERE decks.language = ?",
-  );
-  return statement.all(language);
-}
-
 //tts_cache
 async function getTTSCache({ text, language }) {
   const statement = db.prepare(
@@ -692,11 +655,7 @@ module.exports = {
   initDatabase,
   //decks
   getDecks,
-  getDeckDueCounts,
   updateDeckPosition,
-  renameDeck,
-  updateDeckStudyAmount,
-  updateDeckStudyDates,
   createDeck,
   updateDeck,
   deleteDeck,
@@ -705,13 +664,9 @@ module.exports = {
   //cards
   createCard,
   createCards,
-  deleteCard,
   deleteCards,
-  updateCardStudy,
   updateCardStudyInDatabase,
-  getDeckCards,
   getCardsFromDeck,
-  getCardsFromLang,
   getPersonalizedCards,
 
   //cache
