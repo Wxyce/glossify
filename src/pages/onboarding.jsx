@@ -2,6 +2,18 @@ import { Button } from "@/components/ui/button";
 import { Check, X } from "lucide-react";
 import { createContext, useContext, useEffect, useState } from "react";
 import { ConfettiSideCannons } from "./components/confetti";
+import { PronunciationLottie } from "./components/onboarding/pronunciationLottie";
+import { MemorizationLottie } from "./components/onboarding/memorizationLottie";
+import { ApplicationLottie } from "./components/onboarding/applicationLottie";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
+import { AspectRatio } from "@/components/ui/aspect-ratio";
+import { AnimatePresence, motion } from "motion/react";
 
 const OnboardingContext = createContext(() => {});
 
@@ -51,13 +63,41 @@ function Screen0({ changeScene }) {
 
 function Screen1() {
   return (
-    <div className="flex flex-col w-full h-full justify-center items-center gap-2">
+    <div className="flex flex-col w-full h-full justify-center items-center gap-8">
       <h1 className="text-xl">What we can help with:</h1>
-      <ul>
-        <li>Pronunciation</li>
-        <li>Memorization</li>
-        <li>Application</li>
-      </ul>
+      <Carousel className="w-64">
+        <CarouselContent className="ml-0 items-center">
+          <CarouselItem className="flex flex-col justify-center items-center pl-0">
+            <AspectRatio
+              ratio={1 / 1}
+              className="w-full max-w-[12rem] overflow-hidden rounded-2xl bg-muted border border-border"
+            >
+              <PronunciationLottie />
+            </AspectRatio>
+            <h1 className="text-sm text-secondary-foreground">Pronunciation</h1>
+          </CarouselItem>
+          <CarouselItem className="flex flex-col justify-center items-center pl-0">
+            <AspectRatio
+              ratio={1 / 1}
+              className="w-full max-w-[12rem] overflow-hidden rounded-2xl bg-muted border border-border"
+            >
+              <MemorizationLottie />
+            </AspectRatio>
+            <h1 className="text-sm text-secondary-foreground">Memorization</h1>
+          </CarouselItem>
+          <CarouselItem className="flex flex-col justify-center items-center pl-0">
+            <AspectRatio
+              ratio={1 / 1}
+              className="w-full max-w-[12rem] overflow-hidden rounded-2xl bg-muted border border-border"
+            >
+              <ApplicationLottie />
+            </AspectRatio>
+            <h1 className="text-sm text-secondary-foreground">Application</h1>
+          </CarouselItem>
+        </CarouselContent>
+        <CarouselNext />
+        <CarouselPrevious />
+      </Carousel>
     </div>
   );
 }
@@ -66,20 +106,31 @@ function Screen2() {
   const [hasVersion, setHasVersion] = useState(false);
   const [ollamaVersion, setOllamaVersion] = useState();
 
+  const [loading, setLoading] = useState(false);
+
+  const getOllamaVersion = async () => {
+    setLoading(true);
+    let version = null;
+
+    try {
+      version = await window.api.getOllamaVersion();
+    } catch (error) {
+      console.warn(error);
+    } finally {
+      setLoading(false);
+    }
+
+    if (version) {
+      setOllamaVersion(version);
+      setHasVersion(true);
+    }
+
+    if (!version) {
+      setHasVersion(false);
+    }
+  };
+
   useEffect(() => {
-    const getOllamaVersion = async () => {
-      const version = await window.api.getOllamaVersion();
-
-      if (version) {
-        setOllamaVersion(version);
-        setHasVersion(true);
-      }
-
-      if (!version) {
-        setHasVersion(false);
-      }
-    };
-
     getOllamaVersion();
   }, [hasVersion, ollamaVersion]);
 
@@ -89,7 +140,21 @@ function Screen2() {
       <div className="flex flex-col justify-center items-center">
         <div className="flex flex-row justify-center items-center gap-2">
           <h1>Ollama {ollamaVersion}</h1>
-          {hasVersion ? <Check /> : <X />}
+          {hasVersion ? (
+            <Check />
+          ) : (
+            <div className="flex flex-row justify-center items-center gap-2">
+              <X />
+              <Button
+                variant="ghost"
+                onClick={getOllamaVersion}
+                disabled={loading}
+                className="underline"
+              >
+                Reload
+              </Button>
+            </div>
+          )}
         </div>
         <p className="text-secondary-foreground">
           *It is not required for the app to run.
@@ -149,17 +214,28 @@ export function Onboarding({ onComplete = () => {} }) {
 
   return (
     <div className="flex flex-col w-full h-full">
-      <div className="flex-1 min-h-0">
-        <CurrentScreen changeScene={changeScene} />
-      </div>
-      {!isFirstScreen && !isLastScreen && (
-        <BottomControls
-          onPrev={() => changeScene(DIRECTION.PREV)}
-          onNext={() => changeScene(DIRECTION.NEXT)}
-          screen={screenIndex}
-          screens={SCREENS.length - 1}
-        />
-      )}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={screenIndex}
+          className="flex flex-col w-full h-full"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.2, ease: "easeOut" }}
+        >
+          <div className="flex-1 min-h-0">
+            <CurrentScreen changeScene={changeScene} />
+          </div>
+          {!isFirstScreen && !isLastScreen && (
+            <BottomControls
+              onPrev={() => changeScene(DIRECTION.PREV)}
+              onNext={() => changeScene(DIRECTION.NEXT)}
+              screen={screenIndex}
+              screens={SCREENS.length - 1}
+            />
+          )}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }

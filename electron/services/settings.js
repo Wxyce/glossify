@@ -78,7 +78,7 @@ const MAX_INTERFACE_SIZE = INTERFACE_SIZES[INTERFACE_SIZES.length - 1];
 function normalizeInterfaceSize(value) {
   const parsed = typeof value === "number" ? value : Number(value);
 
-  if (!Number.isFinite(parsed)) {
+  if (value == null || value === "" || !Number.isFinite(parsed)) {
     return 1;
   }
 
@@ -88,9 +88,9 @@ function normalizeInterfaceSize(value) {
   );
 
   //snap to closest interface scale
-  return INTERFACE_SIZES.reduce((closest, option) => {
-    Math.abs(option - clamped) < Math.abs(closest - clamped) ? option : closest;
-  });
+  return INTERFACE_SIZES.reduce((closest, option) =>
+    Math.abs(option - clamped) < Math.abs(closest - clamped) ? option : closest,
+  );
 }
 
 function validateInterfaceSize(value) {

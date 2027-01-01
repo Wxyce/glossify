@@ -1,6 +1,6 @@
 import "./components/style.css";
 import { useEffect, useState } from "react";
-import { Route, Routes, useNavigate } from "react-router-dom";
+import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 
 import { TitleBar } from "./pages/components/titlebar.jsx";
 import { DecksRefreshProvider } from "./pages/components/decks/decksRefreshContext.jsx";
@@ -20,9 +20,12 @@ import { DeckFilterProvider } from "./pages/components/decks/deckfilterContext";
 import { preloadDecks } from "./pages/components/decks/decksSelector";
 import { Toaster } from "./components/ui/toast";
 import { Onboarding, OnboardingProvider } from "./pages/onboarding.jsx";
+import { AnimatePresence, motion } from "motion/react";
 
 function App({ onboardingActive = true }) {
   const navigate = useNavigate();
+  const location = useLocation();
+
   const [showOnboarding, setShowOnboarding] = useState(onboardingActive);
 
   useEffect(() => {
@@ -77,15 +80,29 @@ function App({ onboardingActive = true }) {
                 <Onboarding onComplete={handleOnboardingComplete} />
               ) : (
                 <TooltipProvider>
-                  <Routes>
-                    <Route path="/" element={<Decks />} />
-                    <Route path="/practice/:deckid" element={<Flashcards />} />
-                    <Route path="/scenario/:deckid" element={<Scene />} />
-                    <Route path="/wrapup/:deckid" element={<WrapUp />} />
-                    <Route path="/settings" element={<Settings />} />
-                    <Route path="/stats" element={<Stats />} />
-                    <Route path="/cards/:deckid" element={<Cards />} />
-                  </Routes>
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={location.pathname}
+                      id="App-screen-scroll"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.2, ease: "easeOut" }}
+                    >
+                      <Routes location={location}>
+                        <Route path="/" element={<Decks />} />
+                        <Route
+                          path="/practice/:deckid"
+                          element={<Flashcards />}
+                        />
+                        <Route path="/scenario/:deckid" element={<Scene />} />
+                        <Route path="/wrapup/:deckid" element={<WrapUp />} />
+                        <Route path="/settings" element={<Settings />} />
+                        <Route path="/stats" element={<Stats />} />
+                        <Route path="/cards/:deckid" element={<Cards />} />
+                      </Routes>
+                    </motion.div>
+                  </AnimatePresence>
                   <Toaster />
                 </TooltipProvider>
               )}

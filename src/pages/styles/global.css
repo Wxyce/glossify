@@ -161,9 +161,15 @@
   #App-content {
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
+    overflow: hidden;
     margin-top: var(--titlebar-height);
     background: var(--background);
+  }
+
+  #App-screen-scroll {
+    height: 100%;
+    width: 100%;
+    overflow-y: auto;
 
     scrollbar-width: thin;
     scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
