@@ -23,7 +23,7 @@ export function ExportButton({ deckid }) {
       const cards = await getCards();
 
       //table heading
-      let csv = "Front,Back\n";
+      let csv = "front,back\n";
 
       //the cards now:
       for (let card of cards) {

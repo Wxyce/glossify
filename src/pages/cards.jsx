@@ -13,9 +13,11 @@ import {
 import { Chat } from "./components/editcards/chat";
 import { LANGUAGES } from "@/constants/languages";
 import { toast } from "@/components/ui/toast";
+import { useDeckTransfer } from "./components/editcards/deckTransferContext";
 
 export function Cards() {
   const { deckid } = useParams();
+  const { setActiveId, revision } = useDeckTransfer();
 
   const [data, setData] = useState([]);
   const [chatVisibility, setChatVisibility] = useState(false);
@@ -137,11 +139,23 @@ export function Cards() {
     };
 
     loadData();
+    setActiveId(deckid);
+
+    return () => {
+      cancelled = true;
+      setActiveId(null);
+    };
+  }, [deckid]);
+
+  //an import bumps revision, so refetch the cards to show the new rows
+  useEffect(() => {
+    let cancelled = false;
+    getCardData(deckid, () => cancelled);
 
     return () => {
       cancelled = true;
     };
-  }, [deckid]);
+  }, [revision]);
 
   //keep the resizable chat panel in sync with the toggle state.
   //useLayoutEffect avoids a flash of the open chat on the first render.

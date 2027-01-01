@@ -26,6 +26,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { LANGUAGES } from "@/constants/languages";
 import { useDeckFilter } from "./decks/deckfilterContext";
+import { useDeckTransfer } from "./editcards/deckTransferContext";
 
 function TitleBarControls({ showExportImport = false }) {
   const [isMaximized, setIsMaximized] = useState(false);
@@ -151,12 +152,27 @@ function FilterSearch() {
 }
 
 function ExportImport() {
+  const { exportActiveDeck, importActiveDeck, activeId, busy } =
+    useDeckTransfer();
+
   return (
     <div className="flex flex-row gap-2 [-webkit-app-region:no-drag]">
-      <Button size="icon" variant="outline" title="import">
+      <Button
+        size="icon"
+        variant="outline"
+        title="export"
+        disabled={!activeId || busy}
+        onClick={exportActiveDeck}
+      >
         <Download />
       </Button>
-      <Button size="icon" variant="outline" title="export">
+      <Button
+        size="icon"
+        variant="outline"
+        title="import"
+        disabled={!activeId || busy}
+        onClick={importActiveDeck}
+      >
         <Upload />
       </Button>
     </div>

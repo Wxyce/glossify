@@ -93,7 +93,7 @@ async function createWindow() {
   }
 }
 
-//csv saving
+//csv saving/importing
 ipcMain.handle("saveCSV", async (_event, csvContent) => {
   const { filePath, canceled } = await dialog.showSaveDialog({
     defaultPath: "deck.csv",
@@ -106,6 +106,27 @@ ipcMain.handle("saveCSV", async (_event, csvContent) => {
   }
 
   return false;
+});
+
+ipcMain.handle("importCSV", async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog({
+    properties: ["openFile"],
+    filters: [{ name: "CSV Files", extensions: ["csv"] }],
+  });
+
+  if (canceled || filePaths.length === 0) {
+    return null;
+  }
+
+  const filePath = filePaths[0];
+  const fileExtension = path.extname(filePath).toLowerCase();
+
+  if (fileExtension !== ".csv") {
+    return null;
+  }
+
+  const content = await fs.readFile(filePath, "utf-8");
+  return { content };
 });
 
 //themes

@@ -21,6 +21,7 @@ import { preloadDecks } from "./pages/components/decks/decksSelector";
 import { Toaster } from "./components/ui/toast";
 import { Onboarding, OnboardingProvider } from "./pages/onboarding.jsx";
 import { AnimatePresence, motion } from "motion/react";
+import { DecksTransferProvider } from "./pages/components/editcards/deckTransferContext";
 
 function App({ onboardingActive = true }) {
   const navigate = useNavigate();
@@ -72,43 +73,45 @@ function App({ onboardingActive = true }) {
   return (
     <DecksRefreshProvider>
       <DeckFilterProvider>
-        <OnboardingProvider onReplay={handleReplayOnboarding}>
-          <div id="App">
-            <TitleBar />
-            <main id="App-content">
-              {showOnboarding ? (
-                <Onboarding onComplete={handleOnboardingComplete} />
-              ) : (
-                <TooltipProvider>
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={location.pathname}
-                      id="App-screen-scroll"
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -8 }}
-                      transition={{ duration: 0.2, ease: "easeOut" }}
-                    >
-                      <Routes location={location}>
-                        <Route path="/" element={<Decks />} />
-                        <Route
-                          path="/practice/:deckid"
-                          element={<Flashcards />}
-                        />
-                        <Route path="/scenario/:deckid" element={<Scene />} />
-                        <Route path="/wrapup/:deckid" element={<WrapUp />} />
-                        <Route path="/settings" element={<Settings />} />
-                        <Route path="/stats" element={<Stats />} />
-                        <Route path="/cards/:deckid" element={<Cards />} />
-                      </Routes>
-                    </motion.div>
-                  </AnimatePresence>
-                  <Toaster />
-                </TooltipProvider>
-              )}
-            </main>
-          </div>
-        </OnboardingProvider>
+        <DecksTransferProvider>
+          <OnboardingProvider onReplay={handleReplayOnboarding}>
+            <div id="App">
+              <TitleBar />
+              <main id="App-content">
+                {showOnboarding ? (
+                  <Onboarding onComplete={handleOnboardingComplete} />
+                ) : (
+                  <TooltipProvider>
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={location.pathname}
+                        id="App-screen-scroll"
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.2, ease: "easeOut" }}
+                      >
+                        <Routes location={location}>
+                          <Route path="/" element={<Decks />} />
+                          <Route
+                            path="/practice/:deckid"
+                            element={<Flashcards />}
+                          />
+                          <Route path="/scenario/:deckid" element={<Scene />} />
+                          <Route path="/wrapup/:deckid" element={<WrapUp />} />
+                          <Route path="/settings" element={<Settings />} />
+                          <Route path="/stats" element={<Stats />} />
+                          <Route path="/cards/:deckid" element={<Cards />} />
+                        </Routes>
+                      </motion.div>
+                    </AnimatePresence>
+                    <Toaster />
+                  </TooltipProvider>
+                )}
+              </main>
+            </div>
+          </OnboardingProvider>
+        </DecksTransferProvider>
       </DeckFilterProvider>
     </DecksRefreshProvider>
   );
